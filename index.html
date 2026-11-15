@@ -11,6 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<script src="https://code.iconify.design/iconify-icon/2.1.0/iconify-icon.min.js"></script>
 <link rel="apple-touch-icon" sizes="180x180" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxODAgMTgwIj48cmVjdCB3aWR0aD0iMTgwIiBoZWlnaHQ9IjE4MCIgcng9IjQwIiBmaWxsPSIjMEExNjMzIi8+PHJlY3QgeD0iMCIgeT0iMCIgd2lkdGg9IjE4MCIgaGVpZ2h0PSI4IiBmaWxsPSIjNkU5QkZGIi8+PHRleHQgeD0iOTAiIHk9IjEyNSIgZm9udC1mYW1pbHk9IkFyY2hpdm8sIEhlbHZldGljYSBOZXVlLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjkwMCIgZm9udC1zaXplPSIxMTAiIGZpbGw9IiNFOEVFRjgiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGxldHRlci1zcGFjaW5nPSItMyI+TjwvdGV4dD48L3N2Zz4=">
 <style>
 :root {
@@ -66,13 +67,13 @@ code { font-family:var(--mono); font-size:13.5px; }
 /* Fields */
 .field { display:grid; gap:6px; margin-bottom:16px; }
 .field label { font-size:14px; font-weight:600; }
-.field .input { display:flex; align-items:center; border:1.5px solid var(--line); border-radius:var(--r-control); background:var(--surface); min-height:44px; transition:border-color var(--t-fast) var(--ease-out); }
+.field .input { display:flex; align-items:center; border:1.5px solid var(--line); border-radius:var(--r-control); background:var(--surface); min-height:44px; transition:border-color var(--t-fast) var(--ease-out); min-width:0; overflow:hidden; max-width:100%; }
 .field .input:focus-within { border-color:var(--primary); }
-.field input, .field select, .field textarea { font:inherit; border:0; background:transparent; color:var(--text); padding:0 12px; flex:1; min-width:0; height:42px; outline:none; font-variant-numeric:tabular-nums; appearance:none; }
+.field input, .field select, .field textarea { font:inherit; border:0; background:transparent; color:var(--text); padding:0 10px; flex:1 1 0; min-width:0; width:100%; height:42px; outline:none; font-variant-numeric:tabular-nums; appearance:none; }
 .field textarea { height:auto; min-height:80px; padding:12px; resize:vertical; }
-.field select { padding-right:36px; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill='%239DAECB' d='M5 8l5 5 5-5z'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 10px center; background-size:16px; cursor:pointer; }
+.field select { padding-right:34px; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill='%239DAECB' d='M5 8l5 5 5-5z'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 8px center; background-size:16px; cursor:pointer; }
 .field input::placeholder, .field textarea::placeholder { color:var(--muted); opacity:0.5; }
-.field .unit { padding:0 12px; color:var(--muted); font-size:14px; border-left:1px solid var(--line); align-self:stretch; display:flex; align-items:center; }
+.field .unit { padding:0 8px; color:var(--muted); font-size:13px; border-left:1px solid var(--line); align-self:stretch; display:flex; align-items:center; flex-shrink:0; white-space:nowrap; }
 .field .hint { font-size:13px; color:var(--muted); }
 .row-2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
 .row-3 { display:grid; grid-template-columns:repeat(3, 1fr); gap:12px; }
@@ -453,6 +454,353 @@ code { font-family:var(--mono); font-size:13.5px; }
 .brand-actions { display:flex; flex-direction:column; gap:8px; }
 .brand-actions .btn { width:100%; justify-content:center; }
 
+/* Pantry */
+.pantry-sec { margin-bottom:20px; }
+.pantry-head {
+  display:flex; justify-content:space-between; align-items:center;
+  margin-bottom:10px; padding:0 2px;
+}
+.pantry-head .loc {
+  font-size:13px; font-weight:800; letter-spacing:0.04em;
+  display:flex; align-items:center; gap:6px;
+}
+.pantry-head .loc .ic { font-size:16px; }
+.pantry-head .meta { font-size:11px; color:var(--muted); font-weight:600; letter-spacing:0.02em; }
+.pantry-head .meta .flag { color:var(--caution); font-weight:800; margin-left:6px; }
+
+.pantry-list { display:flex; flex-direction:column; gap:6px; }
+.pantry-row {
+  background:var(--surface); border:1px solid var(--line); border-radius:var(--r-box);
+  padding:10px 12px; display:grid; grid-template-columns:30px 1fr auto auto; gap:10px; align-items:center;
+  cursor:pointer; transition:border-color var(--t-fast) var(--ease-out);
+}
+.pantry-row:hover { border-color:var(--primary); }
+.pantry-row:active { background:var(--surface-2); }
+.pantry-row .ico { font-size:18px; text-align:center; }
+.pantry-row .info { min-width:0; }
+.pantry-row .nm { font-size:14px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.pantry-row .sub { font-size:11px; color:var(--muted); font-family:var(--mono); margin-top:1px; }
+.pantry-row .qty { font-size:13px; font-weight:800; font-family:var(--mono); color:var(--text); }
+.pantry-row .status {
+  font-size:9px; font-weight:800; letter-spacing:0.1em; text-transform:uppercase;
+  padding:3px 7px; border-radius:999px;
+}
+.pantry-row .status.fresh { background:rgba(61,196,122,0.15); color:var(--go); }
+.pantry-row .status.low { background:rgba(229,176,64,0.15); color:var(--caution); }
+.pantry-row .status.expiring { background:rgba(229,176,64,0.2); color:var(--caution); }
+.pantry-row .status.out { background:rgba(255,107,107,0.15); color:var(--stop); }
+.pantry-row.out { opacity:0.55; }
+
+.pantry-summary {
+  background:linear-gradient(135deg, rgba(110,155,255,0.1), rgba(110,155,255,0.02));
+  border:1px solid var(--line); border-left:3px solid var(--primary);
+  border-radius:var(--r-box); padding:12px 14px; margin-bottom:16px;
+  display:flex; justify-content:space-between; align-items:center;
+}
+.pantry-summary .lab { font-size:11px; color:var(--muted); letter-spacing:0.08em; text-transform:uppercase; font-weight:700; }
+.pantry-summary .val { font-size:13px; color:var(--text); font-weight:700; }
+.pantry-summary .flag-expiring { color:var(--caution); font-weight:800; }
+.pantry-summary .flag-out { color:var(--stop); font-weight:800; }
+
+/* Pantry item form — location picker */
+.loc-picker { display:grid; grid-template-columns:repeat(5, 1fr); gap:6px; margin-bottom:0; }
+.loc-picker button {
+  background:var(--surface); border:1.5px solid var(--line); border-radius:var(--r-box);
+  padding:10px 4px; font:inherit; cursor:pointer; color:var(--muted);
+  display:flex; flex-direction:column; align-items:center; gap:4px;
+  transition:all var(--t-fast) var(--ease-out);
+  min-height:60px;
+}
+.loc-picker button .ic { font-size:18px; }
+.loc-picker button .lb { font-size:10px; font-weight:700; letter-spacing:0.02em; text-transform:uppercase; }
+.loc-picker button.on { background:var(--primary-soft); border-color:var(--primary); color:var(--text); }
+
+.status-picker { display:flex; gap:6px; }
+.status-picker button {
+  flex:1; background:var(--surface); border:1.5px solid var(--line); border-radius:var(--r-box);
+  padding:10px 4px; font:inherit; cursor:pointer; color:var(--muted);
+  font-size:11px; font-weight:800; letter-spacing:0.05em; text-transform:uppercase;
+  min-height:40px;
+}
+.status-picker button.on.fresh { background:rgba(61,196,122,0.15); border-color:var(--go); color:var(--go); }
+.status-picker button.on.low { background:rgba(229,176,64,0.15); border-color:var(--caution); color:var(--caution); }
+.status-picker button.on.out { background:rgba(255,107,107,0.15); border-color:var(--stop); color:var(--stop); }
+
+/* ========== HUB PHASE 1 CSS ========== */
+.phase-badge {
+  display:inline-flex; align-items:center; gap:6px;
+  background:linear-gradient(135deg, rgba(110,155,255,0.15), rgba(178,136,255,0.12));
+  border:1px solid var(--primary); border-radius:999px;
+  padding:5px 10px; font-size:11px; font-weight:700; color:var(--text);
+  cursor:pointer; margin-top:8px;
+}
+.phase-badge .sep { color:var(--muted); font-weight:400; }
+.phase-badge .evt { color:var(--muted); font-weight:400; font-size:10.5px; }
+.phase-badge.empty { background:transparent; border-style:dashed; border-color:var(--line); color:var(--muted); }
+
+.food-sub-nav {
+  display:flex; background:var(--surface-2); border:1.5px solid var(--line);
+  border-radius:999px; padding:3px; margin-bottom:22px; width:100%;
+}
+.food-sub {
+  flex:1; background:transparent; border:0; color:var(--muted);
+  font:inherit; font-size:13px; font-weight:800;
+  padding:8px 10px; border-radius:999px; cursor:pointer;
+  display:flex; align-items:center; justify-content:center; gap:5px; min-height:36px;
+}
+.food-sub.on { background:var(--primary); color:var(--primary-ink); }
+.food-sub .ic { font-size:14px; }
+
+.stub-hero {
+  background:var(--surface); border:1px solid var(--line); border-radius:var(--r-sheet);
+  padding:32px 24px; margin-bottom:20px; border-top:4px solid var(--primary);
+}
+.stub-hero .ic { font-size:48px; margin-bottom:16px; }
+.stub-hero h2 { font-size:28px; font-weight:800; font-stretch:115%; letter-spacing:-0.025em; margin-bottom:8px; }
+.stub-hero p { font-size:15px; color:var(--muted); line-height:1.5; }
+.stub-roadmap {
+  background:var(--surface); border:1px solid var(--line); border-radius:var(--r-box);
+  padding:20px; margin-bottom:16px;
+}
+.stub-roadmap h3 {
+  font-size:11px; letter-spacing:0.12em; font-weight:800; text-transform:uppercase;
+  color:var(--primary); margin-bottom:14px;
+}
+.stub-item { display:flex; align-items:flex-start; gap:12px; padding:10px 0; border-top:1px solid var(--line); }
+.stub-item:first-of-type { border-top:0; }
+.stub-item .num {
+  font-size:10px; font-weight:800; color:var(--primary);
+  width:22px; height:22px; border:1.5px solid var(--primary); border-radius:50%;
+  display:flex; align-items:center; justify-content:center; flex-shrink:0; margin-top:1px;
+}
+.stub-item .info { flex:1; }
+.stub-item .nm { font-size:13px; font-weight:700; color:var(--text); }
+.stub-item .d { font-size:12px; color:var(--muted); margin-top:2px; line-height:1.4; }
+
+.me-card {
+  background:var(--surface); border:1px solid var(--line); border-radius:var(--r-box);
+  padding:20px; margin-bottom:16px;
+}
+.me-card .head {
+  display:flex; justify-content:space-between; align-items:center;
+  margin-bottom:16px; padding-bottom:10px; border-bottom:1px solid var(--line);
+}
+.me-card .head h3 {
+  font-size:12px; letter-spacing:0.12em; font-weight:800; text-transform:uppercase; color:var(--primary);
+}
+.me-card .head .meta { font-size:11px; color:var(--muted); font-family:var(--mono); }
+
+.bmr-modes { display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; }
+.bmr-modes button {
+  background:var(--surface-2); border:1.5px solid var(--line); border-radius:var(--r-box);
+  padding:10px 4px; font:inherit; cursor:pointer; color:var(--muted);
+  font-size:11px; font-weight:800; letter-spacing:0.03em;
+  min-height:48px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+}
+.bmr-modes button.on { background:var(--primary-soft); border-color:var(--primary); color:var(--text); }
+.bmr-modes button .sub { font-size:9px; color:var(--muted); font-weight:600; letter-spacing:0; text-transform:none; }
+.bmr-preview {
+  background:var(--surface-2); border-left:3px solid var(--primary); border-radius:var(--r-box);
+  padding:10px 14px; margin-top:10px;
+  display:flex; justify-content:space-between; align-items:baseline;
+}
+.bmr-preview .lab { font-size:10px; color:var(--muted); letter-spacing:0.08em; text-transform:uppercase; font-weight:700; }
+.bmr-preview .val { font-size:20px; font-weight:800; font-stretch:var(--headline-wdth); color:var(--text); }
+.bmr-preview .val small { font-size:11px; color:var(--muted); font-weight:600; margin-left:3px; font-stretch:100%; }
+
+.phase-picker { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+.phase-chip {
+  background:var(--surface-2); border:1.5px solid var(--line); border-radius:999px;
+  padding:6px 12px; font:inherit; font-size:12px; font-weight:700; color:var(--muted); cursor:pointer;
+}
+.phase-chip.on { background:var(--primary-soft); border-color:var(--primary); color:var(--text); }
+
+.phase-history-item {
+  display:grid; grid-template-columns:auto 1fr auto; gap:12px; align-items:center;
+  padding:10px 0; border-top:1px solid var(--line); font-size:13px;
+}
+.phase-history-item:first-of-type { border-top:0; }
+.phase-history-item .nm { font-weight:700; color:var(--text); }
+.phase-history-item .d { font-size:11px; color:var(--muted); font-family:var(--mono); margin-top:1px; }
+.phase-history-item .ago { font-size:11px; color:var(--muted); font-family:var(--mono); }
+.phase-history-item.current { background:linear-gradient(90deg, rgba(110,155,255,0.08), transparent); margin:0 -10px; padding:10px; border-radius:var(--r-box); border-top:0; }
+
+.metrics-grid { display:grid; grid-template-columns:repeat(2, 1fr); gap:10px; margin-top:12px; }
+.metric-input {
+  background:var(--surface-2); border:1.5px solid var(--line); border-radius:var(--r-box); padding:10px 12px;
+}
+.metric-input label {
+  font-size:10px; color:var(--muted); font-weight:700; letter-spacing:0.04em; text-transform:uppercase;
+  display:block; margin-bottom:4px;
+}
+.metric-input .row { display:flex; align-items:baseline; gap:4px; }
+.metric-input input {
+  background:transparent; border:0; color:var(--text); font:inherit; font-size:16px; font-weight:800;
+  width:100%; outline:none; font-variant-numeric:tabular-nums;
+}
+.metric-input .u { font-size:11px; color:var(--muted); font-weight:600; }
+
+/* Iconify defaults */
+iconify-icon { display:inline-block; vertical-align:-0.15em; }
+
+/* Hub quadrant cards (Today) */
+.hub-grid {
+  display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:20px;
+}
+.hub-card {
+  background:var(--surface); border:1px solid var(--line); border-radius:var(--r-box);
+  padding:14px; position:relative; cursor:pointer;
+  transition:border-color var(--t-fast) var(--ease-out), background-color var(--t-fast) var(--ease-out);
+  min-height:150px; display:flex; flex-direction:column;
+}
+.hub-card:hover { border-color:var(--primary); }
+.hub-card:active { background:var(--surface-2); }
+.hub-card .head {
+  display:flex; align-items:center; gap:6px;
+  font-size:10px; letter-spacing:0.12em; font-weight:800; text-transform:uppercase;
+  color:var(--muted); margin-bottom:10px;
+}
+.hub-card .head iconify-icon { font-size:14px; }
+.hub-card .primary {
+  font-size:24px; font-weight:800; font-stretch:var(--headline-wdth); letter-spacing:-0.02em;
+  line-height:1; color:var(--text);
+}
+.hub-card .primary small { font-size:11px; color:var(--muted); font-weight:600; margin-left:3px; font-stretch:100%; }
+.hub-card .secondary {
+  font-size:12px; color:var(--muted); font-family:var(--mono); margin-top:3px;
+}
+.hub-card .footer-info {
+  font-size:11px; color:var(--muted); margin-top:auto; padding-top:8px;
+  border-top:1px solid var(--line); font-family:var(--mono);
+}
+.hub-card .footer-info strong { color:var(--text); font-weight:700; }
+.hub-card.nutrition { border-top:3px solid var(--go); }
+.hub-card.training { border-top:3px solid var(--primary); }
+.hub-card.recovery { border-top:3px solid var(--purple); }
+.hub-card.coach { border-top:3px solid var(--caution); }
+.hub-card.nutrition .head { color:var(--go); }
+.hub-card.training .head { color:var(--primary); }
+.hub-card.recovery .head { color:var(--purple); }
+.hub-card.coach .head { color:var(--caution); }
+.hub-card .primary.deficit { color:var(--go); }
+.hub-card .primary.surplus { color:var(--caution); }
+.hub-card .primary.heavy { color:var(--stop); }
+.hub-card .placeholder {
+  font-size:12px; color:var(--muted); line-height:1.4; flex:1;
+  display:flex; align-items:center; justify-content:center; text-align:center;
+}
+
+/* Quick actions row on Today */
+.quick-actions {
+  display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:24px;
+}
+.quick-actions .btn { width:100%; justify-content:center; }
+
+/* Me: profile layout fixes */
+.me-row-sex-only { margin-bottom:16px; }
+.me-weight-pill {
+  display:flex; justify-content:space-between; align-items:center;
+  background:var(--surface-2); border:1px solid var(--line); border-radius:var(--r-box);
+  padding:10px 14px; margin-bottom:12px;
+}
+.me-weight-pill .lab {
+  font-size:11px; color:var(--muted); letter-spacing:0.04em; font-weight:700; text-transform:uppercase;
+}
+.me-weight-pill .val { font-size:18px; font-weight:800; color:var(--text); font-family:var(--mono); }
+.me-weight-pill .sub { font-size:10px; color:var(--muted); font-family:var(--mono); margin-top:1px; }
+.me-weight-pill.warn { border-left:3px solid var(--caution); padding-left:12px; }
+.me-weight-pill.warn .sub { color:var(--caution); }
+.me-weight-pill.warn .warn-ic { color:var(--caution); margin-right:4px; }
+
+/* Garmin screenshot scanner */
+.garmin-scanner-btn {
+  background:linear-gradient(135deg, rgba(178,136,255,0.15), rgba(110,155,255,0.1));
+  border:1.5px dashed var(--purple); border-radius:var(--r-box);
+  padding:12px 14px; width:100%; cursor:pointer;
+  display:flex; align-items:center; gap:10px; margin-bottom:12px;
+  color:var(--text); font:inherit; font-size:13px; font-weight:700;
+  transition:all var(--t-fast) var(--ease-out);
+}
+.garmin-scanner-btn:hover { background:rgba(178,136,255,0.2); }
+.garmin-scanner-btn:disabled { opacity:0.5; cursor:wait; }
+.garmin-scanner-btn iconify-icon { font-size:18px; color:var(--purple); }
+.garmin-scanner-btn .sub { font-size:11px; color:var(--muted); font-weight:500; margin-left:auto; }
+
+.scanner-preview {
+  background:var(--surface-2); border:1px solid var(--primary); border-radius:var(--r-box);
+  padding:12px; margin-bottom:12px;
+  display:flex; align-items:flex-start; gap:12px;
+}
+.scanner-preview img { width:70px; height:70px; object-fit:cover; border-radius:var(--r-control); flex-shrink:0; }
+.scanner-preview .info { flex:1; font-size:12px; line-height:1.5; }
+.scanner-preview .info strong { color:var(--primary); font-size:11px; letter-spacing:0.08em; text-transform:uppercase; }
+.scanner-preview .close { background:none; border:0; color:var(--muted); font-size:14px; cursor:pointer; padding:4px; }
+
+/* Nutrition detail page (sub-view of Today) */
+.detail-header {
+  display:flex; align-items:center; gap:12px; margin-bottom:24px;
+}
+.detail-back {
+  background:var(--surface); border:1.5px solid var(--line); border-radius:var(--r-control);
+  width:40px; height:40px; cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+  color:var(--text); flex-shrink:0;
+}
+.detail-back iconify-icon { font-size:20px; }
+.detail-header .titles { flex:1; }
+.detail-header h1 { font-size:28px; font-weight:800; font-stretch:var(--headline-wdth); letter-spacing:-0.025em; line-height:1; }
+.detail-header .sub { font-size:12px; color:var(--muted); margin-top:3px; }
+
+/* Universal back button for sub-pages */
+.page-back {
+  background:var(--surface); border:1.5px solid var(--line); border-radius:var(--r-control);
+  width:38px; height:38px; cursor:pointer; flex-shrink:0;
+  display:flex; align-items:center; justify-content:center;
+  color:var(--text); margin-right:12px;
+}
+.page-back iconify-icon { font-size:18px; }
+.app-header-with-back {
+  display:flex; align-items:center; margin-bottom:28px; gap:0;
+}
+.app-header-with-back .titles { flex:1; min-width:0; }
+.app-header-with-back .app-title { font-size:30px; }
+
+/* Make Recovery stripe more visible — use border-top !important to beat any shorthand collision */
+.hub-card.recovery { border-top:3px solid #B288FF !important; }
+.hub-card.coach { border-top:3px solid #E5B040 !important; }
+.hub-card.nutrition { border-top:3px solid #3DC47A !important; }
+.hub-card.training { border-top:3px solid #6E9BFF !important; }
+
+/* Food tab: Pantry nav button */
+.food-pantry-btn {
+  background:var(--surface); border:1.5px solid var(--line); border-radius:var(--r-control);
+  padding:12px 16px; cursor:pointer; width:100%;
+  display:flex; align-items:center; gap:10px; margin-bottom:24px;
+  color:var(--text); font:inherit; font-size:14px; font-weight:700;
+  transition:border-color var(--t-fast) var(--ease-out);
+}
+.food-pantry-btn:hover { border-color:var(--primary); }
+.food-pantry-btn iconify-icon { font-size:20px; color:var(--primary); }
+.food-pantry-btn .chev { margin-left:auto; color:var(--muted); font-size:14px; }
+
+/* Meal composer scan-barcode link */
+.mc-scan-link {
+  background:var(--surface-2); border:1.5px dashed var(--line); border-radius:var(--r-control);
+  padding:10px 12px; cursor:pointer; margin-bottom:12px;
+  display:flex; align-items:center; gap:10px;
+  color:var(--text); font:inherit; font-size:13px; font-weight:700;
+  width:100%;
+}
+.mc-scan-link:hover { border-color:var(--primary); color:var(--primary); }
+.mc-scan-link iconify-icon { font-size:16px; }
+.mc-scan-link .hint { font-size:11px; color:var(--muted); font-weight:500; margin-left:auto; }
+
+/* Readiness score bar */
+.readiness-bar {
+  height:6px; background:var(--line); border-radius:3px; overflow:hidden; margin-top:6px;
+}
+.readiness-bar .fill { height:100%; background:linear-gradient(90deg, var(--stop), var(--caution), var(--go)); border-radius:3px; }
+
 .mc-draft { background:var(--surface); border:1px solid var(--primary); border-radius:var(--r-box); margin-bottom:20px; overflow:hidden; }
 .mc-draft-head { padding:10px 14px; background:linear-gradient(135deg, rgba(110,155,255,0.15), rgba(110,155,255,0.05)); display:flex; justify-content:space-between; align-items:center; }
 .mc-draft-label { font-size:11px; font-weight:800; letter-spacing:0.12em; text-transform:uppercase; color:var(--primary); }
@@ -544,7 +892,7 @@ code { font-family:var(--mono); font-size:13.5px; }
     <div class="mc-source-toggle" id="mc-source-toggle">
       <button data-src="foods" class="on">🥦 Foods</button>
       <button data-src="dishes">🍲 Dishes</button>
-      <button data-src="snap">📸 Snap</button>
+      <button data-src="snap">📸 Snap AI</button>
     </div>
     <input type="file" id="mc-snap-file" class="hidden-file" accept="image/*" capture="environment">
     <input type="file" id="mc-snap-gallery" class="hidden-file" accept="image/*">
@@ -628,6 +976,24 @@ const FEEL_MAP = Object.fromEntries(FEEL_OPTIONS.map(f => [f.id, f]));
 
 // Dishes auto-pick their icon from the first selected meal bucket
 const DISH_ICON_BY_SLOT = { breakfast:'🥣', pre_workout:'⚡', post_workout:'🥤', lunch:'🍽', dinner:'🍲', snacks:'🍎' };
+
+// Training phases (7 options in canonical order)
+const PHASES = [
+  { id:'foundation',     label:'Foundation',     ic:'🏗' },
+  { id:'recomposition',  label:'Recomposition',  ic:'⚖️' },
+  { id:'intensification',label:'Intensification',ic:'🔥' },
+  { id:'peak',           label:'Peak',           ic:'🏔' },
+  { id:'taper',          label:'Taper',          ic:'📉' },
+  { id:'race_week',      label:'Race week',      ic:'🏁' },
+  { id:'recovery',       label:'Recovery',       ic:'🌿' },
+];
+const PHASE_MAP = Object.fromEntries(PHASES.map(p => [p.id, p]));
+
+// Cache for Me tab data
+let userProfileCache = null;
+let userSettingsCache = null;
+let phaseHistoryCache = [];
+let todayMetricsCache = null;
 function iconForDish(d) {
   const sm = d?.suggested_meals || [];
   if (sm.length) return DISH_ICON_BY_SLOT[sm[0]] || '🍲';
@@ -722,16 +1088,54 @@ function tabBarHTML() {
     <button class="tab ${currentTab==='today'?'active':''}" data-tab="today">
       <svg viewBox="0 0 24 24"><path d="M3 12l9-9 9 9"/><path d="M5 10v10a1 1 0 001 1h3v-6h6v6h3a1 1 0 001-1V10"/></svg>Today
     </button>
-    <button class="tab ${currentTab==='foods'?'active':''}" data-tab="foods">
-      <svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 00-7 7c0 2.5 1 5 3 7l4 6 4-6c2-2 3-4.5 3-7a7 7 0 00-7-7z"/><circle cx="12" cy="9" r="2"/></svg>Foods
+    <button class="tab ${currentTab==='food'?'active':''}" data-tab="food">
+      <svg viewBox="0 0 24 24"><path d="M4 11h16a4 4 0 01-4 4H8a4 4 0 01-4-4z"/><path d="M12 7v-3M9 5l3-3 3 3"/><path d="M3 19h18"/></svg>Food
     </button>
-    <button class="tab ${currentTab==='dishes'?'active':''}" data-tab="dishes">
-      <svg viewBox="0 0 24 24"><path d="M4 11h16a4 4 0 01-4 4H8a4 4 0 01-4-4z"/><path d="M12 7v-3M9 5l3-3 3 3"/><path d="M3 19h18"/></svg>Dishes
+    <button class="tab ${currentTab==='train'?'active':''}" data-tab="train">
+      <svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11"/><path d="M4 9l2-2 2 2-2 2zM16 21l2-2 2 2-2 2zM20 15l2-2M22 5l-2 2-4-4 2-2zM2 19l2-2 4 4-2 2z"/></svg>Train
+    </button>
+    <button class="tab ${currentTab==='coach'?'active':''}" data-tab="coach">
+      <svg viewBox="0 0 24 24"><path d="M9 11a3 3 0 006 0V7a3 3 0 00-6 0z"/><path d="M12 14v4M8 22h8"/><path d="M6 11a6 6 0 0012 0"/></svg>Coach
+    </button>
+    <button class="tab ${currentTab==='me'?'active':''}" data-tab="me">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 22c0-4 4-6 8-6s8 2 8 6"/></svg>Me
     </button>
   </div></nav>`;
 }
-function wireTabBar() { document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{if (t.dataset.tab===currentTab) return; currentTab=t.dataset.tab; renderCurrentTab();})); }
-function renderCurrentTab() { if (currentTab==='today') renderToday(); else if (currentTab==='foods') renderFoods(); else if (currentTab==='dishes') renderDishes(); }
+function wireTabBar() { document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{if (t.dataset.tab===currentTab) return; currentTab=t.dataset.tab; foodSubTab = foodSubTab || 'foods'; renderCurrentTab();})); }
+function renderCurrentTab() {
+  if (currentTab==='today') renderToday();
+  else if (currentTab==='food') renderFood();
+  else if (currentTab==='train') renderTrain();
+  else if (currentTab==='coach') renderCoach();
+  else if (currentTab==='me') renderMe();
+  else if (currentTab==='pantry') renderPantry();
+  else if (currentTab==='foods') renderFoodsInHub();     // library CRUD (reachable via Add food)
+  else if (currentTab==='dishes') renderDishesInHub();   // library CRUD
+  // Legacy nutrition-detail alias → Food tab
+  else if (currentTab==='nutrition-detail') { currentTab='food'; renderFood(); }
+}
+
+let foodSubTab = 'foods'; // legacy, kept for backward compat on renderFoodsInHub etc.
+function foodSubNavHTML() { return ''; }  // retired
+function wireFoodSubNav() {}  // retired
+
+// Helper: reusable back-to-Today header
+function backHeaderHTML(title, subtitle) {
+  return `<div class="app-header-with-back">
+    <button class="page-back" id="page-back-btn" aria-label="Back to Today">
+      <iconify-icon icon="fluent:chevron-left-20-filled"></iconify-icon>
+    </button>
+    <div class="titles">
+      <div class="app-title">${esc(title)}</div>
+      ${subtitle ? `<div class="app-sub">${esc(subtitle)}</div>` : ''}
+    </div>
+  </div>`;
+}
+function wireBackBtn(toTab = 'today') {
+  const b = document.getElementById('page-back-btn');
+  if (b) b.addEventListener('click', () => { currentTab = toTab; renderCurrentTab(); });
+}
 
 // ====== Data loaders ======
 async function fetchFoods() {
@@ -794,38 +1198,51 @@ function dishPerServing(dish) {
 
 // ====== Today ======
 async function renderToday() {
+  if (!userSettingsCache) userSettingsCache = await fetchUserSettingsHub();
+  if (!userProfileCache) userProfileCache = await fetchUserProfile();
   app.innerHTML=`<div class="screen">
-    <div class="app-header"><div><div class="app-title">Today</div><div class="app-sub">${fmtDate()}</div></div>
-      <div class="header-right"><div class="user-pill">${esc(currentUser.email||currentUser.id.slice(0,8))}</div><button class="btn btn-ghost btn-small" id="signout">Sign out</button></div>
+    <div class="app-header">
+      <div>
+        <div class="app-title">Today</div>
+        <div class="app-sub">${fmtDate()}</div>
+        ${renderPhaseBadge()}
+      </div>
     </div>
 
-    <div class="kpis" id="kpis-intake">
-      <div class="kpi"><div class="label">Protein</div><div class="value">0<small>g</small></div><div class="delta">of 200 floor</div></div>
-      <div class="kpi"><div class="label">Fat</div><div class="value">0<small>g</small></div><div class="delta">of 75 floor</div></div>
-      <div class="kpi"><div class="label">Carbs</div><div class="value">0<small>g</small></div><div class="delta">—</div></div>
-      <div class="kpi"><div class="label">Calories in</div><div class="value">0<small>kcal</small></div><div class="delta">—</div></div>
+    <div class="hub-grid" id="hub-grid">
+      <div class="hub-card nutrition">
+        <div class="head"><iconify-icon icon="fluent:food-apple-20-filled"></iconify-icon> Nutrition</div>
+        <div class="placeholder">Loading…</div>
+      </div>
+      <div class="hub-card training">
+        <div class="head"><iconify-icon icon="fluent:dumbbell-20-filled"></iconify-icon> Training</div>
+        <div class="placeholder">Loading…</div>
+      </div>
+      <div class="hub-card recovery">
+        <div class="head"><iconify-icon icon="fluent:sleep-20-filled"></iconify-icon> Recovery</div>
+        <div class="placeholder">Loading…</div>
+      </div>
+      <div class="hub-card coach">
+        <div class="head"><iconify-icon icon="fluent:bot-sparkle-20-filled"></iconify-icon> Coach</div>
+        <div class="placeholder">Loading…</div>
+      </div>
     </div>
 
-    <div class="active-kcal-row">
-      <span class="ico">🔥</span>
-      <span class="lbl">Active kcal today</span>
-      <input type="number" inputmode="numeric" id="active-kcal-input" value="0" min="0" step="10">
-      <span class="unit">kcal</span>
-    </div>
-
-    <div class="kpis" id="kpis-balance">
-      <div class="kpi expenditure"><div class="label">Expenditure (TDEE)</div><div class="value">0<small>kcal</small></div><div class="delta">BMR + NEAT + TEF + Active</div></div>
-      <div class="kpi balance"><div class="label">Balance</div><div class="value">0<small>kcal</small></div><div class="delta">Intake − TDEE</div></div>
+    <div class="quick-actions">
+      <button class="btn btn-primary" id="add-meal-btn"><iconify-icon icon="fluent:food-20-filled"></iconify-icon> Log meal</button>
+      <button class="btn btn-secondary" id="add-workout-btn"><iconify-icon icon="fluent:dumbbell-20-filled"></iconify-icon> Log workout</button>
     </div>
 
     <div class="section">
-      <div class="section-header"><div class="section-title">Meals</div><button class="btn btn-primary btn-small" id="add-meal-btn">+ Add meal</button></div>
+      <div class="section-header"><div class="section-title">Today's timeline</div></div>
       <div id="meals-list"></div>
     </div>
   </div>${tabBarHTML()}`;
 
-  document.getElementById('signout').addEventListener('click',signOut);
   document.getElementById('add-meal-btn').addEventListener('click',()=>openMealComposer());
+  document.getElementById('add-workout-btn').addEventListener('click',()=>{ currentTab='train'; renderCurrentTab(); });
+  const pb = document.getElementById('phase-badge');
+  if (pb) pb.addEventListener('click', () => { currentTab = 'train'; renderCurrentTab(); });
   wireTabBar();
 
   // Hydrate data
@@ -833,18 +1250,12 @@ async function renderToday() {
     if (foodsCache.length===0) foodsCache = await fetchFoods();
     if (dishesCache.length===0) dishesCache = await fetchDishes();
     if (!userSettings) userSettings = await fetchUserSettings();
+    if (!userSettingsCache) userSettingsCache = await fetchUserSettingsHub();
+    if (!userProfileCache) userProfileCache = await fetchUserProfile();
+    weightAvgCache = await fetchWeight14dAvg();
     todayActiveKcal = await fetchActiveKcal();
     todayMealsCache = await fetchTodayMeals();
-
-    const akEl = document.getElementById('active-kcal-input');
-    akEl.value = todayActiveKcal;
-    let akTimer;
-    akEl.addEventListener('input', () => {
-      todayActiveKcal = Number(akEl.value) || 0;
-      clearTimeout(akTimer);
-      akTimer = setTimeout(() => { saveActiveKcal(todayActiveKcal); recomputeTodayKPIs(); }, 400);
-      recomputeTodayKPIs();
-    });
+    todayMetricsCache = await fetchTodayMetrics();
 
     renderMealsList();
     recomputeTodayKPIs();
@@ -857,46 +1268,83 @@ function recomputeTodayKPIs() {
   const protein = entries.reduce((s,e)=>s+(e.protein_g||0),0);
   const fat = entries.reduce((s,e)=>s+(e.fat_g||0),0);
   const carbs = entries.reduce((s,e)=>s+(e.carbs_g||0),0);
-  const alcohol = entries.reduce((s,e)=>s+(e.alcohol_g||0),0);
   const intakeKcal = entries.reduce((s,e)=>s+(e.kcal||0),0);
 
-  const kpis = document.getElementById('kpis-intake');
-  if (kpis) {
-    const rows = [
-      {label:'Protein', val:round0(protein), unit:'g', sub:`of ${userSettings?.protein_floor_g||200} floor`},
-      {label:'Fat', val:round0(fat), unit:'g', sub:`of ${userSettings?.fat_floor_g||75} floor`},
-      {label:'Carbs', val:round0(carbs), unit:'g', sub: alcohol ? `+${round0(alcohol)}g alcohol` : '—'},
-      {label:'Calories in', val:round0(intakeKcal), unit:'kcal', sub:`${entries.length} items logged`},
-    ];
-    kpis.innerHTML = rows.map(r=>`<div class="kpi"><div class="label">${r.label}</div><div class="value">${r.val}<small>${r.unit}</small></div><div class="delta">${r.sub}</div></div>`).join('');
-  }
-
-  // Expenditure + balance
-  const bmr = Number(userSettings?.bmr) || 2046;
-  const neat = 250;
+  // Compute TDEE using Me-tab settings (BMR formula + NEAT mode)
+  const wAvg = weightAvgCache || { avg:null, latest:null };
+  const bmrWeight = wAvg.avg || wAvg.latest;
+  const bmr = getEffectiveBmr(userSettingsCache, userProfileCache, bmrWeight);
+  const neatBase = getEffectiveNeat(userSettingsCache, bmr);
+  const neatBonus = Number(todayMetricsCache?.extra_neat_kcal) || 0;
   const tef = computeTEF(entries);
   const active = todayActiveKcal;
-  const tdee = bmr + neat + tef + active;
+  const tdee = bmr + neatBase + neatBonus + tef + active;
   const balance = intakeKcal - tdee;
 
-  const el = document.getElementById('kpis-balance');
-  if (el) {
-    const balClass = balance <= 0 ? '' : (balance > 300 ? 'heavy-surplus' : 'surplus');
-    const balValClass = balance <= 0 ? 'pos' : (balance > 300 ? 'heavy' : 'neg');
-    const balSign = balance > 0 ? '+' : '';
-    el.innerHTML = `
-      <div class="kpi expenditure">
-        <div class="label">Expenditure (TDEE)</div>
-        <div class="value">${round0(tdee).toLocaleString()}<small>kcal</small></div>
-        <div class="delta">BMR ${bmr} · NEAT ${neat} · TEF ${round0(tef)} · Act ${round0(active)}</div>
-      </div>
-      <div class="kpi balance ${balClass}">
-        <div class="label">Balance</div>
-        <div class="value ${balValClass}">${balSign}${round0(balance).toLocaleString()}<small>kcal</small></div>
-        <div class="delta">${balance < -50 ? 'Deficit' : (balance > 100 ? 'Surplus' : 'Maintenance')}</div>
-      </div>
-    `;
-  }
+  // Build the 4 hub cards
+  const grid = document.getElementById('hub-grid');
+  if (!grid) return;
+
+  // NUTRITION CARD
+  const balClass = balance <= -50 ? 'deficit' : (balance > 300 ? 'heavy' : (balance > 100 ? 'surplus' : ''));
+  const balSign = balance > 0 ? '+' : '';
+  const balLabel = balance < -50 ? 'Deficit' : (balance > 100 ? 'Surplus' : 'Maintenance');
+
+  // TRAINING CARD
+  const s = userSettingsCache;
+  const trainingBody = s?.current_phase ? `
+    <div class="primary">${PHASE_MAP[s.current_phase]?.label || s.current_phase}</div>
+    <div class="secondary">no plan yet</div>
+    <div class="footer-info">Session logger ships in <strong>Phase 2</strong></div>
+  ` : `
+    <div class="placeholder">No phase set · tap to configure</div>
+  `;
+
+  // RECOVERY CARD
+  const m = todayMetricsCache || {};
+  const hasAnyRecovery = m.sleep_hours || m.hrv_ms || m.readiness_score;
+  const recoveryBody = hasAnyRecovery ? `
+    <div class="primary">${m.sleep_hours ? m.sleep_hours : '—'}<small>${m.sleep_hours ? 'h sleep' : ''}</small></div>
+    <div class="secondary">${m.deep_sleep_hours ? `deep ${m.deep_sleep_hours}h` : ''}${m.rem_sleep_hours ? ` · REM ${m.rem_sleep_hours}h` : ''}</div>
+    <div class="footer-info">
+      ${m.hrv_ms ? `HRV <strong>${m.hrv_ms}ms</strong>` : 'HRV —'}
+      ${m.readiness_score ? ` · Ready <strong>${m.readiness_score}/100</strong>` : ''}
+    </div>
+  ` : `
+    <div class="placeholder">No metrics yet today<br><span style="font-size:10px">Shortcut pushes at 7am · or log in Me</span></div>
+  `;
+
+  // COACH CARD
+  const coachBody = `
+    <div class="placeholder">Coach activates after 2 weeks of data<br><span style="font-size:10px">Ships in Phase 5+</span></div>
+  `;
+
+  grid.innerHTML = `
+    <div class="hub-card nutrition" data-nav="nutrition-detail">
+      <div class="head"><iconify-icon icon="fluent:food-apple-20-filled"></iconify-icon> Nutrition</div>
+      <div class="primary">${round0(intakeKcal).toLocaleString()}<small>kcal in</small></div>
+      <div class="secondary">TDEE ${round0(tdee).toLocaleString()} · <span class="${balClass==='deficit'?'' : 'balance-tag'}">${balSign}${round0(balance).toLocaleString()} ${balLabel.toLowerCase()}</span></div>
+      <div class="footer-info">P <strong>${round0(protein)}</strong> · F <strong>${round0(fat)}</strong> · C <strong>${round0(carbs)}</strong> · ${entries.length} item${entries.length===1?'':'s'}</div>
+    </div>
+    <div class="hub-card training" data-nav="train">
+      <div class="head"><iconify-icon icon="fluent:dumbbell-20-filled"></iconify-icon> Training</div>
+      ${trainingBody}
+    </div>
+    <div class="hub-card recovery" data-nav="coach">
+      <div class="head"><iconify-icon icon="fluent:sleep-20-filled"></iconify-icon> Recovery</div>
+      ${recoveryBody}
+    </div>
+    <div class="hub-card coach" data-nav="coach">
+      <div class="head"><iconify-icon icon="fluent:bot-sparkle-20-filled"></iconify-icon> Coach</div>
+      ${coachBody}
+    </div>
+  `;
+
+  // Wire quadrant navigation
+  document.querySelectorAll('.hub-card[data-nav]').forEach(c => c.addEventListener('click', () => {
+    currentTab = c.dataset.nav;
+    renderCurrentTab();
+  }));
 }
 
 function renderMealsList() {
@@ -976,13 +1424,18 @@ async function deleteEntry(id) {
 }
 
 // ====== Foods tab (all raw foods) ======
-async function renderFoods() {
-  app.innerHTML=`<div class="screen"><div class="app-header"><div><div class="app-title">Foods</div><div class="app-sub">All raw ingredients</div></div>
-    <div class="header-right" style="flex-direction:row; gap:6px"><button class="btn btn-secondary btn-small" id="scan-food">📷 Scan</button><button class="btn btn-primary btn-small" id="add-food">+ Add</button></div></div>
+async function renderFoodsInHub() {
+  app.innerHTML=`<div class="screen">
+    <div style="display:flex; align-items:center; margin-bottom:28px; gap:0">
+      <button class="page-back" id="page-back-btn" aria-label="Back"><iconify-icon icon="fluent:chevron-left-20-filled"></iconify-icon></button>
+      <div style="flex:1"><div class="app-title">Foods</div><div class="app-sub">Raw ingredients library</div></div>
+      <div style="display:flex; gap:6px"><button class="btn btn-secondary btn-small" id="scan-food">📷 Scan</button><button class="btn btn-primary btn-small" id="add-food">+ Add</button></div>
+    </div>
     <div class="field food-search"><div class="input"><input type="search" id="food-search" placeholder="Search foods…" value="${esc(foodSearch)}"></div></div>
     <div id="foods-content"><div class="loading" style="min-height:40vh">Loading</div></div>
   </div>${tabBarHTML()}`;
   wireTabBar();
+  wireBackBtn('food');
   document.getElementById('add-food').addEventListener('click',()=>openFoodForm(null));
   document.getElementById('scan-food').addEventListener('click', openBarcodeScanner);
   const sEl=document.getElementById('food-search');
@@ -990,6 +1443,7 @@ async function renderFoods() {
   foodsCache=await fetchFoods();
   renderFoodList();
 }
+async function renderFoods() { return renderFoodsInHub(); }
 function renderFoodList() {
   const content=document.getElementById('foods-content'); if (!content) return;
   if (!foodsCache.length) { content.innerHTML=`<div class="empty-state"><div class="big">No foods yet</div>Add staples to use in meal logging.<br><button class="btn btn-primary" id="empty-add">Add first food</button></div>`; document.getElementById('empty-add').addEventListener('click',()=>openFoodForm(null)); return; }
@@ -1297,6 +1751,75 @@ function normalizeOFF(p, barcode) {
 // Wire close button once
 document.getElementById('bc-close-btn').addEventListener('click', closeBarcodeScanner);
 
+// ---- Garmin screenshot scanner (AI-powered metrics extraction) ----
+async function processGarminScreenshot(file) {
+  if (!file) return;
+  if (!file.type.startsWith('image/')) { toast('Not an image file'); return; }
+  const btn = document.getElementById('garmin-scan-btn');
+  if (btn) { btn.disabled = true; btn.innerHTML = '<iconify-icon icon="fluent:scan-20-filled"></iconify-icon> Analyzing… <span class="sub">Claude is reading your screenshot</span>'; }
+  try {
+    // Resize to max 1024px (same pattern as snap)
+    const url = URL.createObjectURL(file);
+    const img = await new Promise((resolve, reject) => {
+      const i = new Image(); i.onload = () => resolve(i); i.onerror = reject; i.src = url;
+    });
+    const maxDim = 1024;
+    const scale = Math.min(maxDim / img.width, maxDim / img.height, 1);
+    const w = Math.round(img.width * scale), h = Math.round(img.height * scale);
+    const canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = h;
+    canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+    URL.revokeObjectURL(url);
+    const base64 = dataUrl.split(',')[1];
+
+    // Call Edge Function
+    const { data, error } = await sb.functions.invoke('ai-metrics-extract', {
+      body: { image_base64: base64, mime_type: 'image/jpeg' },
+    });
+    if (error) throw error;
+    if (data?.error) throw new Error(data.error);
+
+    // Preview card
+    const slot = document.getElementById('scanner-preview-slot');
+    const fields = [];
+    if (data.sleep_hours != null) fields.push(`sleep ${data.sleep_hours}h`);
+    if (data.deep_sleep_hours != null) fields.push(`deep ${data.deep_sleep_hours}h`);
+    if (data.rem_sleep_hours != null) fields.push(`REM ${data.rem_sleep_hours}h`);
+    if (data.hrv_ms != null) fields.push(`HRV ${data.hrv_ms}ms`);
+    if (data.readiness_score != null) fields.push(`ready ${data.readiness_score}`);
+    if (data.resting_hr != null) fields.push(`RHR ${data.resting_hr}`);
+    if (slot) slot.innerHTML = `<div class="scanner-preview">
+      <img src="${dataUrl}" alt="scan">
+      <div class="info">
+        <strong>Detected</strong><br>
+        ${fields.length ? fields.join(' · ') : '<em>No readable data</em>'}
+        ${data.notes ? `<div style="color:var(--muted); font-size:11px; margin-top:4px">${esc(data.notes)}</div>` : ''}
+        <div style="margin-top:8px"><button class="btn btn-primary btn-small" id="scan-apply">Fill in form</button> <button class="btn btn-ghost btn-small" id="scan-dismiss">Dismiss</button></div>
+      </div>
+    </div>`;
+
+    document.getElementById('scan-apply').addEventListener('click', () => {
+      // Auto-fill the metric inputs
+      const set = (id, val) => { const el = document.getElementById(id); if (el && val != null) el.value = val; };
+      set('m-sleep', data.sleep_hours);
+      set('m-deep', data.deep_sleep_hours);
+      set('m-rem', data.rem_sleep_hours);
+      set('m-hrv', data.hrv_ms);
+      set('m-ready', data.readiness_score);
+      toast('Form filled · tap Save to persist');
+      if (slot) slot.innerHTML = '';
+    });
+    document.getElementById('scan-dismiss').addEventListener('click', () => { if (slot) slot.innerHTML = ''; });
+  } catch (e) {
+    console.error(e);
+    toast('Scan failed: ' + (e.message || String(e)));
+  } finally {
+    if (btn) { btn.disabled = false; btn.innerHTML = '<iconify-icon icon="fluent:scan-20-filled"></iconify-icon> Scan Garmin screenshot <span class="sub">AI reads sleep · HRV · readiness</span>'; }
+    if (document.getElementById('garmin-scan-file')) document.getElementById('garmin-scan-file').value = '';
+  }
+}
+
 async function askClaudeForFood(query) {
   if (!query || !query.trim()) { toast('Type a food name first'); return; }
   const btn = document.getElementById('ai-lookup-btn');
@@ -1390,21 +1913,258 @@ function openFoodForm(food, opts={}) {
   setTimeout(()=>{if (!isEdit) document.getElementById('f-name').focus();},200);
 }
 
+// ====== PANTRY TAB ======
+const PANTRY_LOCATIONS = [
+  { id:'fridge',  label:'Fridge',  ic:'❄️' },
+  { id:'freezer', label:'Freezer', ic:'🧊' },
+  { id:'pantry',  label:'Pantry',  ic:'🥫' },
+  { id:'counter', label:'Counter', ic:'🧺' },
+  { id:'spices',  label:'Spices',  ic:'🌿' },
+];
+const PANTRY_LOC_MAP = Object.fromEntries(PANTRY_LOCATIONS.map(l => [l.id, l]));
+let pantryCache = [];
+
+async function fetchPantry() {
+  const {data,error}=await sb.from('pantry_items').select('*').order('created_at',{ascending:false});
+  if (error) { console.error(error); toast('Failed to load pantry'); return []; }
+  return data||[];
+}
+
+// Derive display status: "expiring" if expiry is ≤3 days away, otherwise use stored status
+function deriveStatus(item) {
+  if (item.status === 'out') return 'out';
+  if (item.expiry_date) {
+    const today = new Date(); today.setHours(0,0,0,0);
+    const exp = new Date(item.expiry_date);
+    const daysLeft = Math.ceil((exp - today) / (1000*60*60*24));
+    if (daysLeft < 0) return 'out';
+    if (daysLeft <= 3) return 'expiring';
+  }
+  return item.status || 'fresh';
+}
+
+function formatExpiry(dateStr) {
+  if (!dateStr) return '';
+  const today = new Date(); today.setHours(0,0,0,0);
+  const exp = new Date(dateStr);
+  const d = Math.ceil((exp - today) / (1000*60*60*24));
+  if (d < 0) return `expired ${-d}d ago`;
+  if (d === 0) return 'expires today';
+  if (d === 1) return 'expires tomorrow';
+  if (d <= 7) return `${d} days left`;
+  return exp.toLocaleDateString('en-GB', {day:'numeric',month:'short'});
+}
+
+async function renderPantryInHub() {
+  // Delegate to the standalone renderPantry — sub-nav concept retired
+  return renderPantry();
+}
+async function renderPantry() {
+  app.innerHTML = `<div class="screen">
+    <div style="display:flex; align-items:center; margin-bottom:28px; gap:0">
+      <button class="page-back" id="page-back-btn" aria-label="Back"><iconify-icon icon="fluent:chevron-left-20-filled"></iconify-icon></button>
+      <div style="flex:1"><div class="app-title">Pantry</div><div class="app-sub">What's in the kitchen</div></div>
+      <button class="btn btn-primary btn-small" id="pantry-add">+ Add</button>
+    </div>
+    <div id="pantry-summary"></div>
+    <div id="pantry-content"><div class="loading" style="min-height:40vh">Loading</div></div>
+  </div>${tabBarHTML()}`;
+  wireTabBar();
+  wireBackBtn('food');
+  document.getElementById('pantry-add').addEventListener('click', () => openPantryItemForm(null));
+  pantryCache = await fetchPantry();
+  renderPantryContent();
+}
+
+function renderPantryContent() {
+  const sumEl = document.getElementById('pantry-summary');
+  const content = document.getElementById('pantry-content');
+  if (!content) return;
+
+  if (!pantryCache.length) {
+    if (sumEl) sumEl.innerHTML = '';
+    content.innerHTML = `<div class="empty-state">
+      <div class="big">Pantry empty</div>
+      Add what's in your kitchen — the Coach will later use it to suggest meals.<br>
+      <button class="btn btn-primary" id="pantry-empty-add" style="margin-top:14px">+ Add first item</button>
+    </div>`;
+    document.getElementById('pantry-empty-add').addEventListener('click', () => openPantryItemForm(null));
+    return;
+  }
+
+  // Summary
+  let expiring = 0, low = 0, out = 0;
+  for (const it of pantryCache) {
+    const s = deriveStatus(it);
+    if (s === 'expiring') expiring++;
+    else if (s === 'low') low++;
+    else if (s === 'out') out++;
+  }
+  if (sumEl) {
+    const parts = [`<strong>${pantryCache.length}</strong> items`];
+    if (expiring) parts.push(`<span class="flag-expiring">${expiring} expiring</span>`);
+    if (low) parts.push(`<span style="color:var(--caution)">${low} low</span>`);
+    if (out) parts.push(`<span class="flag-out">${out} out</span>`);
+    sumEl.innerHTML = `<div class="pantry-summary"><span class="lab">Summary</span><span class="val">${parts.join(' · ')}</span></div>`;
+  }
+
+  // Group by location
+  const grouped = {};
+  for (const loc of PANTRY_LOCATIONS) grouped[loc.id] = [];
+  for (const it of pantryCache) {
+    if (grouped[it.location]) grouped[it.location].push(it);
+    else grouped['pantry'].push(it);
+  }
+
+  content.innerHTML = PANTRY_LOCATIONS.map(loc => {
+    const items = grouped[loc.id] || [];
+    if (!items.length) return '';
+    const expHere = items.filter(i => deriveStatus(i) === 'expiring').length;
+    return `<div class="pantry-sec">
+      <div class="pantry-head">
+        <div class="loc"><span class="ic">${loc.ic}</span><span>${loc.label}</span></div>
+        <div class="meta">${items.length} item${items.length===1?'':'s'}${expHere?` <span class="flag">· ${expHere} expiring</span>`:''}</div>
+      </div>
+      <div class="pantry-list">
+        ${items.map(it => {
+          const status = deriveStatus(it);
+          const icon = it.icon || '📦';
+          const expText = formatExpiry(it.expiry_date);
+          return `<div class="pantry-row ${status==='out'?'out':''}" data-id="${it.id}">
+            <div class="ico">${icon}</div>
+            <div class="info">
+              <div class="nm">${esc(it.name)}</div>
+              ${expText?`<div class="sub">${esc(expText)}</div>`:''}
+            </div>
+            <div class="qty">${esc(it.quantity_text || '')}</div>
+            ${status!=='fresh'?`<div class="status ${status}">${status}</div>`:'<div></div>'}
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+  }).join('') || `<div class="empty-state">All items are out. Add something.</div>`;
+
+  document.querySelectorAll('.pantry-row[data-id]').forEach(r =>
+    r.addEventListener('click', () => {
+      const item = pantryCache.find(x => x.id === r.dataset.id);
+      if (item) openPantryItemForm(item);
+    })
+  );
+}
+
+function openPantryItemForm(item) {
+  const isEdit = !!item;
+  const f = item || {
+    name:'', icon:'', location:'fridge', quantity_text:'',
+    status:'fresh', expiry_date:null, notes:'',
+  };
+  openSheet(`<div class="sheet-handle"></div>
+    <div class="sheet-header"><div class="sheet-title">${isEdit?'Edit item':'Add to pantry'}</div><button class="sheet-close" id="sheet-close">✕</button></div>
+
+    <div class="row-2" style="margin-bottom:16px">
+      <div class="field"><label>Name</label><div class="input"><input type="text" id="p-name" placeholder="e.g. Chicken breast" value="${esc(f.name)}"></div></div>
+      <div class="field"><label>Icon</label><div class="input"><input type="text" id="p-icon" placeholder="🍗" value="${esc(f.icon||'')}" maxlength="4"></div></div>
+    </div>
+
+    <div class="field"><label>Location</label>
+      <div class="loc-picker" id="p-location">
+        ${PANTRY_LOCATIONS.map(l => `<button type="button" data-loc="${l.id}" class="${f.location===l.id?'on':''}"><span class="ic">${l.ic}</span><span class="lb">${l.label}</span></button>`).join('')}
+      </div>
+    </div>
+
+    <div class="row-2" style="margin-bottom:16px">
+      <div class="field"><label>Quantity</label><div class="input"><input type="text" id="p-qty" placeholder="e.g. 600g, 1 tub, 4 left" value="${esc(f.quantity_text||'')}"></div></div>
+      <div class="field"><label>Expiry <span style="color:var(--muted); font-weight:400">· optional</span></label><div class="input"><input type="date" id="p-exp" value="${f.expiry_date||''}"></div></div>
+    </div>
+
+    <div class="field"><label>Status</label>
+      <div class="status-picker" id="p-status">
+        <button type="button" data-st="fresh" class="${f.status==='fresh'||!f.status?'on fresh':''}">Fresh</button>
+        <button type="button" data-st="low" class="${f.status==='low'?'on low':''}">Low</button>
+        <button type="button" data-st="out" class="${f.status==='out'?'on out':''}">Out</button>
+      </div>
+    </div>
+
+    <div class="field"><label>Notes <span style="color:var(--muted); font-weight:400">· optional</span></label><div class="input"><textarea id="p-notes" placeholder="e.g. opened yesterday">${esc(f.notes||'')}</textarea></div></div>
+
+    <div style="display:flex; gap:12px; margin-top:24px">
+      ${isEdit?`<button class="btn btn-danger" id="p-delete">Delete</button>`:''}
+      <button class="btn btn-primary btn-block" id="p-save" style="flex:1">${isEdit?'Save':'Add to pantry'}</button>
+    </div>`);
+
+  // Local state picked up on save
+  let pickedLoc = f.location;
+  let pickedStatus = f.status || 'fresh';
+
+  document.querySelectorAll('#p-location [data-loc]').forEach(b => b.addEventListener('click', () => {
+    pickedLoc = b.dataset.loc;
+    document.querySelectorAll('#p-location [data-loc]').forEach(x => x.classList.toggle('on', x.dataset.loc === pickedLoc));
+  }));
+  document.querySelectorAll('#p-status [data-st]').forEach(b => b.addEventListener('click', () => {
+    pickedStatus = b.dataset.st;
+    document.querySelectorAll('#p-status [data-st]').forEach(x => {
+      x.classList.remove('on','fresh','low','out');
+      if (x.dataset.st === pickedStatus) x.classList.add('on', pickedStatus);
+    });
+  }));
+
+  document.getElementById('sheet-close').addEventListener('click', closeSheet);
+  document.getElementById('p-save').addEventListener('click', async () => {
+    const name = document.getElementById('p-name').value.trim();
+    if (!name) { toast('Name required'); return; }
+    const payload = {
+      user_id: currentUser.id,
+      name,
+      icon: document.getElementById('p-icon').value.trim() || null,
+      location: pickedLoc,
+      quantity_text: document.getElementById('p-qty').value.trim() || null,
+      status: pickedStatus,
+      expiry_date: document.getElementById('p-exp').value || null,
+      notes: document.getElementById('p-notes').value.trim() || null,
+      updated_at: new Date().toISOString(),
+    };
+    const r = isEdit
+      ? await sb.from('pantry_items').update(payload).eq('id', item.id)
+      : await sb.from('pantry_items').insert(payload);
+    if (r.error) { toast('Save failed: '+r.error.message); return; }
+    toast(isEdit?'Updated':'Added to pantry');
+    closeSheet();
+    pantryCache = await fetchPantry();
+    renderPantryContent();
+  });
+
+  if (isEdit) document.getElementById('p-delete').addEventListener('click', async () => {
+    if (!confirm(`Delete "${item.name}"?`)) return;
+    const { error } = await sb.from('pantry_items').delete().eq('id', item.id);
+    if (error) { toast('Delete failed'); return; }
+    toast('Deleted'); closeSheet();
+    pantryCache = await fetchPantry();
+    renderPantryContent();
+  });
+
+  setTimeout(() => { if (!isEdit) document.getElementById('p-name').focus(); }, 200);
+}
+
 // ====== DISHES TAB — NEW ======
-async function renderDishes() {
-  app.innerHTML=`<div class="screen"><div class="app-header"><div><div class="app-title">Dishes</div><div class="app-sub">Your saved recipes</div></div>
-    <div class="header-right"><button class="btn btn-primary btn-small" id="add-dish">+ Add dish</button></div></div>
+async function renderDishesInHub() {
+  app.innerHTML=`<div class="screen">
+    <div style="display:flex; align-items:center; margin-bottom:28px; gap:0">
+      <button class="page-back" id="page-back-btn" aria-label="Back"><iconify-icon icon="fluent:chevron-left-20-filled"></iconify-icon></button>
+      <div style="flex:1"><div class="app-title">Dishes</div><div class="app-sub">Saved recipes</div></div>
+      <button class="btn btn-primary btn-small" id="add-dish">+ Add dish</button>
+    </div>
     <div class="field food-search"><div class="input"><input type="search" id="dish-search" placeholder="Search dishes…"></div></div>
     <div id="dishes-content"><div class="loading" style="min-height:40vh">Loading</div></div>
   </div>${tabBarHTML()}`;
   wireTabBar();
+  wireBackBtn('food');
   document.getElementById('add-dish').addEventListener('click',()=>openDishForm(null));
-  // Ensure foods loaded (for per-serving macro calc)
   if (foodsCache.length===0) foodsCache=await fetchFoods();
   dishesCache=await fetchDishes();
   renderDishList();
   document.getElementById('dish-search').addEventListener('input',e=>renderDishList(e.target.value.toLowerCase()));
 }
+async function renderDishes() { return renderDishesInHub(); }
 function renderDishList(q='') {
   const content=document.getElementById('dishes-content'); if (!content) return;
   if (!dishesCache.length) {
@@ -1422,7 +2182,7 @@ function renderDishList(q='') {
   document.querySelectorAll('.dish-row').forEach(r=>r.addEventListener('click',()=>{const d=dishesCache.find(x=>x.id===r.dataset.id); if (d) openDishForm(d);}));
 }
 
-function openDishForm(dish) {
+function openDishForm(dish, opts={}) {
   const isEdit=!!dish;
   // Initialize dishDraft (working copy)
   dishDraft = dish ? {
@@ -1430,12 +2190,30 @@ function openDishForm(dish) {
     servings: dish.servings || 1, category: dish.category||'mixed',
     suggested_meals: dish.suggested_meals || [], favorite: !!dish.favorite,
     items: (dish.items||[]).map(it => ({...it})),
+    fromMealComposer: !!opts.fromMealComposer,
   } : {
-    name: '', icon: '', description: '', servings: 1, category: 'mixed',
-    suggested_meals: [], favorite: false, items: [],
+    name: opts.prefillName || '', icon: '', description: '', servings: 1, category: 'mixed',
+    suggested_meals: opts.suggestedMeals || [], favorite: false,
+    items: opts.prefillItems || [],
+    fromMealComposer: !!opts.fromMealComposer,
   };
   dishIngPicker = null;
   renderDishForm(isEdit);
+}
+
+// Called from meal composer draft when user taps "Save as dish"
+function openDishFromDraft() {
+  const foodItems = mealDraft.items.filter(it => it.type === 'food');
+  if (foodItems.length < 2) { toast('Need at least 2 food items'); return; }
+  const prefillItems = foodItems.map((it, i) => ({
+    food_id: it.food_id, grams: it.grams, sort_order: i,
+  }));
+  const slotLabel = SLOT_MAP[mealDraft.slot]?.label || '';
+  openDishForm(null, {
+    prefillItems,
+    suggestedMeals: [mealDraft.slot],
+    fromMealComposer: true,
+  });
 }
 
 function renderDishForm(isEdit) {
@@ -1492,10 +2270,17 @@ function renderDishForm(isEdit) {
     <div class="field" style="margin-top:14px"><label>Suggested meal buckets</label><div class="chips" id="d-meals">${MEAL_SLOTS.map(m=>`<button type="button" class="chip ${(d.suggested_meals||[]).includes(m.id)?'active':''}" data-meal="${m.id}">${m.label}</button>`).join('')}</div></div>
     <div class="toggle-row"><div class="label-group"><div class="label">Favorite</div><div class="hint">Surface at top of dishes list</div></div><button type="button" class="toggle ${d.favorite?'on':''}" id="d-fav"></button></div>
 
-    <div style="display:flex; gap:12px; margin-top:24px">
-      ${isEdit?`<button class="btn btn-danger" id="d-delete">Delete</button>`:''}
-      <button class="btn btn-primary btn-block" id="d-save" style="flex:1">${isEdit?'Save dish':'Save dish'}</button>
-    </div>`);
+    ${d.fromMealComposer ? `
+      <div style="margin-top:24px; display:flex; flex-direction:column; gap:10px">
+        <button class="btn btn-primary btn-block btn-lg" id="d-save-and-log">💾 Save dish & log to meal</button>
+        <button class="btn btn-secondary btn-block" id="d-save">Save dish only</button>
+      </div>
+    ` : `
+      <div style="display:flex; gap:12px; margin-top:24px">
+        ${isEdit?`<button class="btn btn-danger" id="d-delete">Delete</button>`:''}
+        <button class="btn btn-primary btn-block" id="d-save" style="flex:1">${isEdit?'Save dish':'Save dish'}</button>
+      </div>
+    `}`);
 
   // Lightweight updater — only redraws the macro totals, doesn't rebuild the form (keeps input focus alive)
   function updateDishTotals() {
@@ -1544,10 +2329,10 @@ function renderDishForm(isEdit) {
   });
   wireIngPicker(isEdit);
 
-  // Save
-  document.getElementById('d-save').addEventListener('click', async () => {
-    if (!d.name.trim()) { toast('Name required'); return; }
-    if (!d.items.length) { toast('Add at least one ingredient'); return; }
+  // Shared save pipeline
+  async function saveDish() {
+    if (!d.name.trim()) { toast('Name required'); return null; }
+    if (!d.items.length) { toast('Add at least one ingredient'); return null; }
     const payload = {
       user_id: currentUser.id, name: d.name.trim(),
       description: d.description || null, servings: d.servings,
@@ -1557,27 +2342,57 @@ function renderDishForm(isEdit) {
     let dishId;
     if (isEdit) {
       const r = await sb.from('recipes').update(payload).eq('id', d.id);
-      if (r.error) { toast('Save failed: '+r.error.message); return; }
+      if (r.error) { toast('Save failed: '+r.error.message); return null; }
       dishId = d.id;
-      // Replace items
       await sb.from('recipe_items').delete().eq('recipe_id', d.id);
     } else {
       const r = await sb.from('recipes').insert(payload).select().single();
-      if (r.error) { toast('Save failed: '+r.error.message); return; }
+      if (r.error) { toast('Save failed: '+r.error.message); return null; }
       dishId = r.data.id;
     }
-    // Insert items
     const itemRows = d.items.map((it, i) => ({
       recipe_id: dishId, food_id: it.food_id, grams: it.grams, sort_order: i, notes: it.notes || null,
     }));
     if (itemRows.length) {
       const r = await sb.from('recipe_items').insert(itemRows);
-      if (r.error) { toast('Items save failed: '+r.error.message); console.error(r.error); return; }
+      if (r.error) { toast('Items save failed: '+r.error.message); console.error(r.error); return null; }
     }
+    return dishId;
+  }
+
+  // Save dish only (default behavior)
+  document.getElementById('d-save').addEventListener('click', async () => {
+    const dishId = await saveDish();
+    if (!dishId) return;
     toast(isEdit?'Dish saved':'Dish created');
     closeSheet();
     dishesCache = await fetchDishes();
-    renderDishList();
+    if (currentTab === 'dishes') renderDishList();
+  });
+
+  // Save dish AND log it to current meal (replaces individual food items in draft)
+  const saveLogBtn = document.getElementById('d-save-and-log');
+  if (saveLogBtn) saveLogBtn.addEventListener('click', async () => {
+    const dishId = await saveDish();
+    if (!dishId) return;
+    // Refresh dishes cache so we have the new recipe with items
+    dishesCache = await fetchDishes();
+    const newDish = dishesCache.find(x => x.id === dishId);
+    if (!newDish) { toast('Dish saved but could not add to meal'); closeSheet(); return; }
+
+    // Remove the food items (type:'food') that we built the dish from — keep dishes/snap items untouched
+    if (mealDraft) {
+      mealDraft.items = mealDraft.items.filter(it => it.type !== 'food');
+      // Add the new dish as 1 serving
+      const macros = computeDishMacros(newDish, 1);
+      mealDraft.items.push({
+        type: 'dish', recipe_id: newDish.id, name: newDish.name, icon: iconForDish(newDish),
+        servings: 1, macros,
+      });
+    }
+    toast('Dish created & added to meal');
+    closeSheet();
+    renderMealComposer();
   });
 
   if (isEdit) document.getElementById('d-delete').addEventListener('click', async () => {
@@ -1704,13 +2519,18 @@ function renderMealComposer() {
   else {
     draftEl.style.display = 'block';
     const tot = mealDraft.items.reduce((a,it)=>({p:a.p+it.macros.protein_g,f:a.f+it.macros.fat_g,c:a.c+it.macros.carbs_g,k:a.k+kcalFromMacros(it.macros.protein_g,it.macros.fat_g,it.macros.carbs_g,it.macros.alcohol_g)}),{p:0,f:0,c:0,k:0});
+    const foodItems = mealDraft.items.filter(it => it.type === 'food');
+    const canSaveAsDish = foodItems.length >= 2;
     draftEl.innerHTML = `<div class="mc-draft-head"><div class="mc-draft-label">Current meal · ${mealDraft.items.length} item${mealDraft.items.length===1?'':'s'}</div><div class="mc-draft-total">P${round0(tot.p)} F${round0(tot.f)} C${round0(tot.c)} · ${round0(tot.k)} kcal</div></div>
       ${mealDraft.items.map((it,i)=>{
         const icon = it.icon || '🔹';
         const unit = it.type === 'dish' ? `${round1(it.servings)} serving${it.servings==1?'':'s'}` : (it.unit==='serving' ? `${it.servings} × ${esc(it.servingLabel||'serving')}` : `${round0(it.grams)}g`);
-        return `<div class="mc-draft-item"><div class="ico">${icon}</div><div class="info"><div class="name">${esc(it.name)}${it.type==='dish'?' <span class="dish-badge">Dish</span>':''}</div><div class="meta">${unit} · P${round0(it.macros.protein_g)} F${round0(it.macros.fat_g)} C${round0(it.macros.carbs_g)} · ${round0(kcalFromMacros(it.macros.protein_g,it.macros.fat_g,it.macros.carbs_g,it.macros.alcohol_g))} kcal</div></div><button class="rm" data-draft-idx="${i}">✕</button></div>`;
-      }).join('')}`;
+        return `<div class="mc-draft-item"><div class="ico">${icon}</div><div class="info"><div class="name">${esc(it.name)}${it.type==='dish'?' <span class="dish-badge">Dish</span>':''}${it.type==='snap'?' <span class="dish-badge" style="background:rgba(61,196,122,0.2); color:var(--go)">Snap</span>':''}</div><div class="meta">${unit} · P${round0(it.macros.protein_g)} F${round0(it.macros.fat_g)} C${round0(it.macros.carbs_g)} · ${round0(kcalFromMacros(it.macros.protein_g,it.macros.fat_g,it.macros.carbs_g,it.macros.alcohol_g))} kcal</div></div><button class="rm" data-draft-idx="${i}">✕</button></div>`;
+      }).join('')}
+      ${canSaveAsDish ? `<div style="padding:8px 14px; border-top:1px solid var(--line); display:flex; align-items:center; gap:8px"><span style="flex:1; font-size:11px; color:var(--muted); letter-spacing:0.05em">💡 Reuse these ${foodItems.length} ingredients as a dish?</span><button class="btn btn-ghost btn-small" id="mc-save-as-dish">💾 Save as dish</button></div>` : ''}`;
     draftEl.querySelectorAll('[data-draft-idx]').forEach(b=>b.addEventListener('click',()=>{mealDraft.items.splice(Number(b.dataset.draftIdx),1); renderMealComposer();}));
+    const saveBtn = document.getElementById('mc-save-as-dish');
+    if (saveBtn) saveBtn.addEventListener('click', openDishFromDraft);
   }
 
   renderMcList();
@@ -1746,10 +2566,13 @@ function renderMcList() {
       return `<div class="mc-food-row" data-food-id="${f.id}"><div class="ico">${icon}</div><div class="info"><div class="name">${esc(f.name)}${f.brand?' <span style="color:var(--muted); font-weight:500">· '+esc(f.brand)+'</span>':''}</div><div class="macros">P${round1(f.protein_g)} · F${round1(f.fat_g)} · C${round1(f.carbs_g)} · ${k} kcal /100g</div></div></div>`;
     };
     el.innerHTML = `
+      <button class="mc-scan-link" id="mc-barcode-btn"><iconify-icon icon="fluent:scan-20-filled"></iconify-icon> Scan barcode <span class="hint">OpenFoodFacts lookup</span></button>
       ${suggested.length ? `<div class="mc-group-head">Suggested for ${SLOT_MAP[slot].label.toLowerCase()}</div>${suggested.map(row).join('')}` : ''}
       ${others.length ? `<div class="mc-group-head">${suggested.length ? 'All other foods' : (q ? 'Search results' : 'All foods')}</div>${others.map(row).join('')}` : ''}
     `;
     el.querySelectorAll('[data-food-id]').forEach(r => r.addEventListener('click', () => pickFood(r.dataset.foodId)));
+    const scanBtn = document.getElementById('mc-barcode-btn');
+    if (scanBtn) scanBtn.addEventListener('click', () => { closeMealComposer(); setTimeout(() => openBarcodeScanner(), 100); });
   } else {
     // Dishes
     if (!dishesCache.length) { el.innerHTML = `<div class="empty-state" style="margin-top:14px">No dishes yet. Create some in the <strong>Dishes</strong> tab.</div>`; return; }
@@ -2196,6 +3019,718 @@ async function logMeal() {
 
 // Wire meal composer search once
 document.getElementById('mc-search').addEventListener('input', e => { foodSearch = e.target.value.toLowerCase(); renderMcList(); });
+
+// ====== HUB PHASE 1 — fetchers, Me/Train/Coach render, phase badge ======
+
+async function fetchUserProfile() {
+  const { data } = await sb.from('user_profile').select('*').maybeSingle();
+  return data || {};
+}
+async function fetchUserSettingsHub() {
+  const { data } = await sb.from('user_settings').select('*').maybeSingle();
+  return data || { bmr:2046, current_phase:null, current_phase_start:null, bmr_formula:'manual', neat_base:250, step_threshold:5000, protein_floor_g:200, fat_floor_g:75 };
+}
+async function fetchPhaseHistory() {
+  const { data } = await sb.from('training_phases').select('*').order('start_date', { ascending:false });
+  return data || [];
+}
+async function fetchTodayMetrics() {
+  const { data } = await sb.from('daily_metrics').select('*').eq('date', todayISO()).maybeSingle();
+  return data;
+}
+
+// Mifflin–St Jeor (needs weight, height, age, sex)
+function computeMifflin(profile, weight_kg) {
+  if (!profile.age || !profile.height_cm || !profile.sex || !weight_kg) return null;
+  const base = 10*weight_kg + 6.25*profile.height_cm - 5*profile.age;
+  return Math.round(profile.sex === 'male' ? base + 5 : base - 161);
+}
+// Katch–McArdle (needs weight + body fat %)
+function computeKatch(weight_kg, bf_pct) {
+  if (!weight_kg || !bf_pct) return null;
+  const lbm = weight_kg * (1 - bf_pct/100);
+  return Math.round(370 + 21.6 * lbm);
+}
+
+// NEAT formula by activity level (% of BMR)
+const NEAT_LEVELS = [
+  { id:'sedentary', label:'Sedentary', hint:'desk · little walking', pct:0.10 },
+  { id:'light',     label:'Light',     hint:'some walking · standing', pct:0.15 },
+  { id:'moderate',  label:'Moderate',  hint:'on feet much of day', pct:0.20 },
+  { id:'high',      label:'High',      hint:'manual labor · trades', pct:0.30 },
+];
+const NEAT_LEVEL_MAP = Object.fromEntries(NEAT_LEVELS.map(l => [l.id, l]));
+function computeNeatFromLevel(bmr, levelId) {
+  const level = NEAT_LEVEL_MAP[levelId];
+  if (!level || !bmr) return null;
+  return Math.round(bmr * level.pct);
+}
+
+// Get effective BMR (dynamic from formula + profile, or stored manual)
+function getEffectiveBmr(settings, profile, weight) {
+  if (!settings) return 2046;
+  if (settings.bmr_formula === 'mifflin') {
+    const c = computeMifflin(profile, weight);
+    return c || settings.bmr || 2046;
+  }
+  if (settings.bmr_formula === 'katch') {
+    const c = computeKatch(weight, profile?.body_fat_pct);
+    return c || settings.bmr || 2046;
+  }
+  return settings.bmr || 2046;
+}
+
+// Get effective NEAT (either manual value or formula-computed)
+function getEffectiveNeat(settings, bmr) {
+  if (!settings) return 250;
+  if (settings.neat_mode === 'formula') {
+    const c = computeNeatFromLevel(bmr, settings.neat_activity_level);
+    return c || settings.neat_base || 250;
+  }
+  return settings.neat_base || 250;
+}
+
+// 14-day rolling weight average from daily_metrics
+async function fetchWeight14dAvg() {
+  const end = todayISO();
+  const startDate = new Date(); startDate.setDate(startDate.getDate() - 14);
+  const start = startDate.toISOString().slice(0,10);
+  const { data } = await sb.from('daily_metrics')
+    .select('date, bodyweight_kg')
+    .gte('date', start).lte('date', end)
+    .not('bodyweight_kg', 'is', null)
+    .order('date', { ascending:false });
+  if (!data || !data.length) return { avg:null, count:0, latest:null };
+  const weights = data.map(r => Number(r.bodyweight_kg)).filter(w => w > 0);
+  if (!weights.length) return { avg:null, count:0, latest:null };
+  const avg = weights.reduce((s,w) => s+w, 0) / weights.length;
+  return { avg: Math.round(avg*10)/10, count: weights.length, latest: weights[0] };
+}
+
+let weightAvgCache = null;
+
+// ---- Phase badge (shown in Today header) ----
+function renderPhaseBadge() {
+  const s = userSettingsCache; const p = userProfileCache;
+  if (!s || !s.current_phase) {
+    return `<div class="phase-badge empty" id="phase-badge">+ Set your training phase</div>`;
+  }
+  const ph = PHASE_MAP[s.current_phase];
+  let weekTxt = '';
+  if (s.current_phase_start) {
+    const diff = Math.floor((new Date() - new Date(s.current_phase_start)) / 86400000);
+    const wk = Math.floor(diff / 7) + 1;
+    weekTxt = ` <span class="sep">·</span> week ${wk}`;
+  }
+  let eventTxt = '';
+  if (p && p.event_target && p.event_date) {
+    const days = Math.ceil((new Date(p.event_date) - new Date()) / 86400000);
+    if (days >= 0) {
+      const wks = Math.round(days / 7);
+      eventTxt = ` <span class="evt">· ${esc(p.event_target)} in ${wks}w</span>`;
+    }
+  }
+  return `<div class="phase-badge" id="phase-badge">${ph.ic} <strong>${ph.label}</strong>${weekTxt}${eventTxt}</div>`;
+}
+
+// ---- Food tab (merged Nutrition overview + log meal/workout/pantry entry points) ----
+async function renderFood() {
+  if (foodsCache.length===0) foodsCache = await fetchFoods();
+  if (dishesCache.length===0) dishesCache = await fetchDishes();
+  if (!userSettings) userSettings = await fetchUserSettings();
+  if (!userSettingsCache) userSettingsCache = await fetchUserSettingsHub();
+  if (!userProfileCache) userProfileCache = await fetchUserProfile();
+  weightAvgCache = await fetchWeight14dAvg();
+  todayActiveKcal = await fetchActiveKcal();
+  todayMealsCache = await fetchTodayMeals();
+  todayMetricsCache = await fetchTodayMetrics();
+
+  app.innerHTML = `<div class="screen">
+    ${backHeaderHTML('Food', fmtDate())}
+
+    <div class="kpis" id="kpis-intake">
+      <div class="kpi"><div class="label">Protein</div><div class="value">0<small>g</small></div><div class="delta">—</div></div>
+      <div class="kpi"><div class="label">Fat</div><div class="value">0<small>g</small></div><div class="delta">—</div></div>
+      <div class="kpi"><div class="label">Carbs</div><div class="value">0<small>g</small></div><div class="delta">—</div></div>
+      <div class="kpi"><div class="label">Calories in</div><div class="value">0<small>kcal</small></div><div class="delta">—</div></div>
+    </div>
+
+    <div class="active-kcal-row">
+      <iconify-icon icon="fluent:flash-20-filled" style="font-size:18px; color:var(--caution)"></iconify-icon>
+      <span class="lbl">Active kcal today</span>
+      <input type="number" inputmode="numeric" id="active-kcal-input" value="${todayActiveKcal}" min="0" step="10">
+      <span class="unit">kcal</span>
+    </div>
+
+    <div class="kpis" id="kpis-balance">
+      <div class="kpi expenditure"><div class="label">Expenditure (TDEE)</div><div class="value">0<small>kcal</small></div><div class="delta">—</div></div>
+      <div class="kpi balance"><div class="label">Balance</div><div class="value">0<small>kcal</small></div><div class="delta">—</div></div>
+    </div>
+
+    <div class="quick-actions">
+      <button class="btn btn-primary" id="food-add-meal"><iconify-icon icon="fluent:food-20-filled"></iconify-icon> Log meal</button>
+      <button class="btn btn-secondary" id="food-log-workout"><iconify-icon icon="fluent:dumbbell-20-filled"></iconify-icon> Log workout</button>
+    </div>
+
+    <button class="food-pantry-btn" id="food-open-pantry">
+      <iconify-icon icon="fluent:box-20-filled"></iconify-icon>
+      Pantry
+      <span class="chev">→</span>
+    </button>
+
+    <div class="section">
+      <div class="section-header"><div class="section-title">Today's meals</div></div>
+      <div id="meals-list"></div>
+    </div>
+  </div>${tabBarHTML()}`;
+
+  wireTabBar();
+  wireBackBtn('today');
+  document.getElementById('food-add-meal').addEventListener('click', () => openMealComposer());
+  document.getElementById('food-log-workout').addEventListener('click', () => { currentTab = 'train'; renderCurrentTab(); });
+  document.getElementById('food-open-pantry').addEventListener('click', () => { currentTab = 'pantry'; renderCurrentTab(); });
+
+  // Active kcal input
+  const akEl = document.getElementById('active-kcal-input');
+  let akTimer;
+  akEl.addEventListener('input', () => {
+    todayActiveKcal = Number(akEl.value) || 0;
+    clearTimeout(akTimer);
+    akTimer = setTimeout(() => { saveActiveKcal(todayActiveKcal); recomputeFoodKPIs(); }, 400);
+    recomputeFoodKPIs();
+  });
+
+  renderMealsList();
+  recomputeFoodKPIs();
+}
+
+// Legacy alias
+async function renderNutritionDetail() { return renderFood(); }
+
+function recomputeFoodKPIs() {
+  const entries = todayMealsCache.flatMap(m => m.entries || []);
+  const protein = entries.reduce((s,e)=>s+(e.protein_g||0),0);
+  const fat = entries.reduce((s,e)=>s+(e.fat_g||0),0);
+  const carbs = entries.reduce((s,e)=>s+(e.carbs_g||0),0);
+  const alcohol = entries.reduce((s,e)=>s+(e.alcohol_g||0),0);
+  const intakeKcal = entries.reduce((s,e)=>s+(e.kcal||0),0);
+
+  const kpis = document.getElementById('kpis-intake');
+  if (kpis) {
+    const rows = [
+      {label:'Protein', val:round0(protein), unit:'g', sub:`of ${userSettings?.protein_floor_g||200} floor`},
+      {label:'Fat', val:round0(fat), unit:'g', sub:`of ${userSettings?.fat_floor_g||75} floor`},
+      {label:'Carbs', val:round0(carbs), unit:'g', sub: alcohol ? `+${round0(alcohol)}g alcohol` : '—'},
+      {label:'Calories in', val:round0(intakeKcal), unit:'kcal', sub:`${entries.length} items logged`},
+    ];
+    kpis.innerHTML = rows.map(r=>`<div class="kpi"><div class="label">${r.label}</div><div class="value">${r.val}<small>${r.unit}</small></div><div class="delta">${r.sub}</div></div>`).join('');
+  }
+
+  // TDEE calc using Me settings
+  const wAvg = weightAvgCache || { avg:null, latest:null };
+  const bmrWeight = wAvg.avg || wAvg.latest;
+  const bmr = getEffectiveBmr(userSettingsCache, userProfileCache, bmrWeight);
+  const neatBase = getEffectiveNeat(userSettingsCache, bmr);
+  const neatBonus = Number(todayMetricsCache?.extra_neat_kcal) || 0;
+  const tef = computeTEF(entries);
+  const active = todayActiveKcal;
+  const tdee = bmr + neatBase + neatBonus + tef + active;
+  const balance = intakeKcal - tdee;
+
+  const el = document.getElementById('kpis-balance');
+  if (el) {
+    const balClass = balance <= 0 ? '' : (balance > 300 ? 'heavy-surplus' : 'surplus');
+    const balValClass = balance <= 0 ? 'pos' : (balance > 300 ? 'heavy' : 'neg');
+    const balSign = balance > 0 ? '+' : '';
+    el.innerHTML = `
+      <div class="kpi expenditure">
+        <div class="label">Expenditure (TDEE)</div>
+        <div class="value">${round0(tdee).toLocaleString()}<small>kcal</small></div>
+        <div class="delta">BMR ${round0(bmr)} · NEAT ${round0(neatBase)}${neatBonus?`+${neatBonus}`:''} · TEF ${round0(tef)} · Act ${round0(active)}</div>
+      </div>
+      <div class="kpi balance ${balClass}">
+        <div class="label">Balance</div>
+        <div class="value ${balValClass}">${balSign}${round0(balance).toLocaleString()}<small>kcal</small></div>
+        <div class="delta">${balance < -50 ? 'Deficit' : (balance > 100 ? 'Surplus' : 'Maintenance')}</div>
+      </div>
+    `;
+  }
+}
+
+// ---- Train tab (phase editor + event target now live here) ----
+async function renderTrain() {
+  app.innerHTML = `<div class="screen"><div class="loading" style="min-height:40vh">Loading</div></div>${tabBarHTML()}`;
+  wireTabBar();
+  if (!userProfileCache) userProfileCache = await fetchUserProfile();
+  if (!userSettingsCache) userSettingsCache = await fetchUserSettingsHub();
+  phaseHistoryCache = await fetchPhaseHistory();
+  renderTrainContent();
+}
+
+function renderTrainContent() {
+  const s = userSettingsCache || {};
+  const p = userProfileCache || {};
+
+  app.innerHTML = `<div class="screen">
+    ${backHeaderHTML('Train', 'Phase · plans · sessions · exercises')}
+
+    <!-- EVENT TARGET -->
+    <div class="me-card">
+      <div class="head"><h3>Event target</h3></div>
+      <div class="row-2" style="margin-bottom:0">
+        <div class="field"><label>What are you training for?</label><div class="input"><input type="text" id="tr-event" value="${esc(p.event_target||'')}" placeholder="e.g. Pittsburgh Marathon"></div></div>
+        <div class="field"><label>Date</label><div class="input"><input type="date" id="tr-event-date" value="${p.event_date||''}"></div></div>
+      </div>
+      <button class="btn btn-primary btn-small" id="tr-save-event" style="margin-top:14px">Save event</button>
+    </div>
+
+    <!-- PHASE EDITOR -->
+    <div class="me-card">
+      <div class="head"><h3>Training phase</h3>${s.current_phase && s.current_phase_start ? `<div class="meta">started ${new Date(s.current_phase_start).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</div>` : ''}</div>
+      <div class="phase-picker">
+        ${PHASES.map(ph => `<button type="button" class="phase-chip ${s.current_phase===ph.id?'on':''}" data-phase="${ph.id}">${ph.ic} ${ph.label}</button>`).join('')}
+      </div>
+      ${s.current_phase ? `
+        <div class="field" style="margin-bottom:12px"><label>Phase start date</label><div class="input"><input type="date" id="tr-phase-start" value="${s.current_phase_start||todayISO()}"></div></div>
+        <div style="display:flex; gap:8px">
+          <button class="btn btn-secondary btn-small" id="tr-save-phase">Save phase</button>
+          <button class="btn btn-ghost btn-small" id="tr-end-phase">End phase · start new</button>
+        </div>
+      ` : `
+        <div style="font-size:13px; color:var(--muted); margin-top:8px">Pick a phase above to activate it.</div>
+      `}
+      ${phaseHistoryCache.length ? `
+        <div style="margin-top:20px; padding-top:16px; border-top:1px solid var(--line)">
+          <div style="font-size:10px; color:var(--muted); letter-spacing:0.12em; font-weight:800; text-transform:uppercase; margin-bottom:8px">History · ${phaseHistoryCache.length} phase${phaseHistoryCache.length===1?'':'s'}</div>
+          ${phaseHistoryCache.slice(0, 5).map(h => {
+            const ph = PHASE_MAP[h.phase] || { ic:'•', label:h.phase };
+            const startTxt = new Date(h.start_date).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'2-digit'});
+            const endTxt = h.end_date ? new Date(h.end_date).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'2-digit'}) : 'ongoing';
+            const isCurrent = !h.end_date;
+            return `<div class="phase-history-item ${isCurrent?'current':''}">
+              <div class="info"><div class="nm">${ph.ic} ${ph.label}</div><div class="d">${startTxt} → ${endTxt}</div></div>
+              <div class="ago">${isCurrent?'<span style="color:var(--go)">live</span>':''}</div>
+            </div>`;
+          }).join('')}
+        </div>
+      ` : ''}
+    </div>
+
+    <!-- SESSION LOGGER STUB -->
+    <div class="stub-hero">
+      <div class="ic">💪</div>
+      <h2>Session logger · Phase 2</h2>
+      <p>Quick-log sessions, gym deep-log with sets/reps/groups, AI-powered exercise lookup. All flowing into your daily_activity.</p>
+    </div>
+
+    <div class="stub-roadmap">
+      <h3>Phase 2-4 roadmap</h3>
+      <div class="stub-item"><div class="num">2</div><div class="info"><div class="nm">Session logger · 9 activity types</div><div class="d">Gym Upper/Lower/Full/Push/Pull · Run · Cycle · Golf · Padel · Tennis · Hockey · Custom</div></div></div>
+      <div class="stub-item"><div class="num">2</div><div class="info"><div class="nm">Gym deep-log</div><div class="d">Exercises · sets with reps/weight/tempo/RIR · supersets/trisets/circuits/clusters</div></div></div>
+      <div class="stub-item"><div class="num">3</div><div class="info"><div class="nm">Exercises library + AI lookup</div><div class="d">Seed ~150 movements · Claude fills unknowns on demand</div></div></div>
+      <div class="stub-item"><div class="num">3</div><div class="info"><div class="nm">Plans</div><div class="d">Long-term plans with phases · planned sessions appear on scheduled days</div></div></div>
+      <div class="stub-item"><div class="num">4</div><div class="info"><div class="nm">AI workout imports</div><div class="d">PDF · screenshot · Instagram caption → structured plan</div></div></div>
+    </div>
+  </div>${tabBarHTML()}`;
+  wireTabBar();
+  wireBackBtn('today');
+
+  // Event target save
+  document.getElementById('tr-save-event').addEventListener('click', async () => {
+    const payload = {
+      user_id: currentUser.id,
+      event_target: document.getElementById('tr-event').value.trim() || null,
+      event_date: document.getElementById('tr-event-date').value || null,
+      updated_at: new Date().toISOString(),
+    };
+    const { error } = await sb.from('user_profile').upsert(payload, { onConflict:'user_id' });
+    if (error) { toast('Save failed: '+error.message); return; }
+    userProfileCache = { ...userProfileCache, ...payload };
+    toast('Event saved');
+    renderTrainContent();
+  });
+
+  // Phase picker
+  document.querySelectorAll('[data-phase]').forEach(b => b.addEventListener('click', () => {
+    userSettingsCache.current_phase = b.dataset.phase;
+    if (!userSettingsCache.current_phase_start) userSettingsCache.current_phase_start = todayISO();
+    renderTrainContent();
+  }));
+
+  const savePhaseBtn = document.getElementById('tr-save-phase');
+  if (savePhaseBtn) savePhaseBtn.addEventListener('click', async () => {
+    const startDate = document.getElementById('tr-phase-start').value || todayISO();
+    const existingCurrent = phaseHistoryCache.find(h => !h.end_date);
+    const { error: se } = await sb.from('user_settings').upsert({
+      user_id: currentUser.id,
+      current_phase: userSettingsCache.current_phase,
+      current_phase_start: startDate,
+    }, { onConflict:'user_id' });
+    if (se) { toast('Save failed: '+se.message); return; }
+
+    if (!existingCurrent || existingCurrent.phase !== userSettingsCache.current_phase) {
+      if (existingCurrent) await sb.from('training_phases').update({ end_date: startDate }).eq('id', existingCurrent.id);
+      await sb.from('training_phases').insert({
+        user_id: currentUser.id,
+        phase: userSettingsCache.current_phase,
+        start_date: startDate,
+      });
+    } else {
+      await sb.from('training_phases').update({ start_date: startDate }).eq('id', existingCurrent.id);
+    }
+    userSettingsCache.current_phase_start = startDate;
+    phaseHistoryCache = await fetchPhaseHistory();
+    toast('Phase saved');
+    renderTrainContent();
+  });
+
+  const endPhaseBtn = document.getElementById('tr-end-phase');
+  if (endPhaseBtn) endPhaseBtn.addEventListener('click', async () => {
+    if (!confirm('End current phase? You can pick a new one after.')) return;
+    const existingCurrent = phaseHistoryCache.find(h => !h.end_date);
+    if (existingCurrent) await sb.from('training_phases').update({ end_date: todayISO() }).eq('id', existingCurrent.id);
+    await sb.from('user_settings').upsert({ user_id: currentUser.id, current_phase: null, current_phase_start: null }, { onConflict:'user_id' });
+    userSettingsCache.current_phase = null;
+    userSettingsCache.current_phase_start = null;
+    phaseHistoryCache = await fetchPhaseHistory();
+    toast('Phase ended');
+    renderTrainContent();
+  });
+}
+
+// ---- Coach tab stub ----
+async function renderCoach() {
+  app.innerHTML = `<div class="screen">
+    ${backHeaderHTML('Coach', 'AI insights · recovery · reports')}
+
+    <div class="stub-hero" style="border-top-color:var(--purple)">
+      <div class="ic">🧠</div>
+      <h2>Your coach is in training</h2>
+      <p>The Coach reads from food + training + recovery · gives proactive insights, trend KPIs, and weekly auto-reports. Ships once Phase 2 (Train) accumulates enough data to reason over.</p>
+    </div>
+
+    <div class="stub-roadmap">
+      <h3>What's coming</h3>
+      <div class="stub-item">
+        <div class="num">5</div>
+        <div class="info">
+          <div class="nm">Trend KPIs</div>
+          <div class="d">7-day and 28-day rolling averages · protein consistency · training adherence</div>
+        </div>
+      </div>
+      <div class="stub-item">
+        <div class="num">5</div>
+        <div class="info">
+          <div class="nm">Proactive insights</div>
+          <div class="d">Pattern · preference · win cards · auto-generated from your logs</div>
+        </div>
+      </div>
+      <div class="stub-item">
+        <div class="num">5</div>
+        <div class="info">
+          <div class="nm">Weekly auto-reports</div>
+          <div class="d">Every Sunday · what happened · what to adjust · training-aware</div>
+        </div>
+      </div>
+      <div class="stub-item">
+        <div class="num">6</div>
+        <div class="info">
+          <div class="nm">Coach chat</div>
+          <div class="d">Ask questions · adjust plans · get context-aware suggestions</div>
+        </div>
+      </div>
+    </div>
+  </div>${tabBarHTML()}`;
+  wireTabBar();
+  wireBackBtn('today');
+}
+
+// ---- Me tab (full build) ----
+async function renderMe() {
+  app.innerHTML = `<div class="screen"><div class="loading" style="min-height:40vh">Loading</div></div>${tabBarHTML()}`;
+  wireTabBar();
+
+  userProfileCache = await fetchUserProfile();
+  userSettingsCache = await fetchUserSettingsHub();
+  todayMetricsCache = await fetchTodayMetrics();
+  weightAvgCache = await fetchWeight14dAvg();
+
+  renderMeContent();
+}
+
+function renderMeContent() {
+  const p = userProfileCache || {};
+  const s = userSettingsCache || {};
+  const m = todayMetricsCache || {};
+  const wAvg = weightAvgCache || { avg:null, count:0, latest:null };
+
+  // The weight we use for BMR calcs (14d avg preferred, latest fallback)
+  const bmrWeight = wAvg.avg || wAvg.latest;
+
+  // BMR live preview
+  let bmrPreview = s.bmr || 2046;
+  let bmrSub = 'Stored value';
+  if (s.bmr_formula === 'mifflin') {
+    const calc = computeMifflin(p, bmrWeight);
+    if (calc) { bmrPreview = calc; bmrSub = `Mifflin · ${bmrWeight}kg · ${p.sex||'—'} · ${p.age||'—'}y`; }
+    else bmrSub = 'Need age · height · sex · weight';
+  } else if (s.bmr_formula === 'katch') {
+    const calc = computeKatch(bmrWeight, p.body_fat_pct);
+    if (calc) { bmrPreview = calc; bmrSub = `Katch · ${bmrWeight}kg at ${p.body_fat_pct}% BF`; }
+    else bmrSub = 'Need weight + body fat %';
+  }
+
+  // NEAT live preview
+  const effectiveBmr = getEffectiveBmr(s, p, bmrWeight);
+  let neatPreview = s.neat_base || 250;
+  let neatSub = 'Manual value';
+  if (s.neat_mode === 'formula' && s.neat_activity_level) {
+    const calc = computeNeatFromLevel(effectiveBmr, s.neat_activity_level);
+    if (calc) { neatPreview = calc; neatSub = `${NEAT_LEVEL_MAP[s.neat_activity_level].label} · BMR × ${(NEAT_LEVEL_MAP[s.neat_activity_level].pct*100).toFixed(0)}%`; }
+  }
+
+  app.innerHTML = `<div class="screen">
+    ${backHeaderHTML('Me', esc(currentUser.email||''))}
+
+    <!-- PROFILE -->
+    <div class="me-card">
+      <div class="head"><h3>Profile</h3></div>
+      <div class="field"><label>Name</label><div class="input"><input type="text" id="me-name" value="${esc(p.name||'')}" placeholder="Raffael Pohlin"></div></div>
+      <div class="row-2" style="margin-bottom:16px">
+        <div class="field"><label>Age</label><div class="input"><input type="number" id="me-age" value="${p.age??''}" min="0"></div></div>
+        <div class="field"><label>Height</label><div class="input"><input type="number" id="me-height" value="${p.height_cm??''}" min="0"><div class="unit">cm</div></div></div>
+      </div>
+      <div class="field me-row-sex-only"><label>Sex</label><div class="input"><select id="me-sex"><option value="">—</option><option value="male" ${p.sex==='male'?'selected':''}>Male</option><option value="female" ${p.sex==='female'?'selected':''}>Female</option><option value="other" ${p.sex==='other'?'selected':''}>Other</option></select></div></div>
+
+      ${(() => {
+        // Weight logic: manual input until 12+ of 14 days logged
+        if (wAvg.count >= 12) {
+          const missed = 14 - wAvg.count;
+          const warn = missed >= 2;
+          return `<div class="me-weight-pill ${warn?'warn':''}">
+            <div>
+              <div class="lab">${warn?'<span class="warn-ic">⚠</span>':''}Weight · 14-day avg</div>
+              <div class="sub">${wAvg.count}/14 days${missed?` · ${missed} missed`:''}${warn?' — log today to recover accuracy':''}</div>
+            </div>
+            <div class="val">${wAvg.avg}<small style="color:var(--muted); font-weight:600; font-size:12px"> kg</small></div>
+          </div>`;
+        } else {
+          const pct = Math.round((wAvg.count/14)*100);
+          return `<div class="field" style="margin-bottom:0">
+            <label>Weight today <span style="color:var(--muted); font-weight:400">· ${wAvg.count}/14 days logged · avg activates at 12</span></label>
+            <div class="input"><input type="number" step="0.1" id="me-weight-manual" value="${m.bodyweight_kg??(wAvg.latest??'')}" placeholder="90.0"><div class="unit">kg</div></div>
+            <div style="font-size:11px; color:var(--muted); margin-top:4px">Saves to today's metrics · 14-day avg takes over after 12 days are logged</div>
+          </div>`;
+        }
+      })()}
+
+      <div class="field" style="margin-bottom:0"><label>Body fat % <span style="color:var(--muted); font-weight:400">· for Katch BMR</span></label><div class="input"><input type="number" step="0.1" id="me-bf" value="${p.body_fat_pct??''}" min="0" max="100" placeholder="e.g. 18.8"><div class="unit">%</div></div></div>
+
+      <button class="btn btn-primary btn-small" id="me-save-profile" style="margin-top:14px">Save profile</button>
+    </div>
+
+    <!-- BMR -->
+    <div class="me-card">
+      <div class="head"><h3>BMR formula</h3><div class="meta">${esc(bmrSub)}</div></div>
+      <div class="bmr-modes">
+        <button type="button" data-bmr="manual" class="${s.bmr_formula==='manual'?'on':''}">Manual<span class="sub">enter value</span></button>
+        <button type="button" data-bmr="mifflin" class="${s.bmr_formula==='mifflin'?'on':''}">Mifflin<span class="sub">St Jeor</span></button>
+        <button type="button" data-bmr="katch" class="${s.bmr_formula==='katch'?'on':''}">Katch<span class="sub">McArdle</span></button>
+      </div>
+      ${s.bmr_formula==='manual' ? `
+        <div class="field" style="margin-top:12px; margin-bottom:0"><label>BMR value</label><div class="input"><input type="number" id="me-bmr" value="${s.bmr||2046}" min="0"><div class="unit">kcal/day</div></div></div>
+      ` : `
+        <div class="bmr-preview"><span class="lab">Computed BMR</span><span class="val">${bmrPreview.toLocaleString()}<small>kcal/day</small></span></div>
+      `}
+    </div>
+
+    <!-- NEAT -->
+    <div class="me-card">
+      <div class="head"><h3>NEAT settings</h3><div class="meta">${esc(neatSub)}</div></div>
+      <div class="bmr-modes" style="grid-template-columns:1fr 1fr">
+        <button type="button" data-neat-mode="manual" class="${s.neat_mode==='manual' || !s.neat_mode?'on':''}">Manual<span class="sub">flat value</span></button>
+        <button type="button" data-neat-mode="formula" class="${s.neat_mode==='formula'?'on':''}">Formula<span class="sub">% of BMR</span></button>
+      </div>
+      ${s.neat_mode==='formula' ? `
+        <div style="margin-top:12px">
+          <div style="font-size:11px; color:var(--muted); letter-spacing:0.04em; font-weight:700; text-transform:uppercase; margin-bottom:8px">Activity level</div>
+          <div class="phase-picker" style="margin-bottom:0">
+            ${NEAT_LEVELS.map(l => `<button type="button" class="phase-chip ${s.neat_activity_level===l.id?'on':''}" data-neat-level="${l.id}" title="${esc(l.hint)}">${l.label} · ${(l.pct*100).toFixed(0)}%</button>`).join('')}
+          </div>
+          ${s.neat_activity_level ? `<div class="bmr-preview" style="margin-top:12px"><span class="lab">Computed NEAT</span><span class="val">${neatPreview}<small>kcal</small></span></div>` : ''}
+        </div>
+      ` : `
+        <div class="field" style="margin-top:12px; margin-bottom:0"><label>NEAT base</label><div class="input"><input type="number" id="me-neat-base" value="${s.neat_base||250}"><div class="unit">kcal/day</div></div></div>
+      `}
+    </div>
+
+    <!-- MACRO FLOORS -->
+    <div class="me-card">
+      <div class="head"><h3>Macro floors</h3></div>
+      <div class="row-2" style="margin-bottom:0">
+        <div class="field"><label>Protein floor</label><div class="input"><input type="number" id="me-protein-floor" value="${s.protein_floor_g||200}"><div class="unit">g</div></div></div>
+        <div class="field"><label>Fat floor</label><div class="input"><input type="number" id="me-fat-floor" value="${s.fat_floor_g||75}"><div class="unit">g</div></div></div>
+      </div>
+      <button class="btn btn-primary btn-small" id="me-save-settings" style="margin-top:14px">Save all settings</button>
+    </div>
+
+    <!-- DAILY METRICS -->
+    <div class="me-card">
+      <div class="head"><h3>Today's metrics</h3><div class="meta">from Garmin via Shortcut, or manual</div></div>
+
+      <button class="garmin-scanner-btn" id="garmin-scan-btn">
+        <iconify-icon icon="fluent:scan-20-filled"></iconify-icon>
+        Scan Garmin screenshot
+        <span class="sub">AI reads sleep · HRV · readiness</span>
+      </button>
+      <input type="file" id="garmin-scan-file" accept="image/*" style="position:absolute; left:-9999px; opacity:0; width:1px; height:1px">
+
+      <div id="scanner-preview-slot"></div>
+
+      <div class="metrics-grid">
+        <div class="metric-input"><label>Weight</label><div class="row"><input type="number" step="0.1" id="m-weight" value="${m.bodyweight_kg??''}" placeholder="—"><span class="u">kg</span></div></div>
+        <div class="metric-input"><label>Steps</label><div class="row"><input type="number" id="m-steps" value="${m.steps??''}" placeholder="—"><span class="u"></span></div></div>
+        <div class="metric-input"><label>Sleep total</label><div class="row"><input type="number" step="0.1" id="m-sleep" value="${m.sleep_hours??''}" placeholder="—"><span class="u">h</span></div></div>
+        <div class="metric-input"><label>HRV</label><div class="row"><input type="number" id="m-hrv" value="${m.hrv_ms??''}" placeholder="—"><span class="u">ms</span></div></div>
+        <div class="metric-input"><label>Deep sleep</label><div class="row"><input type="number" step="0.1" id="m-deep" value="${m.deep_sleep_hours??''}" placeholder="—"><span class="u">h</span></div></div>
+        <div class="metric-input"><label>REM sleep</label><div class="row"><input type="number" step="0.1" id="m-rem" value="${m.rem_sleep_hours??''}" placeholder="—"><span class="u">h</span></div></div>
+        <div class="metric-input" style="grid-column:span 2"><label>Readiness score</label><div class="row"><input type="number" id="m-ready" value="${m.readiness_score??''}" placeholder="—" min="0" max="100"><span class="u">/100</span></div>
+        ${m.readiness_score ? `<div class="readiness-bar"><div class="fill" style="width:${m.readiness_score}%"></div></div>` : ''}
+        </div>
+      </div>
+      <div style="display:flex; gap:10px; margin-top:14px">
+        <button class="btn btn-primary btn-small" id="me-save-metrics" style="flex:1">Save today's metrics</button>
+        <button class="btn btn-ghost btn-small" id="me-neat-bonus-prompt">+ NEAT bonus for today</button>
+      </div>
+      ${m.extra_neat_kcal ? `<div style="margin-top:10px; font-size:12px; color:var(--muted)">Today's NEAT bonus: <strong style="color:var(--text)">${m.extra_neat_kcal} kcal</strong></div>` : ''}
+    </div>
+
+    <!-- SIGN OUT -->
+    <div class="me-card" style="border:0; background:transparent; padding:0; margin-top:24px">
+      <button class="btn btn-danger btn-block" id="me-signout">Sign out</button>
+    </div>
+  </div>${tabBarHTML()}`;
+  wireTabBar();
+  wireBackBtn('today');
+
+  // Wire BMR mode picker
+  document.querySelectorAll('[data-bmr]').forEach(b => b.addEventListener('click', async () => {
+    userSettingsCache.bmr_formula = b.dataset.bmr;
+    await sb.from('user_settings').upsert({ user_id: currentUser.id, bmr_formula: b.dataset.bmr }, { onConflict:'user_id' });
+    renderMeContent();
+  }));
+
+  // Wire NEAT mode picker
+  document.querySelectorAll('[data-neat-mode]').forEach(b => b.addEventListener('click', async () => {
+    userSettingsCache.neat_mode = b.dataset.neatMode;
+    await sb.from('user_settings').upsert({ user_id: currentUser.id, neat_mode: b.dataset.neatMode }, { onConflict:'user_id' });
+    renderMeContent();
+  }));
+  document.querySelectorAll('[data-neat-level]').forEach(b => b.addEventListener('click', async () => {
+    userSettingsCache.neat_activity_level = b.dataset.neatLevel;
+    await sb.from('user_settings').upsert({ user_id: currentUser.id, neat_activity_level: b.dataset.neatLevel }, { onConflict:'user_id' });
+    renderMeContent();
+  }));
+
+  // Save profile (+ manual weight to daily_metrics if in manual mode)
+  document.getElementById('me-save-profile').addEventListener('click', async () => {
+    const payload = {
+      user_id: currentUser.id,
+      name: document.getElementById('me-name').value.trim() || null,
+      age: parseInt(document.getElementById('me-age').value) || null,
+      height_cm: parseFloat(document.getElementById('me-height').value) || null,
+      sex: document.getElementById('me-sex').value || null,
+      body_fat_pct: parseFloat(document.getElementById('me-bf').value) || null,
+      updated_at: new Date().toISOString(),
+    };
+    const { error } = await sb.from('user_profile').upsert(payload, { onConflict:'user_id' });
+    if (error) { toast('Save failed: '+error.message); return; }
+    userProfileCache = { ...userProfileCache, ...payload };
+
+    // If manual weight input is visible, save it to today's daily_metrics
+    const manualW = document.getElementById('me-weight-manual');
+    if (manualW && manualW.value) {
+      const w = parseFloat(manualW.value);
+      if (w > 0) {
+        await sb.from('daily_metrics').upsert({
+          user_id: currentUser.id, date: todayISO(),
+          bodyweight_kg: w, updated_at: new Date().toISOString(),
+        }, { onConflict:'user_id,date' });
+        todayMetricsCache = { ...todayMetricsCache, bodyweight_kg: w };
+        weightAvgCache = await fetchWeight14dAvg();
+      }
+    }
+    toast('Profile saved');
+    renderMeContent();
+  });
+
+  // Save settings (NEAT base, macro floors, manual BMR)
+  document.getElementById('me-save-settings').addEventListener('click', async () => {
+    const payload = {
+      user_id: currentUser.id,
+      protein_floor_g: parseInt(document.getElementById('me-protein-floor').value) || 200,
+      fat_floor_g: parseInt(document.getElementById('me-fat-floor').value) || 75,
+    };
+    const bmrInp = document.getElementById('me-bmr');
+    if (bmrInp) payload.bmr = parseInt(bmrInp.value) || 2046;
+    const neatInp = document.getElementById('me-neat-base');
+    if (neatInp) payload.neat_base = parseInt(neatInp.value) || 250;
+    const { error } = await sb.from('user_settings').upsert(payload, { onConflict:'user_id' });
+    if (error) { toast('Save failed: '+error.message); return; }
+    userSettingsCache = { ...userSettingsCache, ...payload };
+    userSettings = userSettingsCache;
+    toast('Settings saved');
+    renderMeContent();
+  });
+
+  // Save today's metrics (all 7 Garmin + RENPHO fields)
+  document.getElementById('me-save-metrics').addEventListener('click', async () => {
+    const payload = {
+      user_id: currentUser.id,
+      date: todayISO(),
+      bodyweight_kg: parseFloat(document.getElementById('m-weight').value) || null,
+      sleep_hours: parseFloat(document.getElementById('m-sleep').value) || null,
+      deep_sleep_hours: parseFloat(document.getElementById('m-deep').value) || null,
+      rem_sleep_hours: parseFloat(document.getElementById('m-rem').value) || null,
+      hrv_ms: parseInt(document.getElementById('m-hrv').value) || null,
+      steps: parseInt(document.getElementById('m-steps').value) || null,
+      readiness_score: parseInt(document.getElementById('m-ready').value) || null,
+      updated_at: new Date().toISOString(),
+    };
+    const { error } = await sb.from('daily_metrics').upsert(payload, { onConflict:'user_id,date' });
+    if (error) { toast('Save failed: '+error.message); return; }
+    todayMetricsCache = { ...todayMetricsCache, ...payload };
+    weightAvgCache = await fetchWeight14dAvg();
+    toast('Metrics saved');
+    renderMeContent();
+  });
+
+  // Garmin screenshot scanner
+  const gsBtn = document.getElementById('garmin-scan-btn');
+  const gsFile = document.getElementById('garmin-scan-file');
+  if (gsBtn && gsFile) {
+    gsBtn.addEventListener('click', () => gsFile.click());
+    gsFile.addEventListener('change', e => processGarminScreenshot(e.target.files[0]));
+  }
+
+  // NEAT bonus for today prompt
+  document.getElementById('me-neat-bonus-prompt').addEventListener('click', async () => {
+    const current = todayMetricsCache?.extra_neat_kcal || 0;
+    const v = prompt(`Extra NEAT for today (kcal) — e.g. 300 for a big walking day:`, current);
+    if (v === null) return;
+    const bonus = parseInt(v) || 0;
+    const { error } = await sb.from('daily_metrics').upsert({
+      user_id: currentUser.id, date: todayISO(), extra_neat_kcal: bonus, updated_at: new Date().toISOString(),
+    }, { onConflict:'user_id,date' });
+    if (error) { toast('Save failed: '+error.message); return; }
+    todayMetricsCache = { ...todayMetricsCache, extra_neat_kcal: bonus };
+    toast(bonus ? `+${bonus} kcal NEAT today` : 'NEAT bonus cleared');
+    renderMeContent();
+  });
+
+  // Sign out
+  document.getElementById('me-signout').addEventListener('click', signOut);
+}
 
 // ====== Init ======
 async function init() {
