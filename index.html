@@ -1106,13 +1106,7 @@ const SUPABASE_KEY = 'sb_publishable_WdD0Ii2rIpAoJjM3zWU8kg_cOc68Toe';
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { autoRefreshToken:true, persistSession:true, detectSessionInUrl:true } });
 const app = document.getElementById('app');
 
-// ============ TRAIN MODULE STATE ============
-const TR_STORE = {
-  sessions: 'rt.train.sessions',
-  presets:  'rt.train.presets',
-  memory:   'rt.train.memory',
-  timerCfg: 'rt.train.timer.cfg',
-};
+// ============ TRAIN MODULE STATE (Supabase-backed) ============
 const TR_DEFAULT_MEMORY = {
   body: [
     { k: 'Height', v: '192 cm', src: 'you' },
@@ -1128,13 +1122,16 @@ const TR_DEFAULT_MEMORY = {
 };
 const TR_DEFAULT_TIMER = { work: 40, rest: 20, rounds: 8, prep: 5 };
 
-function trLoad(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e) { return d; } }
-function trSave(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+// In-memory cache (populated from Supabase on first Train/Coach load)
+let trSessions = [];
+let trPresets  = [];
+let trMemory   = JSON.parse(JSON.stringify(TR_DEFAULT_MEMORY));
+let trTimerCfg = { ...TR_DEFAULT_TIMER };
+let trMemoryIdMap = {}; // "category:key" -> row id, for updates/deletes
 
-let trSessions = trLoad(TR_STORE.sessions, []);
-let trPresets  = trLoad(TR_STORE.presets, []);
-let trMemory   = trLoad(TR_STORE.memory, TR_DEFAULT_MEMORY);
-let trTimerCfg = trLoad(TR_STORE.timerCfg, TR_DEFAULT_TIMER);
+let trLoaded = false;
+let trLoadingPromise = null;
+
 let trView = 'home';    // home | logger | timer | library | history | build | memory
 let trSession = null;   // active logger session
 let trTimer = { running:false, paused:false, state:'idle', round:0, phase:null, remaining:0, cameFrom:null };
@@ -3485,6 +3482,14 @@ async function renderTrain() {
 }
 
 function renderTrainContent() {
+  // Lazy-load Train data from Supabase on first entry
+  if (!trLoaded) {
+    trEnsureTrainLoaded().then(() => renderTrainContent());
+    app.innerHTML = `<div class="screen"><div class="loading" style="min-height:40vh">Loading training data</div></div>${tabBarHTML()}`;
+    wireTabBar();
+    return;
+  }
+
   // Dispatcher for sub-views
   if (trView === 'logger')  { return renderTrainLogger(); }
   if (trView === 'timer')   { return renderTrainTimer(); }
@@ -3654,6 +3659,12 @@ function renderTrainContent() {
 
 // ---- Coach tab (chat) ----
 async function renderCoach() {
+  if (!trLoaded) {
+    app.innerHTML = `<div class="screen"><div class="loading" style="min-height:40vh">Loading coach</div></div>${tabBarHTML()}`;
+    wireTabBar();
+    await trEnsureTrainLoaded();
+  }
+
   if (trChatMessages.length === 0) {
     const greet = trSessions.length === 0
       ? "Hey. First time in — tell me about what you want to work on. Or just log a session, I'll parse it."
@@ -3989,8 +4000,18 @@ async function init() {
 sb.auth.onAuthStateChange(async (event, session) => {
   if (event === 'SIGNED_IN' && session) {
     history.replaceState(null,'', window.location.pathname + window.location.search);
-    currentUser = session.user; currentTab = 'today'; renderCurrentTab(); toast('Signed in');
-  } else if (event === 'SIGNED_OUT') { currentUser = null; renderLogin(); }
+    currentUser = session.user; currentTab = 'today';
+    // Reset Train module cache so the new user's data loads fresh
+    trLoaded = false; trLoadingPromise = null;
+    trSessions = []; trPresets = []; trMemory = JSON.parse(JSON.stringify(TR_DEFAULT_MEMORY));
+    trTimerCfg = { ...TR_DEFAULT_TIMER }; trMemoryIdMap = {}; trChatMessages = []; trChatConfirm = null;
+    renderCurrentTab(); toast('Signed in');
+  } else if (event === 'SIGNED_OUT') {
+    currentUser = null;
+    trLoaded = false; trLoadingPromise = null; trSessions = []; trPresets = []; trMemory = JSON.parse(JSON.stringify(TR_DEFAULT_MEMORY));
+    trTimerCfg = { ...TR_DEFAULT_TIMER }; trMemoryIdMap = {}; trChatMessages = []; trChatConfirm = null;
+    renderLogin();
+  }
 });
 init();
 
@@ -4132,7 +4153,7 @@ function trAttachLoggerHandlers() {
   }));
 }
 
-function trFinishSession() {
+async function trFinishSession() {
   const s = trSession; if (!s) return;
   const dur = document.querySelector('[data-tr-field="duration_min"]');
   const kcal = document.querySelector('[data-tr-field="active_kcal"]');
@@ -4141,20 +4162,48 @@ function trFinishSession() {
   if (!s.duration_min && !confirm('No time logged. Save anyway?')) return;
   s.finished_at = new Date().toISOString();
   s.logged_via = 'live';
-  trSessions.push(s);
-  trSave(TR_STORE.sessions, trSessions);
+
+  // Persist activity to Supabase
+  const payload = {
+    user_id: currentUser.id,
+    date: s.date,
+    activity_type: s.type,
+    duration_min: s.duration_min,
+    active_kcal: s.active_kcal,
+    kcal_source: 'manual',
+    logged_via: 'live',
+    notes: s.name,
+    coach_context: s.exercises.length ? { exercises: s.exercises } : null,
+    preset_id: s.preset_id || null,
+  };
+  const { data: row, error } = await sb.from('activities').insert(payload).select().single();
+  if (error) { toast('Save failed: ' + error.message); return; }
+  s.id = row.id;
+  trSessions.unshift({ ...row, type: row.activity_type, name: row.notes, exercises: s.exercises });
+
+  // Preset handling
   if (s.exercises.length > 0 && !s.preset_id) {
     if (confirm('Save this session shape as a preset?')) {
       const name = prompt('Preset name', s.name);
       if (name) {
-        trPresets.push({ id: 'pre_' + Date.now(), name, type: s.type, source: 'user', exercises: s.exercises.map(ex => ({ name: ex.name, defaultSets: ex.sets.length })), created: new Date().toISOString() });
-        trSave(TR_STORE.presets, trPresets);
+        const presetPayload = {
+          user_id: currentUser.id,
+          name,
+          activity_type: s.type,
+          source: 'user',
+          structure: { exercises: s.exercises.map(ex => ({ name: ex.name, defaultSets: ex.sets.length })) },
+        };
+        const { data: pr, error: pe } = await sb.from('workout_presets').insert(presetPayload).select().single();
+        if (pe) { toast('Preset save failed: ' + pe.message); }
+        else { trPresets.unshift(trMapPresetRow(pr)); }
       }
     }
   } else if (s.preset_id) {
+    await sb.from('workout_presets').update({ last_used: s.finished_at }).eq('id', s.preset_id);
     const p = trPresets.find(p => p.id === s.preset_id);
-    if (p) { p.lastUsed = s.finished_at; trSave(TR_STORE.presets, trPresets); }
+    if (p) p.lastUsed = s.finished_at;
   }
+
   trSession = null;
   toast(`Saved · ${s.exercises.length} ex · ${s.active_kcal || '—'} kcal`);
   trView = 'home'; renderTrainContent();
@@ -4232,12 +4281,21 @@ function trTimerPresetBtn(name, cfg) {
 function trAttachTimerCfgHandlers() {
   document.querySelectorAll('[data-tr-timer-adj]').forEach(el => el.addEventListener('click', () => {
     const k = el.dataset.trTimerAdj; const d = Number(el.dataset.adjDelta);
-    trTimerCfg[k] = Math.max(0, trTimerCfg[k] + d); trSave(TR_STORE.timerCfg, trTimerCfg); renderTrainTimer();
+    trTimerCfg[k] = Math.max(0, trTimerCfg[k] + d); trPersistTimerCfg(); renderTrainTimer();
   }));
   document.querySelectorAll('[data-tr-timer-preset]').forEach(el => el.addEventListener('click', () => {
-    Object.assign(trTimerCfg, JSON.parse(el.dataset.trTimerPreset)); trSave(TR_STORE.timerCfg, trTimerCfg); renderTrainTimer();
+    Object.assign(trTimerCfg, JSON.parse(el.dataset.trTimerPreset)); trPersistTimerCfg(); renderTrainTimer();
   }));
   document.querySelectorAll('[data-tr-timer-start]').forEach(el => el.addEventListener('click', trStartTimer));
+}
+// Debounced upsert of timer config (avoids spamming Supabase on every ± tap)
+let trTimerCfgSaveT = null;
+function trPersistTimerCfg() {
+  if (trTimerCfgSaveT) clearTimeout(trTimerCfgSaveT);
+  trTimerCfgSaveT = setTimeout(async () => {
+    const { error } = await sb.from('user_settings').upsert({ user_id: currentUser.id, train_timer_cfg: trTimerCfg }, { onConflict:'user_id' });
+    if (error) toast('Timer save failed: ' + error.message);
+  }, 400);
 }
 function trAttachTimerRunHandlers() {
   document.querySelectorAll('[data-tr-timer-pause]').forEach(el => el.addEventListener('click', () => { trTimer.paused = true; renderTrainTimer(); }));
@@ -4340,12 +4398,12 @@ function renderTrainLibrary() {
 function trStartPreset(i) {
   const p = trPresets[i]; if (!p) return;
   trSession = {
-    id: 'sess_' + Date.now(), date: todayISO(), type: p.type, name: p.name, preset_id: p.id,
+    date: todayISO(), type: p.type, name: p.name, preset_id: p.id,
     duration_min: null, active_kcal: null,
     exercises: p.exercises.map(ex => ({ name: ex.name, sets: Array.from({length: ex.defaultSets || 3}, () => ({weight:null,reps:null,done:false})) })),
     created_at: new Date().toISOString(),
   };
-  p.lastUsed = new Date().toISOString(); trSave(TR_STORE.presets, trPresets);
+  // Note: p.lastUsed is updated on finish, not start (so unused "start then cancel" doesn't bump it)
   trView = 'logger'; renderTrainContent();
 }
 
@@ -4434,15 +4492,29 @@ function trRenderMemGroup(c) {
     <button class="tr-mem-add-btn" data-tr-mem-add="${c.k}">+ Add entry</button>
   </div>`;
 }
-function trEditMemItem(k) {
-  const [cat, i] = k.split(':'); const it = trMemory[cat][Number(i)];
+async function trEditMemItem(key) {
+  const [cat, i] = key.split(':'); const it = trMemory[cat][Number(i)];
   const v = prompt(`Edit "${it.k}"`, it.v); if (v === null) return;
-  it.v = v; it.src = 'you'; trSave(TR_STORE.memory, trMemory); renderTrainMemory();
+  it.v = v; it.src = 'you';
+  const rowId = trMemoryIdMap[`${cat}:${it.k}`];
+  if (rowId) {
+    const { error } = await sb.from('coach_memory').update({ value: v, source: 'you' }).eq('id', rowId);
+    if (error) { toast('Save failed: ' + error.message); return; }
+  } else {
+    const { data, error } = await sb.from('coach_memory').insert({ user_id: currentUser.id, category: cat, key: it.k, value: v, source: 'you' }).select().single();
+    if (error) { toast('Save failed: ' + error.message); return; }
+    trMemoryIdMap[`${cat}:${it.k}`] = data.id;
+  }
+  renderTrainMemory();
 }
-function trAddMemItem(cat) {
+async function trAddMemItem(cat) {
   const k = prompt('Key (what is this)'); if (!k) return;
   const v = prompt('Value'); if (!v) return;
-  trMemory[cat].push({ k, v, src: 'you' }); trSave(TR_STORE.memory, trMemory); renderTrainMemory();
+  const { data, error } = await sb.from('coach_memory').insert({ user_id: currentUser.id, category: cat, key: k, value: v, source: 'you' }).select().single();
+  if (error) { toast('Save failed: ' + error.message); return; }
+  trMemory[cat].push({ k, v, src: 'you' });
+  trMemoryIdMap[`${cat}:${k}`] = data.id;
+  renderTrainMemory();
 }
 
 // ---- CHAT ----
@@ -4529,17 +4601,110 @@ function trEditCfField(field) {
   if (field === 'duration' || field === 'kcal') trChatConfirm[field] = Number(v); else trChatConfirm[field] = v;
   renderCoach();
 }
-function trSaveFromConfirm() {
+async function trSaveFromConfirm() {
   const c = trChatConfirm; if (!c) return;
-  const s = {
-    id: 'sess_' + Date.now(), date: c.date, type: c.type, name: c.type,
-    duration_min: Number(c.duration) || null, active_kcal: Number(c.kcal) || null,
-    exercises: [], logged_via: 'chat', chat_text: c.rawText,
-    created_at: new Date().toISOString(), confirmed_at: new Date().toISOString(),
+  const payload = {
+    user_id: currentUser.id,
+    date: c.date,
+    activity_type: c.type,
+    duration_min: Number(c.duration) || null,
+    active_kcal: Number(c.kcal) || null,
+    kcal_source: 'manual',
+    logged_via: 'chat',
+    notes: c.type,
+    chat_text: c.rawText,
+    confirmed_at: new Date().toISOString(),
   };
-  trSessions.push(s); trSave(TR_STORE.sessions, trSessions);
+  const { data: row, error } = await sb.from('activities').insert(payload).select().single();
+  if (error) { toast('Save failed: ' + error.message); return; }
+  trSessions.unshift({ ...row, type: row.activity_type, name: row.notes, exercises: [] });
   trChatMessages.push({ role:'action', text: `✓ Saved — ${c.type} · ${c.duration} min · ${c.kcal} kcal` });
   trChatConfirm = null; toast('Logged'); renderCoach();
+}
+
+// ---- SUPABASE LOADING ----
+function trEnsureTrainLoaded() {
+  if (trLoaded) return Promise.resolve();
+  if (trLoadingPromise) return trLoadingPromise;
+  trLoadingPromise = (async () => {
+    if (!currentUser) return;
+    try {
+      const [sessionsRes, presetsRes, memoryRes, settingsRes] = await Promise.all([
+        sb.from('activities').select('*').eq('user_id', currentUser.id).order('date', { ascending: false }).limit(200),
+        sb.from('workout_presets').select('*').eq('user_id', currentUser.id).order('last_used', { ascending: false, nullsFirst: false }),
+        sb.from('coach_memory').select('*').eq('user_id', currentUser.id),
+        sb.from('user_settings').select('train_timer_cfg').eq('user_id', currentUser.id).maybeSingle(),
+      ]);
+      if (sessionsRes.error) throw sessionsRes.error;
+      if (presetsRes.error)  throw presetsRes.error;
+      if (memoryRes.error)   throw memoryRes.error;
+
+      trSessions = (sessionsRes.data || []).map(r => ({
+        ...r,
+        type: r.activity_type,
+        name: r.notes,
+        exercises: (r.coach_context && r.coach_context.exercises) || [],
+      }));
+      trPresets = (presetsRes.data || []).map(trMapPresetRow);
+
+      // Memory: group rows by category
+      const memByCat = { body: [], preferences: [], style: [], lifestyle: [], history: [] };
+      trMemoryIdMap = {};
+      (memoryRes.data || []).forEach(row => {
+        if (!memByCat[row.category]) memByCat[row.category] = [];
+        memByCat[row.category].push({ k: row.key, v: row.value, src: row.source });
+        trMemoryIdMap[`${row.category}:${row.key}`] = row.id;
+      });
+      trMemory = memByCat;
+
+      // Timer cfg
+      if (settingsRes.data && settingsRes.data.train_timer_cfg) {
+        trTimerCfg = { ...TR_DEFAULT_TIMER, ...settingsRes.data.train_timer_cfg };
+      }
+
+      // Seed memory if empty
+      const anyMemory = Object.values(trMemory).some(arr => arr.length > 0);
+      if (!anyMemory) await trSeedMemory();
+
+      trLoaded = true;
+    } catch (e) {
+      console.error('Train load failed', e);
+      toast('Train load failed: ' + (e.message || 'see console'));
+    }
+  })();
+  return trLoadingPromise;
+}
+
+function trMapPresetRow(r) {
+  return {
+    id: r.id,
+    name: r.name,
+    type: r.activity_type,
+    source: r.source,
+    exercises: (r.structure && r.structure.exercises) || [],
+    lastUsed: r.last_used,
+    created: r.created_at,
+  };
+}
+
+async function trSeedMemory() {
+  const rows = [];
+  Object.entries(TR_DEFAULT_MEMORY).forEach(([cat, items]) => {
+    items.forEach(it => rows.push({
+      user_id: currentUser.id, category: cat, key: it.k, value: it.v, source: it.src,
+    }));
+  });
+  if (rows.length === 0) return;
+  const { data, error } = await sb.from('coach_memory').insert(rows).select();
+  if (error) { console.warn('Memory seed failed', error); return; }
+  // Rebuild in-memory + ID map
+  const memByCat = { body: [], preferences: [], style: [], lifestyle: [], history: [] };
+  (data || []).forEach(row => {
+    if (!memByCat[row.category]) memByCat[row.category] = [];
+    memByCat[row.category].push({ k: row.key, v: row.value, src: row.source });
+    trMemoryIdMap[`${row.category}:${row.key}`] = row.id;
+  });
+  trMemory = memByCat;
 }
 
 // ---- UTIL ----
