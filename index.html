@@ -866,6 +866,184 @@ iconify-icon { display:inline-block; vertical-align:-0.15em; }
 .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
 
 @media (prefers-reduced-motion:reduce) { * { transition:none !important; animation:none !important; } }
+
+/* ============================================================
+   TRAIN MODULE — Phase 2a integration
+   ============================================================ */
+
+/* Entry buttons (3 ways to log) */
+.tr-entry { display:flex; align-items:center; gap:14px; width:100%; text-align:left; background:var(--surface); border:1px solid var(--line); border-radius:var(--r-box); padding:14px 16px; margin-bottom:8px; cursor:pointer; color:var(--text); font:inherit; transition:background .15s, border-color .15s, transform .15s; }
+.tr-entry:active { transform:scale(.99); background:var(--surface-2); }
+.tr-entry.cta { background:var(--primary-soft); border-color:var(--primary); }
+.tr-entry .ic { width:44px; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center; background:var(--surface-2); color:var(--primary); font-size:20px; flex-shrink:0; }
+.tr-entry.cta .ic { background:var(--primary); color:var(--primary-ink); }
+.tr-entry .t { font-size:15px; font-weight:700; margin-bottom:2px; }
+.tr-entry .d { font-size:12px; color:var(--muted); line-height:1.3; }
+
+/* Train home manual-entry note */
+.tr-manual-note { background:rgba(229,176,64,0.08); border:1px solid rgba(229,176,64,0.3); border-radius:var(--r-box); padding:10px 14px; font-size:12px; color:var(--caution); margin-bottom:16px; display:flex; gap:10px; align-items:flex-start; }
+.tr-manual-note strong { color:var(--text); }
+
+/* Week strip on Train home */
+.tr-week { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; margin:12px 0; }
+.tr-day { aspect-ratio:1/1.3; background:var(--surface); border:1px solid var(--line); border-radius:8px; display:flex; flex-direction:column; align-items:center; justify-content:space-between; padding:6px 2px; font-size:10px; color:var(--muted); }
+.tr-day.today { border-color:var(--primary); background:var(--primary-soft); }
+.tr-day .n { font-weight:700; color:var(--text); font-size:11px; }
+.tr-day .ic-done { color:var(--go); font-size:13px; }
+.tr-day .ic-plan { color:var(--primary); font-size:13px; }
+
+/* Button row */
+.tr-btn-row { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px; }
+
+/* Input fields for time + kcal in logger */
+.tr-input-row { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px; }
+.tr-input-field { background:var(--surface); border:1.5px solid var(--line); border-radius:var(--r-control); padding:10px 12px; }
+.tr-input-field:focus-within { border-color:var(--primary); }
+.tr-input-field .l { font-size:10px; color:var(--muted); letter-spacing:0.08em; text-transform:uppercase; font-weight:700; margin-bottom:4px; }
+.tr-input-field input { background:transparent; border:0; outline:0; width:100%; color:var(--text); font-size:18px; font-weight:800; font-stretch:var(--headline-wdth); padding:0; font-variant-numeric:tabular-nums; }
+.tr-input-field input::placeholder { color:var(--muted); opacity:0.5; }
+.tr-input-field .u { font-size:11px; color:var(--muted); font-weight:600; }
+
+/* Exercise rows (gym deep-log) */
+.tr-ex { background:var(--surface); border:1px solid var(--line); border-radius:var(--r-box); padding:12px; margin-bottom:8px; }
+.tr-ex.done { border-left:3px solid var(--go); }
+.tr-ex.active { border-color:var(--primary); background:var(--primary-soft); }
+.tr-ex .ex-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
+.tr-ex .ex-name { font-size:14px; font-weight:700; display:flex; align-items:center; gap:8px; }
+.tr-ex .ex-name .idx { color:var(--muted); font-family:var(--mono); font-size:11px; font-weight:500; }
+.tr-ex .ex-ctrl { display:flex; gap:4px; }
+.tr-ex .ex-ctrl button { width:28px; height:28px; border-radius:6px; background:var(--surface-2); color:var(--muted); font-size:14px; border:0; cursor:pointer; }
+.tr-ex .sets { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-bottom:8px; }
+.tr-ex .set-cell { background:var(--surface-2); border:1.5px solid transparent; border-radius:6px; padding:8px 6px; text-align:center; font-size:12px; color:var(--muted); }
+.tr-ex .set-cell.done { color:var(--text); background:rgba(61,196,122,0.1); }
+.tr-ex .set-cell.done strong { color:var(--text); font-weight:800; font-size:14px; }
+.tr-ex .set-cell.active { border-color:var(--primary); background:var(--primary-soft); color:var(--primary); }
+.tr-ex .set-cell input { width:48%; background:transparent; text-align:center; color:var(--text); font-size:15px; font-weight:800; padding:0; border:0; outline:0; font-variant-numeric:tabular-nums; }
+.tr-ex .set-cell .lbl { font-size:9px; color:var(--muted); letter-spacing:0.08em; text-transform:uppercase; margin-top:2px; }
+.tr-ex .set-cell button { font-size:11px; color:var(--primary); font-weight:700; border:0; background:none; cursor:pointer; margin-top:3px; }
+.tr-ex .add-set { background:transparent; border:1px dashed var(--line); border-radius:6px; color:var(--muted); font-size:11px; width:100%; padding:8px; font-weight:600; cursor:pointer; }
+
+/* Floating timer FAB */
+.tr-fab { position:fixed; bottom:calc(var(--tab-height) + env(safe-area-inset-bottom,0px) + 24px); right:24px; width:58px; height:58px; border-radius:50%; background:var(--primary); color:var(--primary-ink); display:flex; align-items:center; justify-content:center; font-size:24px; font-weight:800; box-shadow:0 10px 30px rgba(110,155,255,0.4); z-index:80; border:0; cursor:pointer; }
+
+/* Timer screen */
+.tr-timer-wrap { padding:24px 0 0; display:flex; flex-direction:column; align-items:center; }
+.tr-timer-ctx { font-size:11px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:var(--muted); margin-bottom:20px; }
+.tr-timer-circle { width:260px; height:260px; border-radius:50%; position:relative; background:conic-gradient(var(--primary) 0% var(--pct,0%), rgba(255,255,255,0.08) var(--pct,0%) 100%); display:flex; align-items:center; justify-content:center; margin-bottom:24px; }
+.tr-timer-circle::after { content:''; position:absolute; inset:14px; background:var(--bg); border-radius:50%; }
+.tr-timer-circle.rest { background:conic-gradient(var(--primary-hover) 0% var(--pct,0%), rgba(255,255,255,0.08) var(--pct,0%) 100%); }
+.tr-timer-circle.prep { background:conic-gradient(var(--caution) 0% var(--pct,0%), rgba(255,255,255,0.08) var(--pct,0%) 100%); }
+.tr-timer-circle.done { background:var(--go); }
+.tr-timer-inner { position:relative; z-index:1; text-align:center; }
+.tr-timer-inner .big { font-family:var(--mono); font-size:72px; font-weight:700; color:var(--text); letter-spacing:-0.04em; line-height:1; }
+.tr-timer-inner .state { font-size:13px; font-weight:700; letter-spacing:0.16em; text-transform:uppercase; margin-top:6px; color:var(--primary); }
+.tr-timer-circle.rest .tr-timer-inner .state { color:var(--primary-hover); }
+.tr-timer-circle.prep .tr-timer-inner .state { color:var(--caution); }
+.tr-timer-circle.done .tr-timer-inner .state { color:var(--go); }
+
+.tr-timer-stats { width:100%; display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:18px; }
+.tr-timer-stats .stat { background:var(--surface); border:1px solid var(--line); border-radius:var(--r-box); padding:10px 8px; text-align:center; }
+.tr-timer-stats .stat .l { font-size:9px; color:var(--muted); letter-spacing:0.1em; text-transform:uppercase; }
+.tr-timer-stats .stat .v { font-size:18px; font-weight:800; color:var(--text); font-family:var(--mono); margin-top:2px; }
+
+.tr-timer-config { background:var(--surface); border:1px solid var(--line); border-radius:var(--r-box); padding:16px; margin-bottom:16px; }
+.tr-timer-config .row { display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--line); }
+.tr-timer-config .row:last-child { border-bottom:none; }
+.tr-timer-config .row .k { font-size:13px; color:var(--muted); }
+.tr-timer-config .row .adjuster { display:flex; align-items:center; gap:10px; }
+.tr-timer-config .row .adjuster button { width:34px; height:34px; border-radius:8px; background:var(--surface-2); color:var(--text); font-size:18px; font-weight:700; border:0; cursor:pointer; }
+.tr-timer-config .row .adjuster .v { min-width:50px; text-align:center; font-size:16px; font-weight:700; font-family:var(--mono); }
+
+.tr-timer-presets { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-bottom:16px; }
+.tr-timer-preset { background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:10px 6px; text-align:center; font-size:12px; font-weight:600; color:var(--muted); cursor:pointer; }
+.tr-timer-preset.active { background:var(--primary-soft); border-color:var(--primary); color:var(--primary); }
+.tr-timer-preset .p-label { font-size:10px; color:var(--muted); margin-top:2px; }
+
+/* Chat messages */
+.tr-chat-wrap { padding-bottom:70px; }
+.tr-chat-messages { display:flex; flex-direction:column; gap:8px; margin-bottom:14px; }
+.tr-msg { padding:10px 14px; border-radius:14px; font-size:14px; line-height:1.4; max-width:85%; }
+.tr-msg.coach { background:var(--surface); border:1px solid var(--line); align-self:flex-start; border-bottom-left-radius:4px; }
+.tr-msg.user { background:var(--primary); color:var(--primary-ink); align-self:flex-end; border-bottom-right-radius:4px; font-weight:500; }
+.tr-msg.attach { background:rgba(167,139,250,0.14); align-self:flex-end; color:#A78BFA; font-size:12px; padding:6px 12px; }
+.tr-msg.action { background:rgba(61,196,122,0.1); border:1px dashed rgba(61,196,122,0.35); color:var(--go); align-self:flex-start; font-size:12px; font-family:var(--mono); }
+.tr-msg.coach .typing { display:inline-flex; gap:3px; align-items:center; }
+.tr-msg.coach .typing span { width:6px; height:6px; border-radius:50%; background:var(--muted); animation:tr-bounce 1.4s infinite ease-in-out; }
+.tr-msg.coach .typing span:nth-child(2) { animation-delay:0.15s; }
+.tr-msg.coach .typing span:nth-child(3) { animation-delay:0.3s; }
+@keyframes tr-bounce { 0%,60%,100% { transform:translateY(0); opacity:0.5; } 30% { transform:translateY(-4px); opacity:1; } }
+
+/* Confirm card in chat */
+.tr-confirm { background:var(--surface); border:1.5px solid var(--primary); border-radius:14px; padding:14px; max-width:90%; align-self:flex-start; }
+.tr-confirm .h { font-size:10px; color:var(--primary); letter-spacing:0.12em; text-transform:uppercase; font-weight:700; margin-bottom:12px; display:flex; align-items:center; gap:6px; }
+.tr-confirm .h::before { content:'◉'; color:var(--primary); }
+.tr-confirm .cf-row { display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px dashed var(--line); }
+.tr-confirm .cf-row:last-of-type { border-bottom:none; margin-bottom:10px; }
+.tr-confirm .cf-k { color:var(--muted); font-size:12px; }
+.tr-confirm .cf-v { color:var(--text); font-weight:700; font-size:13px; display:flex; align-items:center; gap:6px; cursor:pointer; }
+.tr-confirm .cf-v .edit-ic { color:var(--primary); font-size:11px; }
+.tr-confirm .cf-cta { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+.tr-confirm .cf-cta .b { padding:9px; border-radius:8px; text-align:center; font-size:12px; font-weight:700; cursor:pointer; border:0; font-family:inherit; }
+.tr-confirm .cf-cta .b.ok { background:var(--go); color:var(--primary-ink); }
+.tr-confirm .cf-cta .b.edit { background:var(--surface-2); color:var(--text); border:1px solid var(--line); }
+
+/* Chat input fixed */
+.tr-chat-input { position:fixed; bottom:var(--tab-height); left:0; right:0; background:var(--bg); padding:12px 22px; border-top:1px solid var(--line); z-index:80; padding-bottom:calc(12px + env(safe-area-inset-bottom,0px)); }
+.tr-chat-input-wrap { background:var(--surface); border:1px solid var(--line); border-radius:999px; padding:6px 6px 6px 16px; display:flex; align-items:center; gap:8px; max-width:520px; margin:0 auto; }
+.tr-chat-input-wrap textarea { flex:1; resize:none; height:32px; max-height:120px; line-height:1.4; font-size:14px; color:var(--text); background:transparent; border:0; outline:0; font-family:inherit; padding:7px 0; }
+.tr-chat-input-wrap .send-btn { width:36px; height:36px; border-radius:50%; background:var(--primary); color:var(--primary-ink); display:flex; align-items:center; justify-content:center; font-size:16px; font-weight:700; flex-shrink:0; border:0; cursor:pointer; }
+.tr-chat-input-wrap .attach-btn { width:32px; height:32px; border-radius:50%; background:transparent; color:var(--muted); font-size:18px; flex-shrink:0; border:0; cursor:pointer; }
+
+/* Memory page */
+.tr-mem-search { background:var(--surface); border:1px solid var(--line); border-radius:999px; padding:10px 16px; margin-bottom:16px; display:flex; align-items:center; gap:10px; }
+.tr-mem-search input { color:var(--text); font-size:14px; background:transparent; border:0; outline:0; flex:1; font-family:inherit; }
+.tr-mem-search::before { content:'🔍'; font-size:14px; opacity:0.6; }
+.tr-mem-group { background:var(--surface); border:1px solid var(--line); border-radius:var(--r-box); padding:14px; margin-bottom:10px; }
+.tr-mem-group .mg-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+.tr-mem-group .mg-title { font-size:13px; font-weight:700; color:var(--go); letter-spacing:0.08em; text-transform:uppercase; display:flex; align-items:center; gap:8px; }
+.tr-mem-group .mg-count { font-size:11px; color:var(--muted); font-family:var(--mono); }
+.tr-mem-item { display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px dashed var(--line); gap:10px; cursor:pointer; }
+.tr-mem-item:last-child { border-bottom:none; padding-bottom:0; }
+.tr-mem-item .mi-k { font-size:13px; color:var(--muted); flex-shrink:0; }
+.tr-mem-item .mi-v { display:flex; align-items:center; gap:8px; min-width:0; flex:1; justify-content:flex-end; }
+.tr-mem-item .mi-v .val { font-size:13px; font-weight:600; color:var(--text); text-align:right; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tr-mem-item .mi-v .badge { font-size:8px; padding:2px 6px; border-radius:999px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; font-family:var(--mono); flex-shrink:0; }
+.tr-mem-item .mi-v .badge.y { background:var(--primary-soft); color:var(--primary); }
+.tr-mem-item .mi-v .badge.c { background:rgba(167,139,250,0.18); color:#A78BFA; }
+.tr-mem-item .mi-v .badge.o { background:rgba(61,196,122,0.18); color:var(--go); }
+.tr-mem-add-btn { background:transparent; border:1px dashed var(--line); border-radius:8px; color:var(--muted); font-size:12px; width:100%; padding:10px; font-weight:600; cursor:pointer; margin-top:6px; font-family:inherit; }
+
+/* Library */
+.tr-preset-card { background:var(--surface); border:1px solid var(--line); border-radius:var(--r-box); padding:14px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; gap:10px; }
+.tr-preset-card .pc-main { flex:1; min-width:0; }
+.tr-preset-card .pc-name { font-size:14px; font-weight:700; margin-bottom:2px; }
+.tr-preset-card .pc-meta { font-size:11px; color:var(--muted); }
+.tr-preset-card .pc-run { background:var(--primary); color:var(--primary-ink); border-radius:10px; padding:8px 14px; font-size:12px; font-weight:700; border:0; cursor:pointer; font-family:inherit; }
+
+/* History */
+.tr-history-item { background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin-bottom:6px; display:flex; justify-content:space-between; align-items:center; }
+.tr-history-item .hi-main { flex:1; min-width:0; }
+.tr-history-item .hi-name { font-size:13px; font-weight:600; }
+.tr-history-item .hi-meta { font-size:11px; color:var(--muted); margin-top:2px; }
+.tr-history-item .hi-kcal { font-size:13px; font-weight:800; color:var(--go); font-family:var(--mono); }
+
+/* Build (type picker) */
+.tr-type-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:16px; }
+.tr-type-btn { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:14px 8px; text-align:center; display:flex; flex-direction:column; align-items:center; gap:6px; cursor:pointer; color:var(--text); font-family:inherit; }
+.tr-type-btn.sel { background:var(--primary-soft); border-color:var(--primary); }
+.tr-type-btn .em { font-size:24px; }
+.tr-type-btn .lb { font-size:12px; font-weight:600; }
+.tr-type-btn .sb { font-size:10px; color:var(--muted); }
+
+/* Empty state small */
+.tr-empty { text-align:center; padding:28px 16px; color:var(--muted); background:var(--surface); border:1px dashed var(--line); border-radius:var(--r-box); margin-bottom:12px; }
+.tr-empty .emo { font-size:32px; margin-bottom:10px; opacity:0.6; }
+.tr-empty .et { font-size:14px; font-weight:700; color:var(--text); margin-bottom:4px; }
+.tr-empty .ed { font-size:12px; }
+
+/* Mini section spacer */
+.tr-hr { height:1px; background:var(--line); margin:24px 0 20px; }
+
 </style>
 </head>
 <body>
@@ -927,6 +1105,45 @@ const SUPABASE_URL = 'https://wiyvkdjyqynhpeeiygqp.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_WdD0Ii2rIpAoJjM3zWU8kg_cOc68Toe';
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { autoRefreshToken:true, persistSession:true, detectSessionInUrl:true } });
 const app = document.getElementById('app');
+
+// ============ TRAIN MODULE STATE ============
+const TR_STORE = {
+  sessions: 'rt.train.sessions',
+  presets:  'rt.train.presets',
+  memory:   'rt.train.memory',
+  timerCfg: 'rt.train.timer.cfg',
+};
+const TR_DEFAULT_MEMORY = {
+  body: [
+    { k: 'Height', v: '192 cm', src: 'you' },
+    { k: 'Weight', v: '90.4 kg', src: 'you' },
+    { k: 'Body fat', v: '18.8%', src: 'you' },
+    { k: 'BMR', v: '2046 kcal', src: 'coach' },
+    { k: 'Fat-free mass', v: '74 kg', src: 'coach' },
+    { k: 'Resting HR', v: '36 bpm', src: 'you' },
+    { k: 'HRV baseline', v: '132 ms', src: 'you' },
+  ],
+  preferences: [], style: [], lifestyle: [],
+  history: [ { k: 'Sport', v: 'Pro hockey (ex)', src: 'you' } ],
+};
+const TR_DEFAULT_TIMER = { work: 40, rest: 20, rounds: 8, prep: 5 };
+
+function trLoad(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e) { return d; } }
+function trSave(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+
+let trSessions = trLoad(TR_STORE.sessions, []);
+let trPresets  = trLoad(TR_STORE.presets, []);
+let trMemory   = trLoad(TR_STORE.memory, TR_DEFAULT_MEMORY);
+let trTimerCfg = trLoad(TR_STORE.timerCfg, TR_DEFAULT_TIMER);
+let trView = 'home';    // home | logger | timer | library | history | build | memory
+let trSession = null;   // active logger session
+let trTimer = { running:false, paused:false, state:'idle', round:0, phase:null, remaining:0, cameFrom:null };
+let trTimerInterval = null;
+let trAudioCtx = null;
+let trChatMessages = [];
+let trChatConfirm = null;
+let trCoachView = 'chat';  // chat | reports (future)
+
 
 // State
 let currentUser = null;
@@ -3268,11 +3485,19 @@ async function renderTrain() {
 }
 
 function renderTrainContent() {
+  // Dispatcher for sub-views
+  if (trView === 'logger')  { return renderTrainLogger(); }
+  if (trView === 'timer')   { return renderTrainTimer(); }
+  if (trView === 'library') { return renderTrainLibrary(); }
+  if (trView === 'history') { return renderTrainHistory(); }
+  if (trView === 'build')   { return renderTrainBuild(); }
+  if (trView === 'memory')  { return renderTrainMemory(); }
+
   const s = userSettingsCache || {};
   const p = userProfileCache || {};
 
   app.innerHTML = `<div class="screen">
-    ${backHeaderHTML('Train', 'Phase · plans · sessions · exercises')}
+    ${backHeaderHTML('Train', 'Phase · plans · sessions · timer')}
 
     <!-- EVENT TARGET -->
     <div class="me-card">
@@ -3316,21 +3541,45 @@ function renderTrainContent() {
       ` : ''}
     </div>
 
-    <!-- SESSION LOGGER STUB -->
-    <div class="stub-hero">
-      <div class="ic">💪</div>
-      <h2>Session logger · Phase 2</h2>
-      <p>Quick-log sessions, gym deep-log with sets/reps/groups, AI-powered exercise lookup. All flowing into your daily_activity.</p>
+    <!-- TRAIN MODULE (Phase 2a) -->
+    <div class="tr-hr"></div>
+
+    <div class="tr-manual-note">
+      <div>⚠ <strong>Manual entry for now.</strong> Garmin auto-fill pending. Type in time &amp; kcal at the end of each session.</div>
     </div>
 
-    <div class="stub-roadmap">
-      <h3>Phase 2-4 roadmap</h3>
-      <div class="stub-item"><div class="num">2</div><div class="info"><div class="nm">Session logger · 9 activity types</div><div class="d">Gym Upper/Lower/Full/Push/Pull · Run · Cycle · Golf · Padel · Tennis · Hockey · Custom</div></div></div>
-      <div class="stub-item"><div class="num">2</div><div class="info"><div class="nm">Gym deep-log</div><div class="d">Exercises · sets with reps/weight/tempo/RIR · supersets/trisets/circuits/clusters</div></div></div>
-      <div class="stub-item"><div class="num">3</div><div class="info"><div class="nm">Exercises library + AI lookup</div><div class="d">Seed ~150 movements · Claude fills unknowns on demand</div></div></div>
-      <div class="stub-item"><div class="num">3</div><div class="info"><div class="nm">Plans</div><div class="d">Long-term plans with phases · planned sessions appear on scheduled days</div></div></div>
-      <div class="stub-item"><div class="num">4</div><div class="info"><div class="nm">AI workout imports</div><div class="d">PDF · screenshot · Instagram caption → structured plan</div></div></div>
+    <div class="section">
+      <div class="section-header"><div class="section-title">Log a session</div></div>
+      <button class="tr-entry cta" data-tr-nav="library">
+        <div class="ic">▶</div>
+        <div><div class="t">Start preset</div><div class="d">Run through a saved workout${trPresets.length ? ' · ' + trPresets.length + ' saved' : ''}</div></div>
+      </button>
+      <button class="tr-entry" data-tr-nav="build">
+        <div class="ic">✚</div>
+        <div><div class="t">Build from scratch</div><div class="d">Pick exercises as you go, save the shape at end</div></div>
+      </button>
+      <button class="tr-entry" data-tr-chat-log>
+        <div class="ic">◴</div>
+        <div><div class="t">Log past activity</div><div class="d">Chat with coach + screenshot → confirm → save</div></div>
+      </button>
     </div>
+
+    <div class="section">
+      <div class="section-header"><div class="section-title">This week</div></div>
+      <div class="tr-week">${trRenderWeekStrip()}</div>
+    </div>
+
+    <div class="section">
+      <div class="tr-btn-row">
+        <button class="btn btn-secondary" data-tr-nav="timer">⏱ Interval timer</button>
+        <button class="btn btn-secondary" data-tr-nav="library">⌂ Library${trPresets.length ? ' (' + trPresets.length + ')' : ''}</button>
+      </div>
+      <div class="tr-btn-row">
+        <button class="btn btn-secondary" data-tr-nav="history">◴ History${trSessions.length ? ' (' + trSessions.length + ')' : ''}</button>
+        <button class="btn btn-secondary" data-tr-nav="memory">⚙ Coach memory</button>
+      </div>
+    </div>
+
   </div>${tabBarHTML()}`;
   wireTabBar();
   wireBackBtn('today');
@@ -3396,53 +3645,43 @@ function renderTrainContent() {
     toast('Phase ended');
     renderTrainContent();
   });
+
+  // Train module navigation
+  document.querySelectorAll('[data-tr-nav]').forEach(el => el.addEventListener('click', () => { trView = el.dataset.trNav; renderTrainContent(); }));
+  const chatLogBtn = document.querySelector('[data-tr-chat-log]');
+  if (chatLogBtn) chatLogBtn.addEventListener('click', () => { currentTab = 'coach'; renderCurrentTab(); });
 }
 
-// ---- Coach tab stub ----
+// ---- Coach tab (chat) ----
 async function renderCoach() {
+  if (trChatMessages.length === 0) {
+    const greet = trSessions.length === 0
+      ? "Hey. First time in — tell me about what you want to work on. Or just log a session, I'll parse it."
+      : `Welcome back. ${trSessions.length} session${trSessions.length === 1 ? '' : 's'} in the bank. What's on your mind?`;
+    trChatMessages.push({ role: 'coach', text: greet });
+  }
+
   app.innerHTML = `<div class="screen">
-    ${backHeaderHTML('Coach', 'AI insights · recovery · reports')}
-
-    <div class="stub-hero" style="border-top-color:var(--purple)">
-      <div class="ic">🧠</div>
-      <h2>Your coach is in training</h2>
-      <p>The Coach reads from food + training + recovery · gives proactive insights, trend KPIs, and weekly auto-reports. Ships once Phase 2 (Train) accumulates enough data to reason over.</p>
-    </div>
-
-    <div class="stub-roadmap">
-      <h3>What's coming</h3>
-      <div class="stub-item">
-        <div class="num">5</div>
-        <div class="info">
-          <div class="nm">Trend KPIs</div>
-          <div class="d">7-day and 28-day rolling averages · protein consistency · training adherence</div>
-        </div>
-      </div>
-      <div class="stub-item">
-        <div class="num">5</div>
-        <div class="info">
-          <div class="nm">Proactive insights</div>
-          <div class="d">Pattern · preference · win cards · auto-generated from your logs</div>
-        </div>
-      </div>
-      <div class="stub-item">
-        <div class="num">5</div>
-        <div class="info">
-          <div class="nm">Weekly auto-reports</div>
-          <div class="d">Every Sunday · what happened · what to adjust · training-aware</div>
-        </div>
-      </div>
-      <div class="stub-item">
-        <div class="num">6</div>
-        <div class="info">
-          <div class="nm">Coach chat</div>
-          <div class="d">Ask questions · adjust plans · get context-aware suggestions</div>
-        </div>
+    ${backHeaderHTML('Coach', 'Chat · adjust plans · log via chat')}
+    <div class="tr-chat-wrap">
+      <div class="tr-chat-messages" id="tr-chat-messages">
+        ${trChatMessages.map(trRenderMsg).join('')}
+        ${trChatConfirm ? trRenderConfirmCard(trChatConfirm) : ''}
       </div>
     </div>
-  </div>${tabBarHTML()}`;
+  </div>
+  <div class="tr-chat-input">
+    <div class="tr-chat-input-wrap">
+      <button class="attach-btn" data-tr-chat-attach>📎</button>
+      <textarea placeholder="Message coach…" id="tr-chat-input" rows="1"></textarea>
+      <button class="send-btn" data-tr-chat-send>▲</button>
+    </div>
+  </div>
+  ${tabBarHTML()}`;
   wireTabBar();
   wireBackBtn('today');
+  trAttachChatHandlers();
+  trScrollChatToBottom();
 }
 
 // ---- Me tab (full build) ----
@@ -3754,6 +3993,566 @@ sb.auth.onAuthStateChange(async (event, session) => {
   } else if (event === 'SIGNED_OUT') { currentUser = null; renderLogin(); }
 });
 init();
+
+// ============================================================
+// TRAIN MODULE — render functions, timer engine, chat simulator
+// ============================================================
+
+function trRenderWeekStrip() {
+  const today = new Date();
+  const dow = (today.getDay() + 6) % 7;
+  const labels = ['M','T','W','T','F','S','S'];
+  const monday = new Date(today); monday.setDate(today.getDate() - dow); monday.setHours(0,0,0,0);
+  let out = '';
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(monday); d.setDate(monday.getDate() + i);
+    const iso = d.toISOString().slice(0,10);
+    const done = trSessions.some(s => s.date === iso);
+    const isToday = i === dow;
+    const icon = done ? '<span class="ic-done">✓</span>' : '<span style="color:var(--muted)">·</span>';
+    out += `<div class="tr-day${isToday ? ' today' : ''}"><span class="n">${labels[i]}</span>${icon}</div>`;
+  }
+  return out;
+}
+
+// ---- LIVE LOGGER ----
+function renderTrainLogger() {
+  const s = trSession;
+  if (!s) {
+    app.innerHTML = `<div class="screen">${backHeaderHTML('Session','No active session')}<div class="tr-empty"><div class="emo">⚠</div><div class="et">No session active</div><button class="btn btn-primary btn-block" data-tr-back-home style="margin-top:14px">Back to Train</button></div></div>${tabBarHTML()}`;
+    wireTabBar(); wireBackBtn('train');
+    document.querySelectorAll('[data-tr-back-home]').forEach(el => el.addEventListener('click', () => { trView = 'home'; renderTrainContent(); }));
+    return;
+  }
+  const exCount = s.exercises.length;
+  const doneCount = s.exercises.filter(e => e.sets.length > 0 && e.sets.every(st => st.done)).length;
+
+  app.innerHTML = `<div class="screen">
+    ${backHeaderHTML(esc(s.name || 'Session'), 'Live logger')}
+
+    <div class="tr-input-row">
+      <div class="tr-input-field">
+        <div class="l">Time</div>
+        <input type="number" placeholder="—" value="${s.duration_min || ''}" data-tr-field="duration_min" inputmode="numeric" /> <span class="u">min</span>
+      </div>
+      <div class="tr-input-field">
+        <div class="l">Active kcal</div>
+        <input type="number" placeholder="—" value="${s.active_kcal || ''}" data-tr-field="active_kcal" inputmode="numeric" /> <span class="u">kcal</span>
+      </div>
+    </div>
+
+    <div class="tr-manual-note">
+      <div>⚠ <strong>Enter manually</strong> — Garmin pipeline not live yet. Add time &amp; kcal at the end.</div>
+    </div>
+
+    <div class="section">
+      <div class="section-header"><div class="section-title">Exercises · ${doneCount}/${exCount}</div><a class="btn btn-ghost btn-small" data-tr-add-ex>+ Add</a></div>
+      ${s.exercises.map((ex, exi) => trRenderExercise(ex, exi)).join('')}
+      ${exCount === 0 ? '<div class="tr-empty"><div class="emo">▶</div><div class="et">Add your first exercise</div><div class="ed">Tap "+ Add" above</div></div>' : ''}
+    </div>
+
+    <div class="tr-btn-row" style="margin-top:20px">
+      <button class="btn btn-danger" data-tr-session-cancel>✕ Cancel</button>
+      <button class="btn btn-primary" data-tr-session-finish>✓ Finish</button>
+    </div>
+  </div>
+  <button class="tr-fab" data-tr-fab-timer>⏱</button>
+  ${tabBarHTML()}`;
+  wireTabBar(); wireBackBtn('train');
+  trAttachLoggerHandlers();
+}
+
+function trRenderExercise(ex, exi) {
+  const allDone = ex.sets.length > 0 && ex.sets.every(s => s.done);
+  const activeSetIdx = ex.sets.findIndex(s => !s.done);
+  return `<div class="tr-ex${allDone ? ' done' : (activeSetIdx >= 0 ? ' active' : '')}">
+    <div class="ex-head">
+      <div class="ex-name"><span class="idx">${exi + 1}.</span>${esc(ex.name)}</div>
+      <div class="ex-ctrl">
+        <button data-tr-ex-rename="${exi}" title="Rename">↔</button>
+        <button data-tr-ex-remove="${exi}" title="Remove">✕</button>
+      </div>
+    </div>
+    <div class="sets">
+      ${ex.sets.map((st, si) => trRenderSet(st, si, exi, si === activeSetIdx)).join('')}
+    </div>
+    <button class="add-set" data-tr-add-set="${exi}">+ Add set</button>
+  </div>`;
+}
+function trRenderSet(st, si, exi, isActive) {
+  if (st.done) {
+    return `<div class="set-cell done" data-tr-edit-set="${exi}:${si}"><strong>${st.weight || ''}</strong>${st.weight && st.reps ? '×' : ''}${st.reps || ''}<div class="lbl">Set ${si + 1}</div></div>`;
+  }
+  return `<div class="set-cell${isActive ? ' active' : ''}">
+    <div><input type="number" placeholder="kg" inputmode="decimal" data-tr-set-weight="${exi}:${si}" value="${st.weight || ''}" /> × <input type="number" placeholder="r" inputmode="numeric" data-tr-set-reps="${exi}:${si}" value="${st.reps || ''}" /></div>
+    <button data-tr-set-done="${exi}:${si}">Save</button>
+  </div>`;
+}
+
+function trAttachLoggerHandlers() {
+  document.querySelectorAll('[data-tr-field]').forEach(el => el.addEventListener('input', () => {
+    if (trSession) { trSession[el.dataset.trField] = el.value === '' ? null : Number(el.value); }
+  }));
+  document.querySelectorAll('[data-tr-add-ex]').forEach(el => el.addEventListener('click', () => {
+    const name = prompt('Exercise name', ''); if (!name) return;
+    trSession.exercises.push({ name, sets: [{weight:null,reps:null,done:false},{weight:null,reps:null,done:false},{weight:null,reps:null,done:false}] });
+    renderTrainLogger();
+  }));
+  document.querySelectorAll('[data-tr-ex-rename]').forEach(el => el.addEventListener('click', () => {
+    const i = Number(el.dataset.trExRename); const name = prompt('Rename', trSession.exercises[i].name);
+    if (name) { trSession.exercises[i].name = name; renderTrainLogger(); }
+  }));
+  document.querySelectorAll('[data-tr-ex-remove]').forEach(el => el.addEventListener('click', () => {
+    const i = Number(el.dataset.trExRemove);
+    if (confirm('Remove?')) { trSession.exercises.splice(i, 1); renderTrainLogger(); }
+  }));
+  document.querySelectorAll('[data-tr-add-set]').forEach(el => el.addEventListener('click', () => {
+    const i = Number(el.dataset.trAddSet); trSession.exercises[i].sets.push({weight:null,reps:null,done:false}); renderTrainLogger();
+  }));
+  document.querySelectorAll('[data-tr-set-done]').forEach(el => el.addEventListener('click', () => {
+    const [exi, si] = el.dataset.trSetDone.split(':').map(Number);
+    const w = document.querySelector(`[data-tr-set-weight="${exi}:${si}"]`);
+    const r = document.querySelector(`[data-tr-set-reps="${exi}:${si}"]`);
+    const set = trSession.exercises[exi].sets[si];
+    set.weight = w?.value ? Number(w.value) : null;
+    set.reps = r?.value ? Number(r.value) : null;
+    set.done = !!(set.weight !== null || set.reps !== null);
+    renderTrainLogger();
+  }));
+  document.querySelectorAll('[data-tr-edit-set]').forEach(el => el.addEventListener('click', () => {
+    const [exi, si] = el.dataset.trEditSet.split(':').map(Number);
+    trSession.exercises[exi].sets[si].done = false; renderTrainLogger();
+  }));
+  document.querySelectorAll('[data-tr-session-cancel]').forEach(el => el.addEventListener('click', () => {
+    if (confirm('Cancel? Nothing will be saved.')) { trSession = null; trView = 'home'; renderTrainContent(); }
+  }));
+  document.querySelectorAll('[data-tr-session-finish]').forEach(el => el.addEventListener('click', trFinishSession));
+  document.querySelectorAll('[data-tr-fab-timer]').forEach(el => el.addEventListener('click', () => {
+    trTimer.cameFrom = 'logger'; trView = 'timer'; renderTrainContent();
+  }));
+}
+
+function trFinishSession() {
+  const s = trSession; if (!s) return;
+  const dur = document.querySelector('[data-tr-field="duration_min"]');
+  const kcal = document.querySelector('[data-tr-field="active_kcal"]');
+  if (dur?.value) s.duration_min = Number(dur.value);
+  if (kcal?.value) s.active_kcal = Number(kcal.value);
+  if (!s.duration_min && !confirm('No time logged. Save anyway?')) return;
+  s.finished_at = new Date().toISOString();
+  s.logged_via = 'live';
+  trSessions.push(s);
+  trSave(TR_STORE.sessions, trSessions);
+  if (s.exercises.length > 0 && !s.preset_id) {
+    if (confirm('Save this session shape as a preset?')) {
+      const name = prompt('Preset name', s.name);
+      if (name) {
+        trPresets.push({ id: 'pre_' + Date.now(), name, type: s.type, source: 'user', exercises: s.exercises.map(ex => ({ name: ex.name, defaultSets: ex.sets.length })), created: new Date().toISOString() });
+        trSave(TR_STORE.presets, trPresets);
+      }
+    }
+  } else if (s.preset_id) {
+    const p = trPresets.find(p => p.id === s.preset_id);
+    if (p) { p.lastUsed = s.finished_at; trSave(TR_STORE.presets, trPresets); }
+  }
+  trSession = null;
+  toast(`Saved · ${s.exercises.length} ex · ${s.active_kcal || '—'} kcal`);
+  trView = 'home'; renderTrainContent();
+}
+
+// ---- TIMER ----
+function renderTrainTimer() {
+  const cfg = trTimerCfg; const t = trTimer;
+
+  if (!t.running) {
+    app.innerHTML = `<div class="screen">
+      ${backHeaderHTML('Interval timer', 'Config · presets · start')}
+      ${t.cameFrom === 'logger' ? '<div class="tr-manual-note" style="background:var(--primary-soft);border-color:var(--primary);color:var(--text)"><div>↩ Session paused · back to it after</div></div>' : ''}
+      <div class="tr-timer-config">
+        ${trTimerCfgRow('Work','work',cfg.work,'s',5,300,5)}
+        ${trTimerCfgRow('Rest','rest',cfg.rest,'s',0,180,5)}
+        ${trTimerCfgRow('Rounds','rounds',cfg.rounds,'',1,60,1)}
+        ${trTimerCfgRow('Prep','prep',cfg.prep,'s',0,30,5)}
+      </div>
+      <div class="section"><div class="section-header"><div class="section-title">Presets</div></div>
+      <div class="tr-timer-presets">
+        ${trTimerPresetBtn('Tabata', {work:20,rest:10,rounds:8,prep:5})}
+        ${trTimerPresetBtn('20/10', {work:20,rest:10,rounds:4,prep:5})}
+        ${trTimerPresetBtn('40/20', {work:40,rest:20,rounds:8,prep:5})}
+        ${trTimerPresetBtn('EMOM', {work:50,rest:10,rounds:10,prep:5})}
+        ${trTimerPresetBtn('30/30', {work:30,rest:30,rounds:10,prep:5})}
+        ${trTimerPresetBtn('60/15', {work:60,rest:15,rounds:6,prep:5})}
+      </div></div>
+      <div class="kpi" style="border-top-color:var(--muted); margin-bottom:16px"><div class="label">Total time</div><div class="value">${trFmtMinSec(cfg.rounds*(cfg.work+cfg.rest)+cfg.prep)}</div></div>
+      <button class="btn btn-primary btn-block btn-lg" data-tr-timer-start>▶ Start</button>
+    </div>${tabBarHTML()}`;
+    wireTabBar(); wireBackBtn('train');
+    trAttachTimerCfgHandlers();
+    return;
+  }
+
+  const total = trPhaseTotal(); const pct = total > 0 ? Math.round((1 - t.remaining / total) * 100) : 0;
+  const phaseClass = t.phase === 'rest' ? 'rest' : (t.phase === 'prep' ? 'prep' : (t.phase === 'done' ? 'done' : 'work'));
+  const stateLabel = t.phase === 'prep' ? 'Get ready' : (t.phase === 'rest' ? 'Rest' : (t.phase === 'done' ? 'Done' : 'Work'));
+
+  app.innerHTML = `<div class="screen">
+    ${backHeaderHTML(stateLabel, t.cameFrom === 'logger' ? 'Back to session on exit' : 'Interval running')}
+    <div class="tr-timer-wrap">
+      <div class="tr-timer-ctx">Round ${t.round} of ${cfg.rounds}</div>
+      <div class="tr-timer-circle ${phaseClass}" style="--pct: ${pct}%">
+        <div class="tr-timer-inner">
+          <div class="big">${trFmtMinSec(t.remaining)}</div>
+          <div class="state">${stateLabel}</div>
+        </div>
+      </div>
+      <div class="tr-timer-stats">
+        <div class="stat"><div class="l">Work</div><div class="v">${cfg.work}s</div></div>
+        <div class="stat"><div class="l">Rest</div><div class="v">${cfg.rest}s</div></div>
+        <div class="stat"><div class="l">Rounds</div><div class="v">${t.round}/${cfg.rounds}</div></div>
+      </div>
+      <div class="tr-btn-row" style="width:100%">
+        ${t.paused ? '<button class="btn btn-primary" data-tr-timer-resume>▶ Resume</button>' : '<button class="btn btn-secondary" data-tr-timer-pause>⏸ Pause</button>'}
+        <button class="btn btn-secondary" data-tr-timer-skip>⏭ Skip</button>
+      </div>
+      <button class="btn btn-danger btn-block" style="margin-top:12px" data-tr-timer-stop>■ Stop</button>
+    </div>
+  </div>${tabBarHTML()}`;
+  wireTabBar(); wireBackBtn('train');
+  trAttachTimerRunHandlers();
+}
+
+function trTimerCfgRow(label, key, val, unit, min, max, step) {
+  return `<div class="row"><div class="k">${label}</div><div class="adjuster"><button data-tr-timer-adj="${key}" data-adj-delta="${-step}">−</button><div class="v">${val}${unit}</div><button data-tr-timer-adj="${key}" data-adj-delta="${step}">+</button></div></div>`;
+}
+function trTimerPresetBtn(name, cfg) {
+  const active = cfg.work === trTimerCfg.work && cfg.rest === trTimerCfg.rest && cfg.rounds === trTimerCfg.rounds;
+  return `<button class="tr-timer-preset${active?' active':''}" data-tr-timer-preset='${JSON.stringify(cfg)}'>${name}<div class="p-label">${cfg.work}/${cfg.rest} · ${cfg.rounds}</div></button>`;
+}
+
+function trAttachTimerCfgHandlers() {
+  document.querySelectorAll('[data-tr-timer-adj]').forEach(el => el.addEventListener('click', () => {
+    const k = el.dataset.trTimerAdj; const d = Number(el.dataset.adjDelta);
+    trTimerCfg[k] = Math.max(0, trTimerCfg[k] + d); trSave(TR_STORE.timerCfg, trTimerCfg); renderTrainTimer();
+  }));
+  document.querySelectorAll('[data-tr-timer-preset]').forEach(el => el.addEventListener('click', () => {
+    Object.assign(trTimerCfg, JSON.parse(el.dataset.trTimerPreset)); trSave(TR_STORE.timerCfg, trTimerCfg); renderTrainTimer();
+  }));
+  document.querySelectorAll('[data-tr-timer-start]').forEach(el => el.addEventListener('click', trStartTimer));
+}
+function trAttachTimerRunHandlers() {
+  document.querySelectorAll('[data-tr-timer-pause]').forEach(el => el.addEventListener('click', () => { trTimer.paused = true; renderTrainTimer(); }));
+  document.querySelectorAll('[data-tr-timer-resume]').forEach(el => el.addEventListener('click', () => { trTimer.paused = false; renderTrainTimer(); }));
+  document.querySelectorAll('[data-tr-timer-skip]').forEach(el => el.addEventListener('click', () => { trTimer.remaining = 0.01; trUpdateTimerDisplay(); }));
+  document.querySelectorAll('[data-tr-timer-stop]').forEach(el => el.addEventListener('click', () => {
+    trStopTimer();
+    if (trTimer.cameFrom === 'logger') { trTimer.cameFrom = null; trView = 'logger'; renderTrainContent(); }
+    else { trView = 'home'; renderTrainContent(); }
+  }));
+}
+
+function trGetAudioCtx() { if (!trAudioCtx) { try { trAudioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) { trAudioCtx = null; } } return trAudioCtx; }
+function trBeep(freq, dur, vol) {
+  const ctx = trGetAudioCtx(); if (!ctx) return;
+  try {
+    const osc = ctx.createOscillator(); const gain = ctx.createGain();
+    osc.frequency.value = freq || 880; osc.type = 'sine';
+    gain.gain.setValueAtTime(vol || 0.3, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + (dur||150)/1000);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(); osc.stop(ctx.currentTime + (dur||150)/1000);
+  } catch(e){}
+}
+function trStartTimer() {
+  trGetAudioCtx();
+  trTimer.running = true; trTimer.paused = false; trTimer.round = 1;
+  trTimer.phase = trTimerCfg.prep > 0 ? 'prep' : 'work';
+  trTimer.remaining = trTimerCfg.prep > 0 ? trTimerCfg.prep : trTimerCfg.work;
+  renderTrainTimer();
+  if (trTimerInterval) clearInterval(trTimerInterval);
+  let last = Date.now();
+  trTimerInterval = setInterval(() => {
+    if (trTimer.paused) { last = Date.now(); return; }
+    const now = Date.now(); const dt = (now - last) / 1000; last = now;
+    trTimer.remaining -= dt;
+    if (trTimer.remaining <= 0) trAdvancePhase();
+    const r = Math.ceil(trTimer.remaining);
+    if (r <= 3 && r > 0 && Math.floor(trTimer.remaining * 10) === r * 10) trBeep(600, 80);
+    trUpdateTimerDisplay();
+  }, 100);
+}
+function trAdvancePhase() {
+  const cfg = trTimerCfg; const t = trTimer;
+  if (t.phase === 'prep') { t.phase = 'work'; t.remaining = cfg.work; trBeep(880, 200); }
+  else if (t.phase === 'work') {
+    if (cfg.rest > 0) { t.phase = 'rest'; t.remaining = cfg.rest; trBeep(440, 200); }
+    else trNextRoundOrDone();
+  } else if (t.phase === 'rest') trNextRoundOrDone();
+}
+function trNextRoundOrDone() {
+  const t = trTimer; const cfg = trTimerCfg;
+  if (t.round < cfg.rounds) { t.round++; t.phase = 'work'; t.remaining = cfg.work; trBeep(880, 200); }
+  else { t.phase = 'done'; t.remaining = 0; trBeep(1320, 300); setTimeout(() => trBeep(1320, 300), 300); setTimeout(() => trBeep(1760, 500), 600); clearInterval(trTimerInterval); }
+}
+function trPhaseTotal() { const t = trTimer, cfg = trTimerCfg; if (t.phase === 'prep') return cfg.prep; if (t.phase === 'rest') return cfg.rest; return cfg.work; }
+function trUpdateTimerDisplay() {
+  const big = document.querySelector('.tr-timer-inner .big');
+  const circle = document.querySelector('.tr-timer-circle');
+  const ctxEl = document.querySelector('.tr-timer-ctx');
+  const roundStat = document.querySelectorAll('.tr-timer-stats .stat .v')[2];
+  if (!big) { renderTrainTimer(); return; }
+  big.textContent = trFmtMinSec(trTimer.remaining);
+  const total = trPhaseTotal(); const pct = total > 0 ? Math.round((1 - trTimer.remaining / total) * 100) : 0;
+  if (circle) {
+    circle.style.setProperty('--pct', pct + '%');
+    circle.className = 'tr-timer-circle ' + (trTimer.phase === 'rest' ? 'rest' : trTimer.phase === 'prep' ? 'prep' : trTimer.phase === 'done' ? 'done' : 'work');
+    const stateEl = circle.querySelector('.state');
+    if (stateEl) stateEl.textContent = trTimer.phase === 'prep' ? 'Get ready' : trTimer.phase === 'rest' ? 'Rest' : trTimer.phase === 'done' ? 'Done' : 'Work';
+  }
+  if (ctxEl) ctxEl.textContent = `Round ${trTimer.round} of ${trTimerCfg.rounds}`;
+  if (roundStat) roundStat.textContent = `${trTimer.round}/${trTimerCfg.rounds}`;
+}
+function trStopTimer() {
+  trTimer.running = false; trTimer.paused = false; trTimer.phase = null; trTimer.round = 0; trTimer.remaining = 0;
+  if (trTimerInterval) clearInterval(trTimerInterval);
+}
+
+// ---- LIBRARY ----
+function renderTrainLibrary() {
+  app.innerHTML = `<div class="screen">
+    ${backHeaderHTML('Library', 'Saved workouts')}
+    ${trPresets.length === 0 ? `
+      <div class="tr-empty"><div class="emo">⌂</div><div class="et">No saved workouts yet</div><div class="ed">Build a session and save the shape at the end, or let coach save one from chat.</div></div>
+      <button class="btn btn-primary btn-block" style="margin-top:14px" data-tr-nav-build>+ Build one now</button>
+    ` : trPresets.map((p, i) => `
+      <div class="tr-preset-card">
+        <div class="pc-main">
+          <div class="pc-name">${esc(p.name)}</div>
+          <div class="pc-meta">${p.exercises.length} exercises · ${p.lastUsed ? 'last: ' + trRelTime(p.lastUsed) : 'never used'}</div>
+        </div>
+        <button class="pc-run" data-tr-run-preset="${i}">▶ Run</button>
+      </div>
+    `).join('')}
+  </div>${tabBarHTML()}`;
+  wireTabBar(); wireBackBtn('train');
+  document.querySelectorAll('[data-tr-nav-build]').forEach(el => el.addEventListener('click', () => { trView = 'build'; renderTrainContent(); }));
+  document.querySelectorAll('[data-tr-run-preset]').forEach(el => el.addEventListener('click', () => trStartPreset(Number(el.dataset.trRunPreset))));
+}
+function trStartPreset(i) {
+  const p = trPresets[i]; if (!p) return;
+  trSession = {
+    id: 'sess_' + Date.now(), date: todayISO(), type: p.type, name: p.name, preset_id: p.id,
+    duration_min: null, active_kcal: null,
+    exercises: p.exercises.map(ex => ({ name: ex.name, sets: Array.from({length: ex.defaultSets || 3}, () => ({weight:null,reps:null,done:false})) })),
+    created_at: new Date().toISOString(),
+  };
+  p.lastUsed = new Date().toISOString(); trSave(TR_STORE.presets, trPresets);
+  trView = 'logger'; renderTrainContent();
+}
+
+// ---- HISTORY ----
+function renderTrainHistory() {
+  app.innerHTML = `<div class="screen">
+    ${backHeaderHTML('History', `${trSessions.length} logged session${trSessions.length === 1 ? '' : 's'}`)}
+    ${trSessions.length === 0 ? '<div class="tr-empty"><div class="emo">◴</div><div class="et">No sessions yet</div><div class="ed">Logged sessions appear here.</div></div>' : trSessions.slice().reverse().map(s => `
+      <div class="tr-history-item">
+        <div class="hi-main">
+          <div class="hi-name">${esc(s.name || s.type)}</div>
+          <div class="hi-meta">${s.date} · ${s.duration_min || '—'} min · ${s.exercises ? s.exercises.length + ' ex' : 'activity'} · ${s.logged_via || 'live'}</div>
+        </div>
+        <div class="hi-kcal">${s.active_kcal || '—'} kcal</div>
+      </div>
+    `).join('')}
+  </div>${tabBarHTML()}`;
+  wireTabBar(); wireBackBtn('train');
+}
+
+// ---- BUILD (type picker) ----
+function renderTrainBuild() {
+  app.innerHTML = `<div class="screen">
+    ${backHeaderHTML('Build session', 'Pick an activity type')}
+    <div class="tr-type-grid">
+      ${trTypeBtn('💪','Gym Upper','deep-log')}
+      ${trTypeBtn('🦵','Gym Lower','deep-log')}
+      ${trTypeBtn('🏋️','Gym Full','deep-log')}
+      ${trTypeBtn('🤲','Gym Push','deep-log')}
+      ${trTypeBtn('✋','Gym Pull','deep-log')}
+      ${trTypeBtn('🏃','Running','pace·km')}
+      ${trTypeBtn('🚴','Cycling','distance')}
+      ${trTypeBtn('⛳','Golf','holes')}
+      ${trTypeBtn('🎾','Padel','duration')}
+      ${trTypeBtn('🎾','Tennis','duration')}
+      ${trTypeBtn('🏒','Hockey','duration')}
+      ${trTypeBtn('⛷️','Skiing','telemark')}
+    </div>
+    <button class="btn btn-secondary btn-block" data-tr-type-pick="Custom">+ Custom activity</button>
+  </div>${tabBarHTML()}`;
+  wireTabBar(); wireBackBtn('train');
+  document.querySelectorAll('[data-tr-type-pick]').forEach(el => el.addEventListener('click', () => trPickType(el.dataset.trTypePick)));
+}
+function trTypeBtn(em, label, sub) { return `<button class="tr-type-btn" data-tr-type-pick="${label}"><span class="em">${em}</span><span class="lb">${label}</span><span class="sb">${sub}</span></button>`; }
+function trPickType(type) {
+  const name = prompt('Session name', type + ' · ' + todayISO());
+  if (!name) return;
+  trSession = {
+    id: 'sess_' + Date.now(), date: todayISO(), type, name,
+    duration_min: null, active_kcal: null, exercises: [],
+    created_at: new Date().toISOString(),
+  };
+  trView = 'logger'; renderTrainContent();
+}
+
+// ---- MEMORY ----
+function renderTrainMemory() {
+  const cats = [
+    { k: 'body', t: 'Body', i: '▣' },
+    { k: 'preferences', t: 'Preferences', i: '♡' },
+    { k: 'style', t: 'Style', i: '▲' },
+    { k: 'lifestyle', t: 'Lifestyle', i: '◷' },
+    { k: 'history', t: 'History', i: '◉' },
+  ];
+  app.innerHTML = `<div class="screen">
+    ${backHeaderHTML('Coach memory', 'What coach knows about you')}
+    <div class="tr-mem-search"><input type="text" placeholder="Search memory…" id="tr-mem-search" /></div>
+    ${cats.map(c => trRenderMemGroup(c)).join('')}
+    <button class="btn btn-ghost btn-block" style="margin-top:12px" data-tr-nav="home">Back to Train</button>
+  </div>${tabBarHTML()}`;
+  wireTabBar(); wireBackBtn('train');
+  document.querySelectorAll('[data-tr-mem-item]').forEach(el => el.addEventListener('click', () => trEditMemItem(el.dataset.trMemItem)));
+  document.querySelectorAll('[data-tr-mem-add]').forEach(el => el.addEventListener('click', () => trAddMemItem(el.dataset.trMemAdd)));
+  document.querySelectorAll('[data-tr-nav]').forEach(el => el.addEventListener('click', () => { trView = el.dataset.trNav; renderTrainContent(); }));
+}
+function trRenderMemGroup(c) {
+  const items = trMemory[c.k] || [];
+  return `<div class="tr-mem-group">
+    <div class="mg-head"><div class="mg-title">${c.i} ${c.t}</div><div class="mg-count">${items.length} ${items.length === 1 ? 'item' : 'items'}</div></div>
+    ${items.length === 0 ? '<div style="font-size:12px;color:var(--muted);padding:6px 0;">No entries yet. Coach fills these over time.</div>' : items.map((it, i) => `
+      <div class="tr-mem-item" data-tr-mem-item="${c.k}:${i}">
+        <span class="mi-k">${esc(it.k)}</span>
+        <span class="mi-v"><span class="val">${esc(it.v)}</span><span class="badge ${it.src === 'you' ? 'y' : it.src === 'coach' ? 'c' : 'o'}">${it.src === 'you' ? 'you' : it.src === 'coach' ? 'coach' : 'obs'}</span></span>
+      </div>
+    `).join('')}
+    <button class="tr-mem-add-btn" data-tr-mem-add="${c.k}">+ Add entry</button>
+  </div>`;
+}
+function trEditMemItem(k) {
+  const [cat, i] = k.split(':'); const it = trMemory[cat][Number(i)];
+  const v = prompt(`Edit "${it.k}"`, it.v); if (v === null) return;
+  it.v = v; it.src = 'you'; trSave(TR_STORE.memory, trMemory); renderTrainMemory();
+}
+function trAddMemItem(cat) {
+  const k = prompt('Key (what is this)'); if (!k) return;
+  const v = prompt('Value'); if (!v) return;
+  trMemory[cat].push({ k, v, src: 'you' }); trSave(TR_STORE.memory, trMemory); renderTrainMemory();
+}
+
+// ---- CHAT ----
+function trRenderMsg(m) {
+  if (m.role === 'user') return `<div class="tr-msg user">${esc(m.text)}</div>`;
+  if (m.role === 'attach') return `<div class="tr-msg attach">📷 ${esc(m.text)}</div>`;
+  if (m.role === 'action') return `<div class="tr-msg action">${esc(m.text)}</div>`;
+  if (m.role === 'typing') return `<div class="tr-msg coach"><span class="typing"><span></span><span></span><span></span></span></div>`;
+  return `<div class="tr-msg coach">${esc(m.text)}</div>`;
+}
+function trRenderConfirmCard(c) {
+  return `<div class="tr-confirm">
+    <div class="h">Session to log</div>
+    <div class="cf-row"><span class="cf-k">Type</span><span class="cf-v" data-tr-cf-field="type">${esc(c.type)} <span class="edit-ic">✎</span></span></div>
+    <div class="cf-row"><span class="cf-k">Date</span><span class="cf-v" data-tr-cf-field="date">${esc(c.date)} <span class="edit-ic">✎</span></span></div>
+    <div class="cf-row"><span class="cf-k">Time</span><span class="cf-v" data-tr-cf-field="duration">${c.duration} min <span class="edit-ic">✎</span></span></div>
+    <div class="cf-row"><span class="cf-k">Active kcal</span><span class="cf-v" data-tr-cf-field="kcal">${c.kcal} <span class="edit-ic">✎</span></span></div>
+    ${c.exercises ? `<div class="cf-row"><span class="cf-k">Exercises</span><span class="cf-v">${c.exercises}</span></div>` : ''}
+    <div class="cf-cta">
+      <button class="b edit" data-tr-cf-cancel>Discard</button>
+      <button class="b ok" data-tr-cf-save>Confirm &amp; save</button>
+    </div>
+  </div>`;
+}
+function trScrollChatToBottom() {
+  setTimeout(() => { window.scrollTo(0, document.body.scrollHeight); }, 50);
+}
+function trAttachChatHandlers() {
+  const input = document.getElementById('tr-chat-input');
+  document.querySelectorAll('[data-tr-chat-send]').forEach(el => el.addEventListener('click', trSendChatMsg));
+  document.querySelectorAll('[data-tr-chat-attach]').forEach(el => el.addEventListener('click', () => { trChatMessages.push({ role:'attach', text:'Garmin HR screenshot' }); renderCoach(); }));
+  document.querySelectorAll('[data-tr-cf-save]').forEach(el => el.addEventListener('click', trSaveFromConfirm));
+  document.querySelectorAll('[data-tr-cf-cancel]').forEach(el => el.addEventListener('click', () => { trChatConfirm = null; renderCoach(); }));
+  document.querySelectorAll('[data-tr-cf-field]').forEach(el => el.addEventListener('click', () => trEditCfField(el.dataset.trCfField)));
+  if (input) {
+    input.focus();
+    input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); trSendChatMsg(); } });
+    input.addEventListener('input', () => { input.style.height = '32px'; input.style.height = Math.min(input.scrollHeight, 120) + 'px'; });
+  }
+}
+function trSendChatMsg() {
+  const input = document.getElementById('tr-chat-input'); if (!input) return;
+  const text = input.value.trim(); if (!text) return;
+  trChatMessages.push({ role:'user', text }); input.value = ''; input.style.height = '32px';
+  trChatMessages.push({ role:'typing' });
+  renderCoach();
+  setTimeout(() => { trChatMessages.pop(); trCoachRespond(text); }, 800 + Math.random() * 600);
+}
+function trCoachRespond(txt) {
+  const lower = txt.toLowerCase(); let response = ''; let confirm = null;
+  if (['did','session','workout','circuit','round','ran','run','cycle','played','logged'].some(w => lower.includes(w))) {
+    const m = txt.match(/(\d+)\s*(min|minutes|mins|m)\b/i); const h = txt.match(/(\d+)\s*(h|hour|hours)\b/i);
+    const duration = m ? Number(m[1]) : (h ? Number(h[1]) * 60 : 30);
+    const kcalM = txt.match(/(\d{2,4})\s*(kcal|cal|calories)\b/i); const exM = txt.match(/(\d+)\s*(exercises|ex|moves|lifts)\b/i);
+    let type = 'Session';
+    if (lower.includes('upper')) type = 'Gym Upper';
+    else if (lower.includes('lower')) type = 'Gym Lower';
+    else if (lower.includes('full')) type = 'Gym Full';
+    else if (lower.includes('push')) type = 'Gym Push';
+    else if (lower.includes('pull')) type = 'Gym Pull';
+    else if (lower.includes('ran') || lower.includes('run')) type = 'Running';
+    else if (lower.includes('cycle') || lower.includes('bike')) type = 'Cycling';
+    else if (lower.includes('golf')) type = 'Golf';
+    else if (lower.includes('padel')) type = 'Padel';
+    else if (lower.includes('tennis')) type = 'Tennis';
+    else if (lower.includes('hockey')) type = 'Hockey';
+    else if (lower.includes('ski')) type = 'Skiing';
+    response = "Got it. Here's what I parsed — edit anything off, then confirm:";
+    confirm = { type, date: todayISO(), duration, kcal: kcalM ? Number(kcalM[1]) : (type.startsWith('Gym') ? 300 : 400), exercises: exM ? exM[1] : (type.startsWith('Gym') ? '~6' : null), rawText: txt };
+  } else if (['hi','hey','hello'].some(w => lower.includes(w))) response = "Hey. Logging a session, planning the week, or chatting?";
+  else if (['plan','week','schedule','next'].some(w => lower.includes(w))) response = "I can help reshape the week. Tell me what days are tight and what you'd rather do. Or open the Weekly plan page and tap any day.";
+  else if (['goal','target','race','marathon'].some(w => lower.includes(w))) response = "Let's lock in a goal. What are you aiming at — fitness level, a race, body comp? And by when?";
+  else if (['macros','nutrition','eat','food','calories'].some(w => lower.includes(w))) response = "Nutrition flows from your phase and goal. Current caloric mode: " + ((userSettingsCache && userSettingsCache.caloric_mode) ? userSettingsCache.caloric_mode : 'not set — tell me cut / recomp / maintain / bulk and I\'ll set macros.');
+  else if (['memory','remember'].some(w => lower.includes(w))) response = "Everything I know lives in the Coach memory page (Train tab → Coach memory). Tap in to see and edit. What should I remember?";
+  else response = "Noted. Give me a bit more context — are you logging something, planning, or thinking out loud?";
+  trChatMessages.push({ role:'coach', text: response });
+  if (confirm) trChatConfirm = confirm;
+  renderCoach();
+}
+function trEditCfField(field) {
+  if (!trChatConfirm) return;
+  const cur = trChatConfirm[field === 'duration' ? 'duration' : field === 'kcal' ? 'kcal' : field];
+  const v = prompt('Edit ' + field, cur); if (v === null) return;
+  if (field === 'duration' || field === 'kcal') trChatConfirm[field] = Number(v); else trChatConfirm[field] = v;
+  renderCoach();
+}
+function trSaveFromConfirm() {
+  const c = trChatConfirm; if (!c) return;
+  const s = {
+    id: 'sess_' + Date.now(), date: c.date, type: c.type, name: c.type,
+    duration_min: Number(c.duration) || null, active_kcal: Number(c.kcal) || null,
+    exercises: [], logged_via: 'chat', chat_text: c.rawText,
+    created_at: new Date().toISOString(), confirmed_at: new Date().toISOString(),
+  };
+  trSessions.push(s); trSave(TR_STORE.sessions, trSessions);
+  trChatMessages.push({ role:'action', text: `✓ Saved — ${c.type} · ${c.duration} min · ${c.kcal} kcal` });
+  trChatConfirm = null; toast('Logged'); renderCoach();
+}
+
+// ---- UTIL ----
+function trFmtMinSec(s) { if (s < 0) s = 0; const m = Math.floor(s / 60); const sec = Math.floor(s % 60); return `${m}:${sec.toString().padStart(2,'0')}`; }
+function trRelTime(iso) {
+  const then = new Date(iso); const now = new Date(); const diff = (now - then) / 1000;
+  if (diff < 60) return 'just now';
+  if (diff < 3600) return Math.floor(diff / 60) + 'm ago';
+  if (diff < 86400) return Math.floor(diff / 3600) + 'h ago';
+  if (diff < 86400 * 7) return Math.floor(diff / 86400) + 'd ago';
+  return then.toLocaleDateString('en-GB', { day:'numeric', month:'short' });
+}
+
 </script>
 </body>
 </html>
