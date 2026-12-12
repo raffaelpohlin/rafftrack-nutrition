@@ -2940,20 +2940,43 @@ function renderSnapUI(el) {
   if (reanalyze) reanalyze.addEventListener('click', () => { s.items = []; s.notes = null; analyzeSnap(); });
   const addAll = document.getElementById('snap-add-all');
   if (addAll) addAll.addEventListener('click', addSnapItemsToDraft);
-  // Grams editing
-  document.querySelectorAll('[data-snap-idx]').forEach(inp => inp.addEventListener('input', e => {
+  // Grams editing — scale from a stable baseline (set on first edit), allow
+  // mid-edit empty state without zeroing macros, and restore display on blur.
+  document.querySelectorAll('[data-snap-idx]').forEach(inp => {
     const i = Number(inp.dataset.snapIdx);
-    const oldGrams = s.items[i].grams || 1;
-    const newGrams = Number(e.target.value) || 0;
-    const scale = newGrams / oldGrams;
-    s.items[i].grams = newGrams;
-    s.items[i].protein_g = round1((s.items[i].protein_g||0) * scale);
-    s.items[i].fat_g = round1((s.items[i].fat_g||0) * scale);
-    s.items[i].carbs_g = round1((s.items[i].carbs_g||0) * scale);
-    s.items[i].fiber_g = round1((s.items[i].fiber_g||0) * scale);
-    s.items[i].sodium_mg = round0((s.items[i].sodium_mg||0) * scale);
-    updateSnapTotals();
-  }));
+    inp.addEventListener('input', e => {
+      const raw = e.target.value.trim();
+      if (raw === '') return; // user cleared the field mid-edit — wait for a valid number
+      const newGrams = Number(raw);
+      if (isNaN(newGrams) || newGrams < 0) return;
+      const it = s.items[i];
+      // Freeze the AI's original per-ingredient numbers as the scaling baseline.
+      if (!it._baseline) {
+        it._baseline = {
+          grams:     it.grams || 1,
+          protein_g: it.protein_g || 0,
+          fat_g:     it.fat_g || 0,
+          carbs_g:   it.carbs_g || 0,
+          fiber_g:   it.fiber_g || 0,
+          sodium_mg: it.sodium_mg || 0,
+        };
+      }
+      const bg = it._baseline.grams || 1;
+      it.grams     = newGrams;
+      it.protein_g = round1(it._baseline.protein_g * newGrams / bg);
+      it.fat_g     = round1(it._baseline.fat_g     * newGrams / bg);
+      it.carbs_g   = round1(it._baseline.carbs_g   * newGrams / bg);
+      it.fiber_g   = round1(it._baseline.fiber_g   * newGrams / bg);
+      it.sodium_mg = round0(it._baseline.sodium_mg * newGrams / bg);
+      updateSnapTotals();
+    });
+    inp.addEventListener('blur', e => {
+      // If the user tapped away with an empty field, restore the last valid grams value
+      if (e.target.value.trim() === '') {
+        e.target.value = round0(s.items[i].grams || 0);
+      }
+    });
+  });
   document.querySelectorAll('[data-snap-rm]').forEach(b => b.addEventListener('click', () => {
     s.items.splice(Number(b.dataset.snapRm), 1);
     renderMcList();
