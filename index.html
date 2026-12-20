@@ -959,7 +959,67 @@ iconify-icon { display:inline-block; vertical-align:-0.15em; }
 .tr-timer-preset.active { background:var(--primary-soft); border-color:var(--primary); color:var(--primary); }
 .tr-timer-preset .p-label { font-size:10px; color:var(--muted); margin-top:2px; }
 
-/* Chat messages */
+/* ---- COACH FULL-SCREEN CHAT ---- */
+.coach-screen {
+  position:fixed; top:0; left:0; right:0;
+  height:100dvh; max-width:520px; margin:0 auto;
+  display:flex; flex-direction:column;
+  background:var(--bg); z-index:95;
+}
+.coach-head {
+  flex-shrink:0;
+  display:flex; align-items:center; justify-content:space-between;
+  padding:calc(env(safe-area-inset-top, 0px) + 12px) 14px 12px;
+  background:var(--bg); border-bottom:1px solid var(--line);
+}
+.coach-head .coach-back {
+  width:40px; height:40px; background:none; border:0;
+  color:var(--primary); font-size:28px; font-weight:700;
+  cursor:pointer; padding:0; line-height:1;
+}
+.coach-head .coach-title {
+  font-size:15px; font-weight:700; letter-spacing:0.06em;
+  text-transform:uppercase; color:var(--text);
+}
+.coach-head .coach-menu {
+  width:40px; height:40px; background:none; border:0;
+  color:var(--muted); font-size:20px; cursor:pointer;
+}
+.coach-msgs {
+  flex:1 1 auto; min-height:0;
+  overflow-y:auto; overflow-x:hidden;
+  padding:16px 14px;
+  display:flex; flex-direction:column; gap:8px;
+  -webkit-overflow-scrolling:touch;
+}
+.coach-foot {
+  flex-shrink:0;
+  display:flex; align-items:center; gap:8px;
+  padding:10px 12px;
+  padding-bottom:calc(10px + env(safe-area-inset-bottom, 0px));
+  background:var(--bg); border-top:1px solid var(--line);
+}
+.coach-foot textarea {
+  flex:1; min-width:0;
+  background:var(--surface); border:1px solid var(--line);
+  border-radius:20px; padding:10px 14px;
+  color:var(--text); font-family:inherit; font-size:14px;
+  line-height:1.4; resize:none; outline:none;
+  min-height:40px; max-height:120px;
+}
+.coach-foot textarea:focus { border-color:var(--primary); }
+.coach-foot .coach-attach {
+  width:36px; height:36px; background:transparent; border:0;
+  color:var(--muted); font-size:18px; cursor:pointer; flex-shrink:0;
+}
+.coach-foot .coach-send {
+  width:40px; height:40px; background:var(--primary); border:0;
+  border-radius:50%; color:var(--primary-ink);
+  font-size:16px; font-weight:700; cursor:pointer; flex-shrink:0;
+}
+.coach-foot .coach-send:disabled { opacity:0.4; }
+
+/* Chat messages (reused inside .coach-msgs) */
 .tr-chat-wrap { padding-bottom:70px; }
 .tr-chat-messages { display:flex; flex-direction:column; gap:8px; margin-bottom:14px; }
 .tr-msg { padding:10px 14px; border-radius:14px; font-size:14px; line-height:1.4; max-width:85%; }
@@ -1316,7 +1376,7 @@ function tabBarHTML() {
     </button>
   </div></nav>`;
 }
-function wireTabBar() { document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{if (t.dataset.tab===currentTab) return; currentTab=t.dataset.tab; foodSubTab = foodSubTab || 'foods'; renderCurrentTab();})); }
+function wireTabBar() { document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{if (t.dataset.tab===currentTab) return; if (typeof trCleanupCoachViewport === 'function') trCleanupCoachViewport(); currentTab=t.dataset.tab; foodSubTab = foodSubTab || 'foods'; renderCurrentTab();})); }
 function renderCurrentTab() {
   if (currentTab==='today') renderToday();
   else if (currentTab==='food') renderFood();
@@ -3690,32 +3750,67 @@ async function renderCoach() {
 
   if (trChatMessages.length === 0) {
     const greet = trSessions.length === 0
-      ? "Hey. First time in — tell me about what you want to work on. Or just log a session, I'll parse it."
-      : `Welcome back. ${trSessions.length} session${trSessions.length === 1 ? '' : 's'} in the bank. What's on your mind?`;
+      ? "Hey. I'm your coach — tell me what you're working on. Hyrox prep, a block of running, a gym program, nutrition, whatever. I'll build it with you."
+      : `Welcome back. ${trSessions.length} session${trSessions.length === 1 ? '' : 's'} logged. What's on the menu — planning, logging, or thinking something through?`;
     trChatMessages.push({ role: 'coach', text: greet });
   }
 
-  app.innerHTML = `<div class="screen">
-    ${backHeaderHTML('Coach', 'Chat · adjust plans · log via chat')}
-    <div class="tr-chat-wrap">
-      <div class="tr-chat-messages" id="tr-chat-messages">
+  app.innerHTML = `
+    <div class="coach-screen" id="coach-screen">
+      <div class="coach-head">
+        <button class="coach-back" data-coach-back aria-label="Back">‹</button>
+        <div class="coach-title">Coach</div>
+        <button class="coach-menu" data-coach-menu aria-label="Menu">⋯</button>
+      </div>
+      <div class="coach-msgs" id="coach-msgs">
         ${trChatMessages.map(trRenderMsg).join('')}
         ${trChatConfirm ? trRenderConfirmCard(trChatConfirm) : ''}
       </div>
+      <div class="coach-foot">
+        <button class="coach-attach" data-tr-chat-attach aria-label="Attach">📎</button>
+        <textarea id="tr-chat-input" rows="1" placeholder="Message coach…"></textarea>
+        <button class="coach-send" data-tr-chat-send aria-label="Send">▲</button>
+      </div>
     </div>
-  </div>
-  <div class="tr-chat-input">
-    <div class="tr-chat-input-wrap">
-      <button class="attach-btn" data-tr-chat-attach>📎</button>
-      <textarea placeholder="Message coach…" id="tr-chat-input" rows="1"></textarea>
-      <button class="send-btn" data-tr-chat-send>▲</button>
-    </div>
-  </div>
-  ${tabBarHTML()}`;
+    ${tabBarHTML()}
+  `;
   wireTabBar();
-  wireBackBtn('today');
+
+  // Back button: cleanup viewport handler + go to Train
+  document.querySelectorAll('[data-coach-back]').forEach(el => el.addEventListener('click', () => {
+    trCleanupCoachViewport();
+    currentTab = 'train'; renderCurrentTab();
+  }));
+  document.querySelectorAll('[data-coach-menu]').forEach(el => el.addEventListener('click', () => {
+    if (confirm('Clear chat history?')) { trChatMessages = []; trChatConfirm = null; renderCoach(); }
+  }));
+
   trAttachChatHandlers();
+  trSetupCoachViewport();
   trScrollChatToBottom();
+}
+
+// ---- visualViewport handler: keeps chat correctly sized above the iOS keyboard ----
+let trCoachViewportHandler = null;
+function trSetupCoachViewport() {
+  if (!window.visualViewport) return;
+  trCleanupCoachViewport();
+  trCoachViewportHandler = () => {
+    const screen = document.getElementById('coach-screen');
+    if (!screen) { trCleanupCoachViewport(); return; }
+    screen.style.height = window.visualViewport.height + 'px';
+    const msgs = document.getElementById('coach-msgs');
+    if (msgs) msgs.scrollTop = msgs.scrollHeight;
+  };
+  window.visualViewport.addEventListener('resize', trCoachViewportHandler);
+  window.visualViewport.addEventListener('scroll', trCoachViewportHandler);
+  trCoachViewportHandler(); // initial
+}
+function trCleanupCoachViewport() {
+  if (!window.visualViewport || !trCoachViewportHandler) return;
+  window.visualViewport.removeEventListener('resize', trCoachViewportHandler);
+  window.visualViewport.removeEventListener('scroll', trCoachViewportHandler);
+  trCoachViewportHandler = null;
 }
 
 // ---- Me tab (full build) ----
@@ -4563,7 +4658,10 @@ function trRenderConfirmCard(c) {
   </div>`;
 }
 function trScrollChatToBottom() {
-  setTimeout(() => { window.scrollTo(0, document.body.scrollHeight); }, 50);
+  setTimeout(() => {
+    const msgs = document.getElementById('coach-msgs');
+    if (msgs) msgs.scrollTop = msgs.scrollHeight;
+  }, 50);
 }
 function trAttachChatHandlers() {
   const input = document.getElementById('tr-chat-input');
@@ -4573,49 +4671,73 @@ function trAttachChatHandlers() {
   document.querySelectorAll('[data-tr-cf-cancel]').forEach(el => el.addEventListener('click', () => { trChatConfirm = null; renderCoach(); }));
   document.querySelectorAll('[data-tr-cf-field]').forEach(el => el.addEventListener('click', () => trEditCfField(el.dataset.trCfField)));
   if (input) {
-    input.focus();
+    // Focus only on first render so returning from confirm card doesn't hijack scroll
     input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); trSendChatMsg(); } });
-    input.addEventListener('input', () => { input.style.height = '32px'; input.style.height = Math.min(input.scrollHeight, 120) + 'px'; });
+    input.addEventListener('input', () => { input.style.height = '40px'; input.style.height = Math.min(input.scrollHeight, 120) + 'px'; });
   }
 }
-function trSendChatMsg() {
+async function trSendChatMsg() {
   const input = document.getElementById('tr-chat-input'); if (!input) return;
   const text = input.value.trim(); if (!text) return;
-  trChatMessages.push({ role:'user', text }); input.value = ''; input.style.height = '32px';
+  trChatMessages.push({ role:'user', text });
+  input.value = ''; input.style.height = '40px';
   trChatMessages.push({ role:'typing' });
   renderCoach();
-  setTimeout(() => { trChatMessages.pop(); trCoachRespond(text); }, 800 + Math.random() * 600);
-}
-function trCoachRespond(txt) {
-  const lower = txt.toLowerCase(); let response = ''; let confirm = null;
-  if (['did','session','workout','circuit','round','ran','run','cycle','played','logged'].some(w => lower.includes(w))) {
-    const m = txt.match(/(\d+)\s*(min|minutes|mins|m)\b/i); const h = txt.match(/(\d+)\s*(h|hour|hours)\b/i);
-    const duration = m ? Number(m[1]) : (h ? Number(h[1]) * 60 : 30);
-    const kcalM = txt.match(/(\d{2,4})\s*(kcal|cal|calories)\b/i); const exM = txt.match(/(\d+)\s*(exercises|ex|moves|lifts)\b/i);
-    let type = 'Session';
-    if (lower.includes('upper')) type = 'Gym Upper';
-    else if (lower.includes('lower')) type = 'Gym Lower';
-    else if (lower.includes('full')) type = 'Gym Full';
-    else if (lower.includes('push')) type = 'Gym Push';
-    else if (lower.includes('pull')) type = 'Gym Pull';
-    else if (lower.includes('ran') || lower.includes('run')) type = 'Running';
-    else if (lower.includes('cycle') || lower.includes('bike')) type = 'Cycling';
-    else if (lower.includes('golf')) type = 'Golf';
-    else if (lower.includes('padel')) type = 'Padel';
-    else if (lower.includes('tennis')) type = 'Tennis';
-    else if (lower.includes('hockey')) type = 'Hockey';
-    else if (lower.includes('ski')) type = 'Skiing';
-    response = "Got it. Here's what I parsed — edit anything off, then confirm:";
-    confirm = { type, date: todayISO(), duration, kcal: kcalM ? Number(kcalM[1]) : (type.startsWith('Gym') ? 300 : 400), exercises: exM ? exM[1] : (type.startsWith('Gym') ? '~6' : null), rawText: txt };
-  } else if (['hi','hey','hello'].some(w => lower.includes(w))) response = "Hey. Logging a session, planning the week, or chatting?";
-  else if (['plan','week','schedule','next'].some(w => lower.includes(w))) response = "I can help reshape the week. Tell me what days are tight and what you'd rather do. Or open the Weekly plan page and tap any day.";
-  else if (['goal','target','race','marathon'].some(w => lower.includes(w))) response = "Let's lock in a goal. What are you aiming at — fitness level, a race, body comp? And by when?";
-  else if (['macros','nutrition','eat','food','calories'].some(w => lower.includes(w))) response = "Nutrition flows from your phase and goal. Current caloric mode: " + ((userSettingsCache && userSettingsCache.caloric_mode) ? userSettingsCache.caloric_mode : 'not set — tell me cut / recomp / maintain / bulk and I\'ll set macros.');
-  else if (['memory','remember'].some(w => lower.includes(w))) response = "Everything I know lives in the Coach memory page (Train tab → Coach memory). Tap in to see and edit. What should I remember?";
-  else response = "Noted. Give me a bit more context — are you logging something, planning, or thinking out loud?";
-  trChatMessages.push({ role:'coach', text: response });
-  if (confirm) trChatConfirm = confirm;
-  renderCoach();
+
+  // Prepare payload for the Edge Function
+  const recentSessions = trSessions.slice(0, 5).map(s => ({
+    date: s.date, type: s.type, duration_min: s.duration_min, active_kcal: s.active_kcal,
+    exercises_count: (s.exercises || []).length,
+  }));
+  const messagesForApi = trChatMessages
+    .filter(m => m.role === 'user' || m.role === 'coach' || m.role === 'attach')
+    .map(m => ({ role: m.role, text: m.text }));
+
+  try {
+    const { data, error } = await sb.functions.invoke('ai-coach-chat', {
+      body: {
+        messages: messagesForApi,
+        memory: trMemory,
+        recent_sessions: recentSessions,
+        today: todayISO(),
+        user_meta: {
+          caloric_mode: (userSettingsCache && userSettingsCache.caloric_mode) || null,
+          current_phase: (userSettingsCache && userSettingsCache.current_phase) || null,
+        },
+      },
+    });
+
+    // Remove typing indicator
+    const ti = trChatMessages.findIndex(m => m.role === 'typing');
+    if (ti >= 0) trChatMessages.splice(ti, 1);
+
+    if (error) {
+      trChatMessages.push({ role:'coach', text: `(Coach couldn't reach the API — ${error.message || 'network'}. The Edge Function may not be deployed yet.)` });
+      renderCoach(); return;
+    }
+    if (data && data.error) {
+      trChatMessages.push({ role:'coach', text: `(Coach error — ${data.error}${data.detail ? ': ' + data.detail : ''})` });
+      renderCoach(); return;
+    }
+
+    trChatMessages.push({ role:'coach', text: data.text || '(No response)' });
+    if (data.session) {
+      trChatConfirm = {
+        type: data.session.type || 'Session',
+        date: data.session.date || todayISO(),
+        duration: data.session.duration_min || 30,
+        kcal: data.session.active_kcal || 300,
+        exercises: data.session.exercises_count || null,
+        rawText: text,
+      };
+    }
+    renderCoach();
+  } catch (e) {
+    const ti = trChatMessages.findIndex(m => m.role === 'typing');
+    if (ti >= 0) trChatMessages.splice(ti, 1);
+    trChatMessages.push({ role:'coach', text: `(Coach error: ${e.message || e})` });
+    renderCoach();
+  }
 }
 function trEditCfField(field) {
   if (!trChatConfirm) return;
