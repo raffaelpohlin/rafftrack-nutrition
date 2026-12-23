@@ -689,8 +689,107 @@ iconify-icon { display:inline-block; vertical-align:-0.15em; }
 .hub-card .primary.heavy { color:var(--stop); }
 .hub-card .placeholder {
   font-size:12px; color:var(--muted); line-height:1.4; flex:1;
-  display:flex; align-items:center; justify-content:center; text-align:center;
+  display:flex; flex-direction:column; justify-content:center; text-align:center; gap:4px;
 }
+
+/* ============ HOME v1.5 (Hello Raffael) ============ */
+.home-hero {
+  display:flex; align-items:center; gap:14px;
+  margin-bottom:24px;
+}
+.home-hero svg { flex-shrink:0; display:block; border-radius:50%; }
+.home-hello .hello-line {
+  font-size:28px; font-weight:800; font-stretch:var(--headline-wdth);
+  letter-spacing:-0.02em; line-height:1.05; color:var(--text);
+}
+.home-hello .hello-sub {
+  font-size:14px; color:var(--muted); margin-top:4px;
+}
+
+/* Week-at-a-glance strip */
+.week-strip {
+  display:grid; grid-template-columns:repeat(7, 1fr); gap:6px;
+  padding:4px 0;
+}
+.week-day {
+  background:var(--surface); border:1px solid var(--line);
+  border-radius:var(--r-box);
+  aspect-ratio:1/1.3;
+  display:flex; flex-direction:column; align-items:center; justify-content:space-between;
+  padding:8px 4px 6px;
+  text-align:center;
+}
+.week-day .d {
+  font-size:12px; font-weight:800; color:var(--text);
+  letter-spacing:0.04em;
+}
+.week-day .dot {
+  font-size:12px; color:var(--muted); line-height:1;
+  display:flex; align-items:center; justify-content:center;
+}
+.week-day .dot svg {
+  width:14px; height:14px; stroke:var(--go); stroke-width:2.5;
+  fill:none; stroke-linecap:round; stroke-linejoin:round;
+}
+.week-day.today { border-color:var(--primary); background:var(--primary-soft); }
+.week-day.today .d { color:var(--primary); }
+.week-day .dot.done { color:var(--go); }
+.week-day .dot.past { color:var(--muted); opacity:0.5; }
+
+/* Luca quick-action card */
+.luca-card {
+  display:flex; align-items:center; gap:14px; width:100%;
+  background:var(--surface); border:1px solid var(--line);
+  border-radius:var(--r-box); padding:14px 16px;
+  cursor:pointer; text-align:left;
+  font:inherit; color:var(--text);
+  transition:border-color var(--t-fast) var(--ease-out), background-color var(--t-fast) var(--ease-out);
+}
+.luca-card:hover { border-color:var(--primary); }
+.luca-card:active { background:var(--surface-2); transform:scale(0.995); }
+.luca-avatar {
+  flex-shrink:0; width:56px; height:56px; border-radius:50%; overflow:hidden;
+  display:block;
+}
+.luca-avatar svg { display:block; width:100%; height:100%; }
+.luca-body { flex:1; min-width:0; }
+.luca-name {
+  font-size:15px; font-weight:700; color:var(--text); margin-bottom:3px;
+}
+.luca-name .luca-role {
+  font-size:12px; font-weight:400; color:var(--muted); font-stretch:100%;
+}
+.luca-say {
+  font-size:13px; color:var(--muted); line-height:1.4;
+}
+.luca-chev {
+  width:20px; height:20px; stroke:var(--muted); stroke-width:2;
+  fill:none; stroke-linecap:round; stroke-linejoin:round; flex-shrink:0;
+}
+
+/* Coach menu button (history) */
+.coach-head-menu {
+  position:absolute; right:0; top:0;
+  background:var(--surface); border:1px solid var(--line);
+  border-radius:var(--r-box); padding:6px; width:auto;
+  display:none;
+  box-shadow:0 10px 30px rgba(20,38,79,0.1);
+  z-index:10; min-width:220px;
+}
+.coach-head-menu.open { display:block; }
+.coach-head-menu button {
+  display:flex; align-items:center; gap:10px;
+  width:100%; padding:10px 12px; background:transparent; border:0; cursor:pointer;
+  font:inherit; font-size:14px; color:var(--text); border-radius:var(--r-control);
+}
+.coach-head-menu button:hover { background:var(--primary-soft); }
+.coach-head-menu .divider { height:1px; background:var(--line); margin:4px 0; }
+.coach-head-menu .hist-item {
+  display:flex; flex-direction:column; align-items:flex-start; gap:3px;
+}
+.coach-head-menu .hist-item .t { font-size:13px; font-weight:600; color:var(--text); }
+.coach-head-menu .hist-item .m { font-size:11px; color:var(--muted); }
+
 
 /* Quick actions row on Today */
 .quick-actions {
@@ -969,10 +1068,24 @@ iconify-icon { display:inline-block; vertical-align:-0.15em; }
   background:var(--bg); z-index:95;
 }
 .coach-head {
-  flex-shrink:0;
-  display:flex; align-items:center; justify-content:space-between;
-  padding:calc(env(safe-area-inset-top, 0px) + 12px) 14px 12px;
+  flex-shrink:0; position:relative;
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  padding:calc(env(safe-area-inset-top, 0px) + 10px) 14px 10px;
   background:var(--bg); border-bottom:1px solid var(--line);
+}
+.coach-identity { display:flex; align-items:center; gap:10px; flex:1; min-width:0; }
+.coach-avatar-sm {
+  width:36px; height:36px; border-radius:50%; overflow:hidden; flex-shrink:0;
+  display:block;
+}
+.coach-avatar-sm svg { display:block; width:100%; height:100%; }
+.coach-title-block { display:flex; flex-direction:column; min-width:0; }
+.coach-presence {
+  font-size:11px; color:var(--go); font-weight:600;
+  display:flex; align-items:center; gap:4px;
+}
+.coach-presence::before {
+  content:""; width:6px; height:6px; border-radius:50%; background:var(--go);
 }
 .coach-head .coach-back {
   width:40px; height:40px; background:none; border:0;
@@ -980,8 +1093,8 @@ iconify-icon { display:inline-block; vertical-align:-0.15em; }
   cursor:pointer; padding:0; line-height:1;
 }
 .coach-head .coach-title {
-  font-size:15px; font-weight:700; letter-spacing:0.06em;
-  text-transform:uppercase; color:var(--text);
+  font-size:15px; font-weight:800; letter-spacing:-0.01em;
+  color:var(--text); line-height:1.1;
 }
 .coach-head .coach-menu {
   width:40px; height:40px; background:none; border:0;
@@ -1362,13 +1475,13 @@ function renderLogin(prefillEmail='') {
 function tabBarHTML() {
   return `<nav class="tab-bar"><div class="tab-bar-inner">
     <button class="tab ${currentTab==='today'?'active':''}" data-tab="today">
-      <svg viewBox="0 0 24 24"><path d="M3 12l9-9 9 9"/><path d="M5 10v10a1 1 0 001 1h3v-6h6v6h3a1 1 0 001-1V10"/></svg>Today
+      <svg viewBox="0 0 24 24"><path d="M3 12l9-9 9 9"/><path d="M5 10v10a1 1 0 001 1h3v-6h6v6h3a1 1 0 001-1V10"/></svg>Home
     </button>
     <button class="tab ${currentTab==='food'?'active':''}" data-tab="food">
       <svg viewBox="0 0 24 24"><path d="M4 11h16a4 4 0 01-4 4H8a4 4 0 01-4-4z"/><path d="M12 7v-3M9 5l3-3 3 3"/><path d="M3 19h18"/></svg>Food
     </button>
     <button class="tab ${currentTab==='train'?'active':''}" data-tab="train">
-      <svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11"/><path d="M4 9l2-2 2 2-2 2zM16 21l2-2 2 2-2 2zM20 15l2-2M22 5l-2 2-4-4 2-2zM2 19l2-2 4 4-2 2z"/></svg>Train
+      <svg viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>Train
     </button>
     <button class="tab ${currentTab==='coach'?'active':''}" data-tab="coach">
       <svg viewBox="0 0 24 24"><path d="M9 11a3 3 0 006 0V7a3 3 0 00-6 0z"/><path d="M12 14v4M8 22h8"/><path d="M6 11a6 6 0 0012 0"/></svg>Coach
@@ -1410,7 +1523,13 @@ function backHeaderHTML(title, subtitle) {
 }
 function wireBackBtn(toTab = 'today') {
   const b = document.getElementById('page-back-btn');
-  if (b) b.addEventListener('click', () => { currentTab = toTab; renderCurrentTab(); });
+  if (b) b.addEventListener('click', () => {
+    // When returning to the Train tab from a sub-view (logger/timer/history/library/build/memory),
+    // reset the train sub-view to 'home' so the dispatcher doesn't send us right back where we were.
+    if (toTab === 'train' && typeof trView !== 'undefined') trView = 'home';
+    if (typeof trCleanupCoachViewport === 'function') trCleanupCoachViewport();
+    currentTab = toTab; renderCurrentTab();
+  });
 }
 
 // ====== Data loaders ======
@@ -1476,12 +1595,13 @@ function dishPerServing(dish) {
 async function renderToday() {
   if (!userSettingsCache) userSettingsCache = await fetchUserSettingsHub();
   if (!userProfileCache) userProfileCache = await fetchUserProfile();
+  const firstName = (userProfileCache?.name || 'Raffael').split(' ')[0];
   app.innerHTML=`<div class="screen">
-    <div class="app-header">
-      <div>
-        <div class="app-title">Today</div>
-        <div class="app-sub">${fmtDate()}</div>
-        ${renderPhaseBadge()}
+    <div class="home-hero">
+      ${rpSealSVG(56)}
+      <div class="home-hello">
+        <div class="hello-line">Hello ${esc(firstName)},</div>
+        <div class="hello-sub">see today's dashboard</div>
       </div>
     </div>
 
@@ -1491,7 +1611,7 @@ async function renderToday() {
         <div class="placeholder">Loading…</div>
       </div>
       <div class="hub-card training">
-        <div class="head"><iconify-icon icon="fluent:dumbbell-20-filled"></iconify-icon> Training</div>
+        <div class="head"><svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg> Training</div>
         <div class="placeholder">Loading…</div>
       </div>
       <div class="hub-card recovery">
@@ -1506,10 +1626,38 @@ async function renderToday() {
 
     <div class="quick-actions">
       <button class="btn btn-primary" id="add-meal-btn"><iconify-icon icon="fluent:food-20-filled"></iconify-icon> Log meal</button>
-      <button class="btn btn-secondary" id="add-workout-btn"><iconify-icon icon="fluent:dumbbell-20-filled"></iconify-icon> Log workout</button>
+      <button class="btn btn-secondary" id="add-workout-btn"><svg viewBox="0 0 24 24" style="width:18px;height:18px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg> Log workout</button>
     </div>
 
     <div class="section">
+      <div class="section-header">
+        <div class="section-title">This week · training</div>
+        <a class="btn btn-ghost btn-small" id="week-open-plan">Open plan →</a>
+      </div>
+      <div class="week-strip" id="home-week">
+        <div class="week-day"><div class="d">M</div><div class="dot">—</div></div>
+        <div class="week-day"><div class="d">T</div><div class="dot">—</div></div>
+        <div class="week-day"><div class="d">W</div><div class="dot">—</div></div>
+        <div class="week-day"><div class="d">T</div><div class="dot">—</div></div>
+        <div class="week-day"><div class="d">F</div><div class="dot">—</div></div>
+        <div class="week-day"><div class="d">S</div><div class="dot">—</div></div>
+        <div class="week-day"><div class="d">S</div><div class="dot">—</div></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-header"><div class="section-title">Quick · ask Luca</div></div>
+      <button class="luca-card" id="luca-open">
+        <div class="luca-avatar">${lucaAvatarSVG(56)}</div>
+        <div class="luca-body">
+          <div class="luca-name">Luca <span class="luca-role">· coach · nutrition · mentor</span></div>
+          <div class="luca-say">Pop in. Tell me what's on your mind — training, food, or life. I'll pick up where we left off.</div>
+        </div>
+        <svg class="luca-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+      </button>
+    </div>
+
+    <div class="section" id="timeline-section" hidden>
       <div class="section-header"><div class="section-title">Today's timeline</div></div>
       <div id="meals-list"></div>
     </div>
@@ -1517,9 +1665,13 @@ async function renderToday() {
 
   document.getElementById('add-meal-btn').addEventListener('click',()=>openMealComposer());
   document.getElementById('add-workout-btn').addEventListener('click',()=>{ currentTab='train'; renderCurrentTab(); });
-  const pb = document.getElementById('phase-badge');
-  if (pb) pb.addEventListener('click', () => { currentTab = 'train'; renderCurrentTab(); });
+  document.getElementById('week-open-plan').addEventListener('click',()=>{ currentTab='train'; trView = 'home'; renderCurrentTab(); });
+  document.getElementById('luca-open').addEventListener('click',()=>{ currentTab='coach'; renderCurrentTab(); });
   wireTabBar();
+
+  // Mark today's weekday
+  const dow = (new Date().getDay() + 6) % 7;
+  document.querySelectorAll('#home-week .week-day')[dow]?.classList.add('today');
 
   // Hydrate data
   try {
@@ -1533,9 +1685,83 @@ async function renderToday() {
     todayMealsCache = await fetchTodayMeals();
     todayMetricsCache = await fetchTodayMetrics();
 
-    renderMealsList();
     recomputeTodayKPIs();
+    // Hydrate week strip from training sessions (if loaded)
+    try { await trEnsureTrainLoaded(); hydrateHomeWeek(); } catch(e){}
   } catch(e) { console.error(e); }
+}
+
+// ---- Home week-at-a-glance hydration ----
+function hydrateHomeWeek() {
+  const container = document.getElementById('home-week'); if (!container) return;
+  const today = new Date();
+  const monday = new Date(today); monday.setDate(today.getDate() - ((today.getDay()+6)%7)); monday.setHours(0,0,0,0);
+  const cells = container.querySelectorAll('.week-day');
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(monday); d.setDate(monday.getDate()+i);
+    const iso = d.toISOString().slice(0,10);
+    const done = (trSessions || []).find(s => s.date === iso);
+    const dot = cells[i]?.querySelector('.dot');
+    if (!dot) continue;
+    if (done) {
+      dot.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+      dot.classList.add('done');
+    } else if (d < new Date(today.getFullYear(), today.getMonth(), today.getDate())) {
+      dot.textContent = '·';
+      dot.classList.add('past');
+    } else {
+      dot.textContent = '—';
+    }
+  }
+}
+
+// ---- Branding helpers ----
+function rpSealSVG(size) {
+  return `<svg viewBox="0 0 240 240" width="${size}" height="${size}" aria-label="RP Seal">
+    <defs><clipPath id="rps"><circle cx="120" cy="120" r="108"/></clipPath></defs>
+    <circle cx="120" cy="120" r="112" fill="none" stroke="#16274F" stroke-width="8"/>
+    <circle cx="120" cy="120" r="96" fill="none" stroke="#16274F" stroke-width="2"/>
+    <g clip-path="url(#rps)"><rect x="0" y="160" width="240" height="16" fill="#1446D8"/></g>
+    <g transform="translate(47.3,36.2) scale(0.66)">
+      <g fill="#16274F" fill-rule="evenodd">
+        <path d="M20,30 L100,30 L100,110 L46,110 L46,170 L20,170 Z M46,56 L74,56 L74,84 L46,84 Z"/>
+        <path d="M118,30 L198,30 L198,110 L144,110 L144,170 L118,170 Z M144,56 L172,56 L172,84 L144,84 Z"/>
+      </g>
+      <path d="M52,110 L78,110 L104,170 L78,170 Z" fill="#1446D8"/>
+    </g>
+  </svg>`;
+}
+function lucaAvatarSVG(size) {
+  // Luca: a minimalist portrait inside a Deep Navy disc with the signature blue line.
+  // Side profile · short-cropped dark hair · stubble · subtle smile · collar nod to a whistle cord.
+  return `<svg viewBox="0 0 240 240" width="${size}" height="${size}" aria-label="Luca">
+    <defs><clipPath id="luc"><circle cx="120" cy="120" r="116"/></clipPath></defs>
+    <circle cx="120" cy="120" r="116" fill="#16274F"/>
+    <g clip-path="url(#luc)">
+      <!-- shoulders -->
+      <path d="M 24 236 Q 24 180 70 164 L 170 164 Q 216 180 216 236 Z" fill="#F2F5FA"/>
+      <!-- neck -->
+      <rect x="100" y="138" width="40" height="34" fill="#F2F5FA"/>
+      <!-- head -->
+      <ellipse cx="120" cy="104" rx="46" ry="54" fill="#F2F5FA"/>
+      <!-- hair cap -->
+      <path d="M 76 94 Q 72 60 120 52 Q 168 60 164 96 Q 162 76 140 70 Q 124 66 112 68 Q 86 72 76 94 Z" fill="#16274F"/>
+      <!-- beard shadow -->
+      <path d="M 90 134 Q 120 156 150 134 Q 148 144 140 150 Q 120 160 100 150 Q 92 144 90 134 Z" fill="#CBD7E8" opacity="0.6"/>
+      <!-- eye -->
+      <circle cx="104" cy="108" r="3.2" fill="#16274F"/>
+      <circle cx="136" cy="108" r="3.2" fill="#16274F"/>
+      <!-- brow -->
+      <path d="M 96 98 L 112 97" stroke="#16274F" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M 128 97 L 144 98" stroke="#16274F" stroke-width="2.5" stroke-linecap="round"/>
+      <!-- smile -->
+      <path d="M 108 130 Q 120 136 132 130" stroke="#16274F" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+      <!-- whistle cord accent -->
+      <path d="M 80 180 Q 120 210 160 180" stroke="#6E9BFF" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <!-- signature blue line -->
+      <rect x="0" y="212" width="240" height="14" fill="#1446D8"/>
+    </g>
+  </svg>`;
 }
 
 function recomputeTodayKPIs() {
@@ -3467,8 +3693,7 @@ async function renderFood() {
     </div>
 
     <div class="quick-actions">
-      <button class="btn btn-primary" id="food-add-meal"><iconify-icon icon="fluent:food-20-filled"></iconify-icon> Log meal</button>
-      <button class="btn btn-secondary" id="food-log-workout"><iconify-icon icon="fluent:dumbbell-20-filled"></iconify-icon> Log workout</button>
+      <button class="btn btn-primary btn-block" id="food-add-meal"><iconify-icon icon="fluent:food-20-filled"></iconify-icon> Log meal</button>
     </div>
 
     <button class="food-pantry-btn" id="food-open-pantry">
@@ -3486,7 +3711,6 @@ async function renderFood() {
   wireTabBar();
   wireBackBtn('today');
   document.getElementById('food-add-meal').addEventListener('click', () => openMealComposer());
-  document.getElementById('food-log-workout').addEventListener('click', () => { currentTab = 'train'; renderCurrentTab(); });
   document.getElementById('food-open-pantry').addEventListener('click', () => { currentTab = 'pantry'; renderCurrentTab(); });
 
   // Active kcal input
@@ -3750,10 +3974,13 @@ async function renderCoach() {
     await trEnsureTrainLoaded();
   }
 
+  trLoadConversations();
+  if (!trCurrentConvId) trNewConversation(/*persistOnlyAfterFirstUserMsg*/ true);
+
   if (trChatMessages.length === 0) {
     const greet = trSessions.length === 0
-      ? "Hey. I'm your coach — tell me what you're working on. Hyrox prep, a block of running, a gym program, nutrition, whatever. I'll build it with you."
-      : `Welcome back. ${trSessions.length} session${trSessions.length === 1 ? '' : 's'} logged. What's on the menu — planning, logging, or thinking something through?`;
+      ? "Ciao Raffael. Erstes Mal hier — what are we working on? Hyrox prep, a running block, lifting program, food, life. Pick one."
+      : `Ciao Raffael. ${trSessions.length} session${trSessions.length === 1 ? '' : 's'} in the bank. Where are we today — planning, logging, or thinking something through?`;
     trChatMessages.push({ role: 'coach', text: greet });
   }
 
@@ -3761,8 +3988,20 @@ async function renderCoach() {
     <div class="coach-screen" id="coach-screen">
       <div class="coach-head">
         <button class="coach-back" data-coach-back aria-label="Back">‹</button>
-        <div class="coach-title">Coach</div>
+        <div class="coach-identity">
+          <div class="coach-avatar-sm">${lucaAvatarSVG(32)}</div>
+          <div class="coach-title-block">
+            <div class="coach-title">Luca</div>
+            <div class="coach-presence">coach · online</div>
+          </div>
+        </div>
         <button class="coach-menu" data-coach-menu aria-label="Menu">⋯</button>
+        <div class="coach-head-menu" id="coach-head-menu">
+          <button data-coach-new><svg viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>New chat</button>
+          <div class="divider"></div>
+          <div style="padding:4px 12px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);font-weight:800">History</div>
+          ${trRenderHistoryItems()}
+        </div>
       </div>
       <div class="coach-msgs" id="coach-msgs">
         ${trChatMessages.map(trRenderMsg).join('')}
@@ -3770,8 +4009,16 @@ async function renderCoach() {
       </div>
       <div class="coach-foot">
         <button class="coach-attach" data-tr-chat-attach aria-label="Attach">📎</button>
-        <textarea id="tr-chat-input" rows="1" placeholder="Message coach…"></textarea>
-        <button class="coach-send" data-tr-chat-send aria-label="Send">▲</button>
+        <textarea id="tr-chat-input" rows="1" placeholder="Message Luca…"></textarea>
+        <button class="coach-send" data-tr-chat-send aria-label="Send">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px">
+            <path d="M14.4 14.4 9.6 9.6"/>
+            <path d="M18.657 21.485a2 2 0 1 1-2.829-2.828l-1.767 1.768a2 2 0 1 1-2.829-2.829l6.364-6.364a2 2 0 1 1 2.829 2.829l-1.768 1.767a2 2 0 1 1 2.828 2.829z"/>
+            <path d="m21.5 21.5-1.4-1.4"/>
+            <path d="M3.9 3.9 2.5 2.5"/>
+            <path d="M6.404 12.768a2 2 0 1 1-2.829-2.829l1.768-1.767a2 2 0 1 1-2.828-2.829l2.828-2.828a2 2 0 1 1 2.829 2.828l1.767-1.768a2 2 0 1 1 2.829 2.829z"/>
+          </svg>
+        </button>
       </div>
     </div>
     ${tabBarHTML()}
@@ -3783,13 +4030,90 @@ async function renderCoach() {
     trCleanupCoachViewport();
     currentTab = 'train'; renderCurrentTab();
   }));
-  document.querySelectorAll('[data-coach-menu]').forEach(el => el.addEventListener('click', () => {
-    if (confirm('Clear chat history?')) { trChatMessages = []; trChatConfirm = null; renderCoach(); }
+  // Menu open/close
+  document.querySelectorAll('[data-coach-menu]').forEach(el => el.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const m = document.getElementById('coach-head-menu');
+    if (m) m.classList.toggle('open');
+  }));
+  // Dismiss menu on outside click
+  document.addEventListener('click', () => {
+    const m = document.getElementById('coach-head-menu');
+    if (m) m.classList.remove('open');
+  }, { once: true });
+  // New chat
+  document.querySelectorAll('[data-coach-new]').forEach(el => el.addEventListener('click', () => {
+    trNewConversation(true);
+    trChatMessages = []; trChatConfirm = null;
+    renderCoach();
+  }));
+  // Load a past conversation
+  document.querySelectorAll('[data-load-conv]').forEach(el => el.addEventListener('click', () => {
+    trLoadConversation(el.dataset.loadConv);
+    renderCoach();
   }));
 
   trAttachChatHandlers();
   trSetupCoachViewport();
   trScrollChatToBottom();
+}
+
+// ---- Coach conversation persistence (localStorage) ----
+const TR_CONV_KEY = 'rt.coach.conversations';
+const TR_CONV_CUR = 'rt.coach.currentConvId';
+let trConversations = [];
+let trCurrentConvId = null;
+
+function trLoadConversations() {
+  try { trConversations = JSON.parse(localStorage.getItem(TR_CONV_KEY) || '[]'); } catch(e) { trConversations = []; }
+  try { trCurrentConvId = localStorage.getItem(TR_CONV_CUR) || null; } catch(e) { trCurrentConvId = null; }
+  // Load current conversation messages if we have one
+  if (trCurrentConvId && trChatMessages.length === 0) {
+    const c = trConversations.find(x => x.id === trCurrentConvId);
+    if (c) trChatMessages = (c.messages || []).slice();
+  }
+}
+function trNewConversation(_persistOnlyAfterFirstUserMsg) {
+  trCurrentConvId = 'conv_' + Date.now();
+  try { localStorage.setItem(TR_CONV_CUR, trCurrentConvId); } catch(e){}
+}
+function trLoadConversation(id) {
+  const c = trConversations.find(x => x.id === id);
+  if (!c) return;
+  trCurrentConvId = id;
+  trChatMessages = (c.messages || []).slice();
+  trChatConfirm = null;
+  try { localStorage.setItem(TR_CONV_CUR, id); } catch(e){}
+}
+function trPersistCurrentConversation() {
+  if (!trCurrentConvId) return;
+  const hasUser = trChatMessages.some(m => m.role === 'user');
+  if (!hasUser) return; // don't store coach-only greetings
+  const firstUserMsg = trChatMessages.find(m => m.role === 'user')?.text || '';
+  const title = firstUserMsg.slice(0, 60);
+  const now = Date.now();
+  const existing = trConversations.find(x => x.id === trCurrentConvId);
+  if (existing) {
+    existing.messages = trChatMessages.slice();
+    existing.lastAt = now;
+    existing.title = title;
+  } else {
+    trConversations.unshift({ id: trCurrentConvId, createdAt: now, lastAt: now, title, messages: trChatMessages.slice() });
+  }
+  // keep most recent 20
+  trConversations = trConversations.slice(0, 20);
+  try { localStorage.setItem(TR_CONV_KEY, JSON.stringify(trConversations)); } catch(e){}
+}
+function trRenderHistoryItems() {
+  const list = trConversations.filter(c => c.id !== trCurrentConvId).slice(0, 8);
+  if (list.length === 0) return '<div style="padding:8px 12px;font-size:12px;color:var(--muted)">No past chats yet.</div>';
+  return list.map(c => {
+    const when = new Date(c.lastAt).toLocaleDateString('en-GB', { day:'numeric', month:'short' });
+    return `<button class="hist-item" data-load-conv="${esc(c.id)}">
+      <span class="t">${esc(c.title || 'Chat')}</span>
+      <span class="m">${when}</span>
+    </button>`;
+  }).join('');
 }
 
 // ---- visualViewport handler: keeps chat correctly sized above the iOS keyboard ----
@@ -3867,9 +4191,17 @@ function renderMeContent() {
       <div class="head"><h3>Profile</h3></div>
       <div class="field"><label>Name</label><div class="input"><input type="text" id="me-name" value="${esc(p.name||'')}" placeholder="Raffael Pohlin"></div></div>
       <div class="row-2" style="margin-bottom:16px">
-        <div class="field"><label>Age</label><div class="input"><input type="number" id="me-age" value="${p.age??''}" min="0"></div></div>
-        <div class="field"><label>Height</label><div class="input"><input type="number" id="me-height" value="${p.height_cm??''}" min="0"><div class="unit">cm</div></div></div>
+        <div class="field">
+          <label>Birthdate <span style="color:var(--muted); font-weight:400">· age auto-updates</span></label>
+          <div class="input"><input type="date" id="me-dob" value="${p.dob||''}" max="${todayISO()}"></div>
+        </div>
+        <div class="field">
+          <label>Age</label>
+          <div class="input"><input type="number" id="me-age" value="${p.age??''}" min="0" readonly style="color:var(--muted)"></div>
+          <span class="hint">Set birthdate to lock age</span>
+        </div>
       </div>
+      <div class="field" style="margin-bottom:16px"><label>Height</label><div class="input"><input type="number" id="me-height" value="${p.height_cm??''}" min="0"><div class="unit">cm</div></div></div>
       <div class="field me-row-sex-only"><label>Sex</label><div class="input"><select id="me-sex"><option value="">—</option><option value="male" ${p.sex==='male'?'selected':''}>Male</option><option value="female" ${p.sex==='female'?'selected':''}>Female</option><option value="other" ${p.sex==='other'?'selected':''}>Other</option></select></div></div>
 
       ${(() => {
@@ -4002,11 +4334,29 @@ function renderMeContent() {
     renderMeContent();
   }));
 
+  // Birthdate → age auto-calc on change
+  const dobInput = document.getElementById('me-dob');
+  const ageInput = document.getElementById('me-age');
+  if (dobInput && ageInput) {
+    dobInput.addEventListener('change', () => {
+      const dob = dobInput.value;
+      if (!dob) { ageInput.value = ''; return; }
+      const d = new Date(dob); const t = new Date();
+      let a = t.getFullYear() - d.getFullYear();
+      const m = t.getMonth() - d.getMonth();
+      if (m < 0 || (m === 0 && t.getDate() < d.getDate())) a--;
+      ageInput.value = a >= 0 ? a : '';
+    });
+    // Initial compute if we have a dob but no age (first time after migration)
+    if (dobInput.value && !ageInput.value) dobInput.dispatchEvent(new Event('change'));
+  }
+
   // Save profile (+ manual weight to daily_metrics if in manual mode)
   document.getElementById('me-save-profile').addEventListener('click', async () => {
     const payload = {
       user_id: currentUser.id,
       name: document.getElementById('me-name').value.trim() || null,
+      dob: document.getElementById('me-dob').value || null,
       age: parseInt(document.getElementById('me-age').value) || null,
       height_cm: parseFloat(document.getElementById('me-height').value) || null,
       sex: document.getElementById('me-sex').value || null,
@@ -4733,11 +5083,13 @@ async function trSendChatMsg() {
         rawText: text,
       };
     }
+    trPersistCurrentConversation();
     renderCoach();
   } catch (e) {
     const ti = trChatMessages.findIndex(m => m.role === 'typing');
     if (ti >= 0) trChatMessages.splice(ti, 1);
     trChatMessages.push({ role:'coach', text: `(Coach error: ${e.message || e})` });
+    trPersistCurrentConversation();
     renderCoach();
   }
 }
