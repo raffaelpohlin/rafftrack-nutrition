@@ -3,30 +3,32 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#0A1633">
+<meta name="theme-color" content="#E8EDF5">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Nutrition">
-<title>Nutrition · RaffTrack</title>
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="RaffTrack">
+<title>RaffTrack</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
 <script src="https://code.iconify.design/iconify-icon/2.1.0/iconify-icon.min.js"></script>
-<link rel="apple-touch-icon" sizes="180x180" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxODAgMTgwIj48cmVjdCB3aWR0aD0iMTgwIiBoZWlnaHQ9IjE4MCIgcng9IjQwIiBmaWxsPSIjMEExNjMzIi8+PHJlY3QgeD0iMCIgeT0iMCIgd2lkdGg9IjE4MCIgaGVpZ2h0PSI4IiBmaWxsPSIjNkU5QkZGIi8+PHRleHQgeD0iOTAiIHk9IjEyNSIgZm9udC1mYW1pbHk9IkFyY2hpdm8sIEhlbHZldGljYSBOZXVlLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjkwMCIgZm9udC1zaXplPSIxMTAiIGZpbGw9IiNFOEVFRjgiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGxldHRlci1zcGFjaW5nPSItMyI+TjwvdGV4dD48L3N2Zz4=">
+<!-- RP Seal · Solid version for app icon (RP Design System v1.5) -->
+<link rel="apple-touch-icon" sizes="180x180" href='data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><defs><clipPath id="s"><circle cx="120" cy="120" r="108"/></clipPath></defs><circle cx="120" cy="120" r="116" fill="%2316274F"/><circle cx="120" cy="120" r="112" fill="none" stroke="%23FFFFFF" stroke-width="8"/><circle cx="120" cy="120" r="96" fill="none" stroke="%23FFFFFF" stroke-width="2"/><g clip-path="url(%23s)"><rect x="0" y="160" width="240" height="16" fill="%236E9BFF"/></g><g transform="translate(47.3,36.2) scale(0.66)"><g fill="%23FFFFFF" fill-rule="evenodd"><path d="M20,30 L100,30 L100,110 L46,110 L46,170 L20,170 Z M46,56 L74,56 L74,84 L46,84 Z"/><path d="M118,30 L198,30 L198,110 L144,110 L144,170 L118,170 Z M144,56 L172,56 L172,84 L144,84 Z"/></g><path d="M52,110 L78,110 L104,170 L78,170 Z" fill="%236E9BFF"/></g></svg>'>
 <style>
+/* ---------- RP Design System v1.5 · Private mode ---------- */
 :root {
-  --bg:#0A1633; --surface:#101F45; --surface-2:#16285A;
-  --text:#E8EEF8; --muted:#9DAECB; --line:#24386E;
-  --primary:#6E9BFF; --primary-hover:#8FB2FF; --primary-ink:#06122E; --primary-soft:#1A2F66;
-  --go:#3DC47A; --caution:#E5B040; --stop:#FF6B6B; --focus:#8FB2FF;
+  --bg:#E8EDF5; --surface:#FFFFFF; --surface-2:#F2F5FA;
+  --text:#16274F; --muted:#56647A; --line:#CBD7E8;
+  --primary:#1446D8; --primary-hover:#0F38B0; --primary-ink:#FFFFFF; --primary-soft:#E3EBFF;
+  --go:#17763F; --caution:#8F5E00; --stop:#C62F2F; --focus:#1446D8;
   --font:"Archivo","Helvetica Neue",Arial,sans-serif;
   --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
   --headline-wdth:115%;
-  --t-fast:120ms; --t-base:200ms;
-  --ease-out:cubic-bezier(.2,.7,.2,1);
+  --t-fast:120ms; --t-base:200ms; --t-slow:300ms;
+  --ease-out:cubic-bezier(.2,.7,.2,1); --ease-in:cubic-bezier(.4,0,1,1);
   --r-control:4px; --r-box:8px; --r-sheet:14px;
   --tab-height:68px;
-  color-scheme:dark;
+  color-scheme:light;
 }
 * { box-sizing:border-box; margin:0; padding:0; }
 body { background:var(--bg); color:var(--text); font-family:var(--font); font-size:16px; line-height:1.55; font-variant-numeric:tabular-nums; -webkit-font-smoothing:antialiased; min-height:100vh; min-height:100dvh; overflow-x:hidden; }
@@ -394,7 +396,7 @@ code { font-family:var(--mono); font-size:13.5px; }
   border-top:1px solid var(--line);
   padding:10px 16px 10px;
   display:flex; align-items:center; gap:8px;
-  background:rgba(255,255,255,0.01);
+  background:var(--surface-2);
 }
 .meal-feel-row .lab {
   font-size:10px; color:var(--muted);
@@ -438,7 +440,7 @@ code { font-family:var(--mono); font-size:13.5px; }
 .brand-col .nm { font-size:13px; font-weight:700; margin-bottom:8px; line-height:1.3; }
 .brand-col .m {
   display:flex; justify-content:space-between; align-items:baseline;
-  padding:3px 0; font-size:12px; border-top:1px solid rgba(255,255,255,0.05);
+  padding:3px 0; font-size:12px; border-top:1px solid var(--line);
 }
 .brand-col .m:first-of-type { border-top:0; }
 .brand-col .m .k { color:var(--muted); font-weight:600; }
@@ -766,10 +768,10 @@ iconify-icon { display:inline-block; vertical-align:-0.15em; }
 .app-header-with-back .app-title { font-size:30px; }
 
 /* Make Recovery stripe more visible — use border-top !important to beat any shorthand collision */
-.hub-card.recovery { border-top:3px solid #B288FF !important; }
-.hub-card.coach { border-top:3px solid #E5B040 !important; }
-.hub-card.nutrition { border-top:3px solid #3DC47A !important; }
-.hub-card.training { border-top:3px solid #6E9BFF !important; }
+.hub-card.recovery { border-top:3px solid var(--muted) !important; }
+.hub-card.coach { border-top:3px solid var(--caution) !important; }
+.hub-card.nutrition { border-top:3px solid var(--go) !important; }
+.hub-card.training { border-top:3px solid var(--primary) !important; }
 
 /* Food tab: Pantry nav button */
 .food-pantry-btn {
@@ -929,10 +931,10 @@ iconify-icon { display:inline-block; vertical-align:-0.15em; }
 /* Timer screen */
 .tr-timer-wrap { padding:24px 0 0; display:flex; flex-direction:column; align-items:center; }
 .tr-timer-ctx { font-size:11px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:var(--muted); margin-bottom:20px; }
-.tr-timer-circle { width:260px; height:260px; border-radius:50%; position:relative; background:conic-gradient(var(--primary) 0% var(--pct,0%), rgba(255,255,255,0.08) var(--pct,0%) 100%); display:flex; align-items:center; justify-content:center; margin-bottom:24px; }
-.tr-timer-circle::after { content:''; position:absolute; inset:14px; background:var(--bg); border-radius:50%; }
-.tr-timer-circle.rest { background:conic-gradient(var(--primary-hover) 0% var(--pct,0%), rgba(255,255,255,0.08) var(--pct,0%) 100%); }
-.tr-timer-circle.prep { background:conic-gradient(var(--caution) 0% var(--pct,0%), rgba(255,255,255,0.08) var(--pct,0%) 100%); }
+.tr-timer-circle { width:260px; height:260px; border-radius:50%; position:relative; background:conic-gradient(var(--primary) 0% var(--pct,0%), var(--line) var(--pct,0%) 100%); display:flex; align-items:center; justify-content:center; margin-bottom:24px; }
+.tr-timer-circle::after { content:''; position:absolute; inset:14px; background:var(--surface); border-radius:50%; }
+.tr-timer-circle.rest { background:conic-gradient(var(--primary-hover) 0% var(--pct,0%), var(--line) var(--pct,0%) 100%); }
+.tr-timer-circle.prep { background:conic-gradient(var(--caution) 0% var(--pct,0%), var(--line) var(--pct,0%) 100%); }
 .tr-timer-circle.done { background:var(--go); }
 .tr-timer-inner { position:relative; z-index:1; text-align:center; }
 .tr-timer-inner .big { font-family:var(--mono); font-size:72px; font-weight:700; color:var(--text); letter-spacing:-0.04em; line-height:1; }
@@ -1025,7 +1027,7 @@ iconify-icon { display:inline-block; vertical-align:-0.15em; }
 .tr-msg { padding:10px 14px; border-radius:14px; font-size:14px; line-height:1.4; max-width:85%; }
 .tr-msg.coach { background:var(--surface); border:1px solid var(--line); align-self:flex-start; border-bottom-left-radius:4px; }
 .tr-msg.user { background:var(--primary); color:var(--primary-ink); align-self:flex-end; border-bottom-right-radius:4px; font-weight:500; }
-.tr-msg.attach { background:rgba(167,139,250,0.14); align-self:flex-end; color:#A78BFA; font-size:12px; padding:6px 12px; }
+.tr-msg.attach { background:var(--primary-soft); align-self:flex-end; color:var(--primary); font-size:12px; padding:6px 12px; }
 .tr-msg.action { background:rgba(61,196,122,0.1); border:1px dashed rgba(61,196,122,0.35); color:var(--go); align-self:flex-start; font-size:12px; font-family:var(--mono); }
 .tr-msg.coach .typing { display:inline-flex; gap:3px; align-items:center; }
 .tr-msg.coach .typing span { width:6px; height:6px; border-radius:50%; background:var(--muted); animation:tr-bounce 1.4s infinite ease-in-out; }
@@ -1069,7 +1071,7 @@ iconify-icon { display:inline-block; vertical-align:-0.15em; }
 .tr-mem-item .mi-v .val { font-size:13px; font-weight:600; color:var(--text); text-align:right; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .tr-mem-item .mi-v .badge { font-size:8px; padding:2px 6px; border-radius:999px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; font-family:var(--mono); flex-shrink:0; }
 .tr-mem-item .mi-v .badge.y { background:var(--primary-soft); color:var(--primary); }
-.tr-mem-item .mi-v .badge.c { background:rgba(167,139,250,0.18); color:#A78BFA; }
+.tr-mem-item .mi-v .badge.c { background:var(--primary-soft); color:var(--primary); }
 .tr-mem-item .mi-v .badge.o { background:rgba(61,196,122,0.18); color:var(--go); }
 .tr-mem-add-btn { background:transparent; border:1px dashed var(--line); border-radius:8px; color:var(--muted); font-size:12px; width:100%; padding:10px; font-weight:600; cursor:pointer; margin-top:6px; font-family:inherit; }
 
