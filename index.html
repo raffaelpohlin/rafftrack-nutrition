@@ -456,6 +456,49 @@ code { font-family:var(--mono); font-size:13.5px; }
 .brand-actions { display:flex; flex-direction:column; gap:8px; }
 .brand-actions .btn { width:100%; justify-content:center; }
 
+/* Kitchen / Pantry */
+.kitchen-cta { display:grid; grid-template-columns:1fr auto; gap:8px; margin-bottom:20px; }
+.kitchen-cta .btn { white-space:nowrap; }
+.kitchen-cta .btn-primary { font-size:14px; }
+.kitchen-cta .btn-primary iconify-icon { font-size:18px; margin-right:4px; vertical-align:-3px; }
+
+/* Grocery scan modal */
+.scan-overlay { position:fixed; inset:0; background:rgba(22,39,79,0.5); z-index:200; display:none; align-items:flex-start; justify-content:center; padding:0; backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px); }
+.scan-overlay.open { display:flex; }
+.scan-modal { background:var(--bg); width:100%; max-width:520px; min-height:100dvh; display:flex; flex-direction:column; overflow:hidden; }
+.scan-head { display:flex; align-items:center; justify-content:space-between; padding:calc(env(safe-area-inset-top, 0px) + 14px) 18px 14px; background:var(--surface); border-bottom:1px solid var(--line); }
+.scan-head .back { width:36px; height:36px; display:flex; align-items:center; justify-content:center; background:var(--bg); border:1px solid var(--line); border-radius:var(--r-control); font-size:20px; color:var(--text); cursor:pointer; }
+.scan-head .title { font-size:15px; font-weight:800; letter-spacing:-0.01em; color:var(--text); }
+.scan-head .right { width:36px; }
+.scan-body { flex:1; overflow-y:auto; padding:20px 18px; padding-bottom:calc(20px + env(safe-area-inset-bottom, 0px)); }
+.scan-empty { text-align:center; padding:40px 20px; color:var(--muted); }
+.scan-empty .emo { font-size:48px; margin-bottom:12px; opacity:0.6; }
+.scan-empty .big { font-size:17px; font-weight:800; color:var(--text); margin-bottom:6px; }
+.scan-empty .sub { font-size:14px; max-width:38ch; margin:0 auto 20px; line-height:1.5; }
+.scan-pick { display:grid; gap:10px; max-width:320px; margin:0 auto; }
+.scan-preview { background:var(--surface); border:1px solid var(--line); border-radius:var(--r-box); overflow:hidden; margin-bottom:16px; }
+.scan-preview img { display:block; width:100%; max-height:280px; object-fit:cover; }
+.scan-preview .ctrl { padding:10px 14px; display:flex; gap:8px; }
+.scan-loading { text-align:center; padding:40px 20px; color:var(--muted); }
+.scan-loading .spinner { width:32px; height:32px; border:3px solid var(--line); border-top-color:var(--primary); border-radius:50%; margin:0 auto 12px; animation:scan-spin 0.8s linear infinite; }
+@keyframes scan-spin { to { transform:rotate(360deg); } }
+.scan-results-head { margin-bottom:14px; font-size:13px; color:var(--muted); display:flex; justify-content:space-between; align-items:center; }
+.scan-results-head strong { color:var(--text); }
+.scan-item { background:var(--surface); border:1px solid var(--line); border-radius:var(--r-box); padding:12px 14px; margin-bottom:8px; display:grid; grid-template-columns:auto 1fr auto; gap:10px; align-items:center; }
+.scan-item.skipped { opacity:0.5; }
+.scan-item .check { width:28px; height:28px; border:2px solid var(--line); border-radius:6px; background:var(--bg); display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:16px; color:transparent; }
+.scan-item .check.on { background:var(--primary); border-color:var(--primary); color:var(--primary-ink); }
+.scan-item .info { min-width:0; display:grid; gap:4px; }
+.scan-item .info input { background:transparent; border:0; outline:none; font:inherit; font-weight:700; color:var(--text); padding:2px 0; font-size:14px; width:100%; }
+.scan-item .info input:focus { background:var(--surface-2); }
+.scan-item .info .row2 { display:flex; gap:6px; align-items:center; font-size:12px; color:var(--muted); }
+.scan-item .info .row2 input { width:50px; font-weight:600; font-size:12px; color:var(--muted); font-family:var(--mono); text-align:right; }
+.scan-item .info .row2 select { background:transparent; border:0; color:var(--muted); font-size:12px; outline:none; font-family:inherit; cursor:pointer; padding:2px 0; min-width:0; flex:1; }
+.scan-item .info .row2 .sep { color:var(--line); }
+.scan-item .rm { background:none; border:0; color:var(--muted); font-size:16px; cursor:pointer; padding:4px 8px; }
+.scan-foot { position:sticky; bottom:0; background:var(--bg); border-top:1px solid var(--line); padding:12px 18px; padding-bottom:calc(12px + env(safe-area-inset-bottom, 0px)); display:flex; gap:10px; }
+.scan-foot .btn { flex:1; }
+
 /* Pantry */
 .pantry-sec { margin-bottom:20px; }
 .pantry-head {
@@ -2415,15 +2458,27 @@ function openFoodForm(food, opts={}) {
   setTimeout(()=>{if (!isEdit) document.getElementById('f-name').focus();},200);
 }
 
-// ====== PANTRY TAB ======
+// ====== KITCHEN TAB (formerly Pantry) ======
+// Seven zones matching the actual kitchen layout — used for routing scanned
+// groceries and for grouping items on the Kitchen page.
 const PANTRY_LOCATIONS = [
-  { id:'fridge',  label:'Fridge',  ic:'❄️' },
-  { id:'freezer', label:'Freezer', ic:'🧊' },
-  { id:'pantry',  label:'Pantry',  ic:'🥫' },
-  { id:'counter', label:'Counter', ic:'🧺' },
-  { id:'spices',  label:'Spices',  ic:'🌿' },
+  { id:'pantry_oven',   label:'Pantry over oven',          ic:'🥫', hint:'cans, pasta sauce, sardines, potatoes, overflow' },
+  { id:'fridge',        label:'Fridge',                    ic:'❄️', hint:'dairy, drinks, meal prep, fruit, veg, condiments, eggs' },
+  { id:'freezer',       label:'Freezer',                   ic:'🧊', hint:'frozen' },
+  { id:'upper_right',   label:'Upper right · supplements', ic:'💪', hint:'protein powder (ESN, Ghost, Chunky, Zero EAAs), creatine, collagen, beta-alanine, L-citrulline, Re-Lyte electrolytes, red beet powder, cereal, nut butters, chia, honey, rice pudding' },
+  { id:'upper_middle',  label:'Upper middle',              ic:'🫒', hint:'oils, grains, pasta' },
+  { id:'upper_left',    label:'Upper left · above sink',   ic:'🥣', hint:'baking goods, dried fruit, rice cakes, Chinese noodles' },
+  { id:'sideboard',     label:'Sideboard',                 ic:'☕', hint:'fruits, tea, coffee station' },
 ];
 const PANTRY_LOC_MAP = Object.fromEntries(PANTRY_LOCATIONS.map(l => [l.id, l]));
+// Backward-compat: map legacy location ids onto the new zones so existing items don't drop.
+const LEGACY_LOC_MAP = { pantry:'pantry_oven', counter:'sideboard', spices:'upper_middle' };
+function normalizeLoc(raw) {
+  if (!raw) return 'pantry_oven';
+  if (PANTRY_LOC_MAP[raw]) return raw;
+  if (LEGACY_LOC_MAP[raw]) return LEGACY_LOC_MAP[raw];
+  return 'pantry_oven';
+}
 let pantryCache = [];
 
 async function fetchPantry() {
@@ -2463,10 +2518,13 @@ async function renderPantryInHub() {
 }
 async function renderPantry() {
   app.innerHTML = `<div class="screen">
-    <div style="display:flex; align-items:center; margin-bottom:28px; gap:0">
+    <div style="display:flex; align-items:center; margin-bottom:24px; gap:8px">
       <button class="page-back" id="page-back-btn" aria-label="Back"><iconify-icon icon="fluent:chevron-left-20-filled"></iconify-icon></button>
-      <div style="flex:1"><div class="app-title">Pantry</div><div class="app-sub">What's in the kitchen</div></div>
-      <button class="btn btn-primary btn-small" id="pantry-add">+ Add</button>
+      <div style="flex:1"><div class="app-title">Kitchen</div><div class="app-sub">7 zones · scan or add manually</div></div>
+    </div>
+    <div class="kitchen-cta">
+      <button class="btn btn-primary" id="kitchen-scan"><iconify-icon icon="fluent:camera-sparkles-20-filled"></iconify-icon> Scan grocery trip</button>
+      <button class="btn btn-secondary" id="pantry-add">+ Add item</button>
     </div>
     <div id="pantry-summary"></div>
     <div id="pantry-content"><div class="loading" style="min-height:40vh">Loading</div></div>
@@ -2474,6 +2532,7 @@ async function renderPantry() {
   wireTabBar();
   wireBackBtn('food');
   document.getElementById('pantry-add').addEventListener('click', () => openPantryItemForm(null));
+  document.getElementById('kitchen-scan').addEventListener('click', openGroceryScan);
   pantryCache = await fetchPantry();
   renderPantryContent();
 }
@@ -2486,11 +2545,11 @@ function renderPantryContent() {
   if (!pantryCache.length) {
     if (sumEl) sumEl.innerHTML = '';
     content.innerHTML = `<div class="empty-state">
-      <div class="big">Pantry empty</div>
-      Add what's in your kitchen — the Coach will later use it to suggest meals.<br>
-      <button class="btn btn-primary" id="pantry-empty-add" style="margin-top:14px">+ Add first item</button>
+      <div class="big">Kitchen empty</div>
+      Snap a photo of your grocery trip or add items manually — Luca will use the stock to suggest meals.<br>
+      <button class="btn btn-primary" id="kitchen-empty-scan" style="margin-top:14px">📷 Scan grocery trip</button>
     </div>`;
-    document.getElementById('pantry-empty-add').addEventListener('click', () => openPantryItemForm(null));
+    document.getElementById('kitchen-empty-scan').addEventListener('click', openGroceryScan);
     return;
   }
 
@@ -2510,12 +2569,12 @@ function renderPantryContent() {
     sumEl.innerHTML = `<div class="pantry-summary"><span class="lab">Summary</span><span class="val">${parts.join(' · ')}</span></div>`;
   }
 
-  // Group by location
+  // Group by location (with legacy fallback)
   const grouped = {};
   for (const loc of PANTRY_LOCATIONS) grouped[loc.id] = [];
   for (const it of pantryCache) {
-    if (grouped[it.location]) grouped[it.location].push(it);
-    else grouped['pantry'].push(it);
+    const loc = normalizeLoc(it.location);
+    grouped[loc].push(it);
   }
 
   content.innerHTML = PANTRY_LOCATIONS.map(loc => {
@@ -3698,7 +3757,7 @@ async function renderFood() {
 
     <button class="food-pantry-btn" id="food-open-pantry">
       <iconify-icon icon="fluent:box-20-filled"></iconify-icon>
-      Pantry
+      Kitchen
       <span class="chev">→</span>
     </button>
 
@@ -5215,6 +5274,241 @@ function trRelTime(iso) {
   if (diff < 86400) return Math.floor(diff / 3600) + 'h ago';
   if (diff < 86400 * 7) return Math.floor(diff / 86400) + 'd ago';
   return then.toLocaleDateString('en-GB', { day:'numeric', month:'short' });
+}
+
+/* ============================================================
+   GROCERY SCAN — Kitchen tab
+   Photo → ai-grocery-scan Edge Function → confirm list → insert into pantry_items
+   ============================================================ */
+let scanState = { imageBase64:null, mimeType:null, preview:null, items:[], loading:false, error:null };
+
+function openGroceryScan() {
+  scanState = { imageBase64:null, mimeType:null, preview:null, items:[], loading:false, error:null };
+  renderScanModal();
+}
+function closeGroceryScan() {
+  const el = document.getElementById('scan-overlay');
+  if (el) el.remove();
+  document.body.classList.remove('no-scroll');
+}
+function renderScanModal() {
+  let el = document.getElementById('scan-overlay');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'scan-overlay';
+    el.className = 'scan-overlay open';
+    document.body.appendChild(el);
+    document.body.classList.add('no-scroll');
+  }
+  el.innerHTML = `
+    <div class="scan-modal">
+      <div class="scan-head">
+        <button class="back" id="scan-close" aria-label="Close">‹</button>
+        <div class="title">Scan grocery trip</div>
+        <div class="right"></div>
+      </div>
+      <div class="scan-body">${renderScanBody()}</div>
+      ${scanState.items.length > 0 && !scanState.loading ? `
+        <div class="scan-foot">
+          <button class="btn btn-secondary" id="scan-retake">Retake</button>
+          <button class="btn btn-primary" id="scan-add-all">Add ${scanState.items.filter(i=>!i.skipped).length} to kitchen</button>
+        </div>
+      ` : ''}
+    </div>`;
+  document.getElementById('scan-close').addEventListener('click', closeGroceryScan);
+  const retake = document.getElementById('scan-retake');
+  if (retake) retake.addEventListener('click', () => { openGroceryScan(); });
+  const addAll = document.getElementById('scan-add-all');
+  if (addAll) addAll.addEventListener('click', addScanItemsToPantry);
+  wireScanInputs();
+}
+
+function renderScanBody() {
+  if (scanState.loading) {
+    return `<div class="scan-loading">
+      <div class="spinner"></div>
+      <div style="font-weight:700; color:var(--text); margin-bottom:4px">Luca is looking at your groceries…</div>
+      <div style="font-size:13px">Identifying items, estimating quantities, and suggesting zones.</div>
+    </div>`;
+  }
+  if (scanState.error) {
+    return `<div class="scan-empty">
+      <div class="emo">⚠️</div>
+      <div class="big">Scan failed</div>
+      <div class="sub">${esc(scanState.error)}</div>
+      <div class="scan-pick">
+        <button class="btn btn-primary" id="scan-retry-pick">📷 Try again</button>
+      </div>
+    </div>`;
+  }
+  if (!scanState.imageBase64) {
+    return `<div class="scan-empty">
+      <div class="emo">🛒</div>
+      <div class="big">Snap your groceries</div>
+      <div class="sub">Lay everything on the counter and take one photo, or snap a shelf at a time. Luca will identify each item, estimate quantities, and suggest the right kitchen zone.</div>
+      <div class="scan-pick">
+        <label class="btn btn-primary">📷 Take photo
+          <input type="file" id="scan-camera" accept="image/*" capture="environment" style="display:none">
+        </label>
+        <label class="btn btn-secondary">📁 Choose from library
+          <input type="file" id="scan-gallery" accept="image/*" style="display:none">
+        </label>
+      </div>
+    </div>`;
+  }
+  // Results view
+  const kept = scanState.items.filter(i => !i.skipped).length;
+  return `
+    <div class="scan-preview">
+      <img src="${scanState.preview}" alt="Scanned groceries">
+    </div>
+    <div class="scan-results-head">
+      <span><strong>${scanState.items.length} items</strong> found · ${kept} to add</span>
+    </div>
+    <div id="scan-items">
+      ${scanState.items.map((it, i) => renderScanItem(it, i)).join('')}
+    </div>
+  `;
+}
+
+function renderScanItem(it, i) {
+  return `<div class="scan-item ${it.skipped ? 'skipped' : ''}" data-i="${i}">
+    <button class="check ${it.skipped ? '' : 'on'}" data-scan-toggle="${i}">✓</button>
+    <div class="info">
+      <input type="text" value="${esc(it.name || '')}" data-scan-name="${i}" placeholder="Item name">
+      <div class="row2">
+        <input type="number" value="${it.qty ?? ''}" min="0" step="0.1" data-scan-qty="${i}" placeholder="qty">
+        <select data-scan-unit="${i}">
+          ${['pcs','g','kg','ml','l','pack'].map(u => `<option value="${u}" ${it.unit===u?'selected':''}>${u}</option>`).join('')}
+        </select>
+        <span class="sep">·</span>
+        <select data-scan-loc="${i}">
+          ${PANTRY_LOCATIONS.map(l => `<option value="${l.id}" ${it.location===l.id?'selected':''}>${l.ic} ${l.label}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+    <button class="rm" data-scan-rm="${i}" title="Remove">✕</button>
+  </div>`;
+}
+
+function wireScanInputs() {
+  const camera = document.getElementById('scan-camera');
+  const gallery = document.getElementById('scan-gallery');
+  if (camera) camera.addEventListener('change', e => handleScanFile(e.target.files[0]));
+  if (gallery) gallery.addEventListener('change', e => handleScanFile(e.target.files[0]));
+  const retryPick = document.getElementById('scan-retry-pick');
+  if (retryPick) retryPick.addEventListener('click', () => openGroceryScan());
+
+  document.querySelectorAll('[data-scan-toggle]').forEach(b => b.addEventListener('click', () => {
+    const i = Number(b.dataset.scanToggle);
+    scanState.items[i].skipped = !scanState.items[i].skipped;
+    renderScanModal();
+  }));
+  document.querySelectorAll('[data-scan-rm]').forEach(b => b.addEventListener('click', () => {
+    scanState.items.splice(Number(b.dataset.scanRm), 1); renderScanModal();
+  }));
+  document.querySelectorAll('[data-scan-name]').forEach(inp => inp.addEventListener('input', () => {
+    scanState.items[Number(inp.dataset.scanName)].name = inp.value;
+  }));
+  document.querySelectorAll('[data-scan-qty]').forEach(inp => inp.addEventListener('input', () => {
+    scanState.items[Number(inp.dataset.scanQty)].qty = inp.value === '' ? null : Number(inp.value);
+  }));
+  document.querySelectorAll('[data-scan-unit]').forEach(sel => sel.addEventListener('change', () => {
+    scanState.items[Number(sel.dataset.scanUnit)].unit = sel.value;
+  }));
+  document.querySelectorAll('[data-scan-loc]').forEach(sel => sel.addEventListener('change', () => {
+    scanState.items[Number(sel.dataset.scanLoc)].location = sel.value;
+  }));
+}
+
+async function handleScanFile(file) {
+  if (!file) return;
+  if (!file.type.startsWith('image/')) { toast('Not an image file'); return; }
+  try {
+    const url = URL.createObjectURL(file);
+    const img = await new Promise((res, rej) => {
+      const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url;
+    });
+    const maxDim = 1400; // Groceries have lots of small text, keep a bit more resolution than meal snap
+    const scale = Math.min(maxDim / img.width, maxDim / img.height, 1);
+    const w = Math.round(img.width * scale), h = Math.round(img.height * scale);
+    const canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = h;
+    canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+    URL.revokeObjectURL(url);
+    scanState.preview = dataUrl;
+    scanState.imageBase64 = dataUrl.split(',')[1];
+    scanState.mimeType = 'image/jpeg';
+    scanState.items = [];
+    scanState.loading = true;
+    scanState.error = null;
+    renderScanModal();
+    await runGroceryScan();
+  } catch (e) {
+    console.error(e);
+    scanState.error = 'Could not read image.';
+    scanState.loading = false;
+    renderScanModal();
+  }
+}
+
+async function runGroceryScan() {
+  try {
+    const { data, error } = await sb.functions.invoke('ai-grocery-scan', {
+      body: {
+        image_base64: scanState.imageBase64,
+        mime_type:    scanState.mimeType,
+        zones:        PANTRY_LOCATIONS.map(l => ({ id:l.id, label:l.label, hint:l.hint })),
+      },
+    });
+    scanState.loading = false;
+    if (error) { scanState.error = 'API unreachable: ' + (error.message || 'network'); renderScanModal(); return; }
+    if (data && data.error) { scanState.error = data.error + (data.detail ? ' — ' + data.detail : ''); renderScanModal(); return; }
+    const items = Array.isArray(data?.items) ? data.items : [];
+    scanState.items = items.map(x => ({
+      name:     x.name || '',
+      qty:      x.qty ?? null,
+      unit:     x.unit || 'pcs',
+      location: PANTRY_LOC_MAP[x.suggested_zone] ? x.suggested_zone : 'pantry_oven',
+      skipped:  false,
+    }));
+    if (!scanState.items.length) scanState.error = "Luca didn't spot anything. Try a brighter or closer photo?";
+    renderScanModal();
+  } catch (e) {
+    console.error(e);
+    scanState.loading = false;
+    scanState.error = e.message || 'Unexpected error';
+    renderScanModal();
+  }
+}
+
+async function addScanItemsToPantry() {
+  const kept = scanState.items.filter(i => !i.skipped && i.name && i.name.trim());
+  if (!kept.length) { toast('Nothing to add'); return; }
+  const nowIso = new Date().toISOString();
+  const rows = kept.map(it => {
+    const qtyText = (it.qty !== null && it.qty !== '' && !isNaN(it.qty))
+      ? `${it.qty} ${it.unit || 'pcs'}`.trim()
+      : null;
+    return {
+      user_id:       currentUser.id,
+      name:          it.name.trim(),
+      icon:          null,
+      location:      it.location || 'pantry_oven',
+      quantity_text: qtyText,
+      status:        'fresh',
+      expiry_date:   null,
+      notes:         'Added via grocery scan',
+      updated_at:    nowIso,
+    };
+  });
+  const { error } = await sb.from('pantry_items').insert(rows);
+  if (error) { toast('Save failed: ' + error.message); return; }
+  toast(`Added ${rows.length} item${rows.length===1?'':'s'}`);
+  closeGroceryScan();
+  pantryCache = await fetchPantry();
+  renderPantryContent();
 }
 
 </script>
