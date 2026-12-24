@@ -12,7 +12,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
 <script src="https://code.iconify.design/iconify-icon/2.1.0/iconify-icon.min.js"></script>
-<!-- RP Seal · Solid version for app icon (RP Design System v1.5) -->
+<!-- RP Seal · Solid version for browser tab + Home Screen app icon (RP Design System v1.5) -->
+<link rel="icon" type="image/svg+xml" href='data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><circle cx="120" cy="120" r="116" fill="%2316274F"/><circle cx="120" cy="120" r="112" fill="none" stroke="%23FFFFFF" stroke-width="8"/><circle cx="120" cy="120" r="96" fill="none" stroke="%23FFFFFF" stroke-width="2"/><g clip-path="inset(52px 0 round 108px)"><rect x="0" y="160" width="240" height="16" fill="%236E9BFF"/></g><g transform="translate(47.3,36.2) scale(0.66)"><g fill="%23FFFFFF" fill-rule="evenodd"><path d="M20,30 L100,30 L100,110 L46,110 L46,170 L20,170 Z M46,56 L74,56 L74,84 L46,84 Z"/><path d="M118,30 L198,30 L198,110 L144,110 L144,170 L118,170 Z M144,56 L172,56 L172,84 L144,84 Z"/></g><path d="M52,110 L78,110 L104,170 L78,170 Z" fill="%236E9BFF"/></g></svg>'>
 <link rel="apple-touch-icon" sizes="180x180" href='data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><defs><clipPath id="s"><circle cx="120" cy="120" r="108"/></clipPath></defs><circle cx="120" cy="120" r="116" fill="%2316274F"/><circle cx="120" cy="120" r="112" fill="none" stroke="%23FFFFFF" stroke-width="8"/><circle cx="120" cy="120" r="96" fill="none" stroke="%23FFFFFF" stroke-width="2"/><g clip-path="url(%23s)"><rect x="0" y="160" width="240" height="16" fill="%236E9BFF"/></g><g transform="translate(47.3,36.2) scale(0.66)"><g fill="%23FFFFFF" fill-rule="evenodd"><path d="M20,30 L100,30 L100,110 L46,110 L46,170 L20,170 Z M46,56 L74,56 L74,84 L46,84 Z"/><path d="M118,30 L198,30 L198,110 L144,110 L144,170 L118,170 Z M144,56 L172,56 L172,84 L144,84 Z"/></g><path d="M52,110 L78,110 L104,170 L78,170 Z" fill="%236E9BFF"/></g></svg>'>
 <style>
 /* ---------- RP Design System v1.5 · Private mode ---------- */
@@ -455,6 +456,45 @@ code { font-family:var(--mono); font-size:13.5px; }
 
 .brand-actions { display:flex; flex-direction:column; gap:8px; }
 .brand-actions .btn { width:100%; justify-content:center; }
+
+/* Train hub — primary CTAs */
+.tr-hub { display:flex; flex-direction:column; gap:10px; margin-bottom:20px; }
+.tr-hub-card { display:flex; align-items:center; gap:14px; background:var(--surface); border:1px solid var(--line); border-radius:var(--r-box); padding:16px 18px; cursor:pointer; text-align:left; transition:border-color 140ms, background 140ms, transform 140ms; font-family:var(--font); color:var(--text); position:relative; }
+.tr-hub-card:hover { border-color:var(--primary); background:var(--primary-soft); }
+.tr-hub-card:active { transform:scale(0.99); }
+.tr-hub-card.primary { background:var(--primary); border-color:var(--primary); color:var(--primary-ink); }
+.tr-hub-card.primary:hover { background:var(--primary-hover); border-color:var(--primary-hover); }
+.tr-hub-card.primary .tr-hub-ic { background:rgba(255,255,255,0.18); color:var(--primary-ink); }
+.tr-hub-card.primary .tr-hub-d  { color:rgba(255,255,255,0.78); }
+.tr-hub-card.primary .tr-hub-chev { color:rgba(255,255,255,0.7); }
+.tr-hub-ic { width:48px; height:48px; border-radius:var(--r-control); background:var(--primary-soft); color:var(--primary); display:flex; align-items:center; justify-content:center; font-size:22px; font-weight:800; flex-shrink:0; }
+.tr-hub-txt { flex:1; min-width:0; }
+.tr-hub-t { font-size:16px; font-weight:800; letter-spacing:-0.01em; color:inherit; margin-bottom:2px; }
+.tr-hub-d { font-size:12px; color:var(--muted); line-height:1.4; }
+.tr-hub-chev { font-size:22px; color:var(--muted); font-weight:300; flex-shrink:0; }
+
+/* Train settings disclosure */
+.tr-settings { margin-top:24px; }
+.tr-settings > summary { display:flex; align-items:center; gap:8px; padding:12px 14px; background:var(--surface); border:1px solid var(--line); border-radius:var(--r-box); cursor:pointer; font-size:13px; font-weight:800; color:var(--text); list-style:none; }
+.tr-settings > summary::-webkit-details-marker { display:none; }
+.tr-settings > summary:hover { border-color:var(--primary); }
+.tr-settings > summary .ic { color:var(--primary); }
+.tr-settings[open] > summary { border-color:var(--primary); background:var(--primary-soft); color:var(--primary); }
+
+/* Daily steps card (Home) */
+.steps-card { background:var(--surface); border:1px solid var(--line); border-radius:var(--r-box); padding:14px 16px; margin-top:12px; border-top:3px solid var(--primary); }
+.steps-head { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:12px; }
+.steps-label { font-size:10px; letter-spacing:0.14em; font-weight:800; color:var(--primary); margin-bottom:3px; }
+.steps-sub { font-size:11px; color:var(--muted); line-height:1.4; }
+.steps-neat { text-align:right; flex-shrink:0; }
+.steps-neat-lab { font-size:10px; letter-spacing:0.12em; font-weight:700; color:var(--muted); text-transform:uppercase; margin-bottom:2px; }
+.steps-neat-val { font-size:18px; font-weight:800; color:var(--text); font-family:var(--mono); }
+.steps-input-row { display:grid; grid-template-columns:1fr auto auto; gap:8px; align-items:center; margin-bottom:10px; }
+.steps-input-row input { width:100%; font-family:var(--mono); font-size:18px; font-weight:700; color:var(--text); background:var(--surface-2); border:1px solid var(--line); border-radius:var(--r-control); padding:10px 14px; outline:none; transition:border-color 120ms; }
+.steps-input-row input:focus { border-color:var(--primary); background:var(--surface); }
+.steps-input-unit { font-size:12px; color:var(--muted); font-weight:700; padding-right:4px; }
+.steps-input-row .btn { padding:9px 14px; }
+.steps-breakdown { font-size:11px; color:var(--muted); font-family:var(--mono); text-align:center; }
 
 /* Plan next week card (Home) */
 .plan-next-card { width:100%; display:flex; align-items:center; gap:12px; background:var(--surface); border:1px solid var(--line); border-radius:var(--r-box); padding:14px 16px; margin:12px 0 20px; cursor:pointer; text-align:left; transition:border-color 120ms, background 120ms; font-family:var(--font); color:var(--text); position:relative; }
@@ -1740,6 +1780,25 @@ async function renderToday() {
       <button class="btn btn-secondary" id="add-workout-btn"><svg viewBox="0 0 24 24" style="width:18px;height:18px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg> Log workout</button>
     </div>
 
+    <div class="steps-card" id="steps-card">
+      <div class="steps-head">
+        <div>
+          <div class="steps-label">STEPS TODAY</div>
+          <div class="steps-sub">First 5 000 in NEAT base · +30 kcal per 1 000 steps after</div>
+        </div>
+        <div class="steps-neat">
+          <div class="steps-neat-lab">NEAT total</div>
+          <div class="steps-neat-val" id="steps-neat-val">250 kcal</div>
+        </div>
+      </div>
+      <div class="steps-input-row">
+        <input type="number" inputmode="numeric" id="steps-input" placeholder="0" min="0" step="100" value="">
+        <span class="steps-input-unit">steps</span>
+        <button class="btn btn-primary btn-small" id="steps-save">Save</button>
+      </div>
+      <div class="steps-breakdown" id="steps-breakdown">Base 250 · from steps 0 · total 250 kcal</div>
+    </div>
+
     <div class="section">
       <div class="section-header">
         <div class="section-title">This week · training</div>
@@ -1790,6 +1849,8 @@ async function renderToday() {
   document.getElementById('luca-open').addEventListener('click',()=>{ currentTab='coach'; renderCurrentTab(); });
   // Update the "Plan next week" sub-line with status
   updatePlanNextSub();
+  // Wire steps card
+  wireStepsCard();
   wireTabBar();
 
   // Mark today's weekday
@@ -4163,89 +4224,102 @@ function renderTrainContent() {
   const s = userSettingsCache || {};
   const p = userProfileCache || {};
 
+  const phaseLabel = s.current_phase ? (PHASE_MAP[s.current_phase]?.label || s.current_phase) : 'No phase set';
+  const eventLabel = p.event_target ? `${esc(p.event_target)}${p.event_date ? ` · ${new Date(p.event_date).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}` : ''}` : 'No goal set';
+
   app.innerHTML = `<div class="screen">
-    ${backHeaderHTML('Train', 'Phase · plans · sessions · timer')}
+    ${backHeaderHTML('Train', phaseLabel + ' · ' + eventLabel)}
 
-    <!-- EVENT TARGET -->
-    <div class="me-card">
-      <div class="head"><h3>Event target</h3></div>
-      <div class="row-2" style="margin-bottom:0">
-        <div class="field"><label>What are you training for?</label><div class="input"><input type="text" id="tr-event" value="${esc(p.event_target||'')}" placeholder="e.g. Pittsburgh Marathon"></div></div>
-        <div class="field"><label>Date</label><div class="input"><input type="date" id="tr-event-date" value="${p.event_date||''}"></div></div>
-      </div>
-      <button class="btn btn-primary btn-small" id="tr-save-event" style="margin-top:14px">Save event</button>
-    </div>
-
-    <!-- PHASE EDITOR -->
-    <div class="me-card">
-      <div class="head"><h3>Training phase</h3>${s.current_phase && s.current_phase_start ? `<div class="meta">started ${new Date(s.current_phase_start).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</div>` : ''}</div>
-      <div class="phase-picker">
-        ${PHASES.map(ph => `<button type="button" class="phase-chip ${s.current_phase===ph.id?'on':''}" data-phase="${ph.id}">${ph.ic} ${ph.label}</button>`).join('')}
-      </div>
-      ${s.current_phase ? `
-        <div class="field" style="margin-bottom:12px"><label>Phase start date</label><div class="input"><input type="date" id="tr-phase-start" value="${s.current_phase_start||todayISO()}"></div></div>
-        <div style="display:flex; gap:8px">
-          <button class="btn btn-secondary btn-small" id="tr-save-phase">Save phase</button>
-          <button class="btn btn-ghost btn-small" id="tr-end-phase">End phase · start new</button>
+    <!-- PRIMARY HUB — three big CTAs -->
+    <div class="tr-hub">
+      <button class="tr-hub-card primary" data-tr-nav="library">
+        <div class="tr-hub-ic">▶</div>
+        <div class="tr-hub-txt">
+          <div class="tr-hub-t">Start a workout</div>
+          <div class="tr-hub-d">Pick from ${trPresets.length || 0} preset${trPresets.length===1?'':'s'} and press play</div>
         </div>
-      ` : `
-        <div style="font-size:13px; color:var(--muted); margin-top:8px">Pick a phase above to activate it.</div>
-      `}
-      ${phaseHistoryCache.length ? `
-        <div style="margin-top:20px; padding-top:16px; border-top:1px solid var(--line)">
-          <div style="font-size:10px; color:var(--muted); letter-spacing:0.12em; font-weight:800; text-transform:uppercase; margin-bottom:8px">History · ${phaseHistoryCache.length} phase${phaseHistoryCache.length===1?'':'s'}</div>
-          ${phaseHistoryCache.slice(0, 5).map(h => {
-            const ph = PHASE_MAP[h.phase] || { ic:'•', label:h.phase };
-            const startTxt = new Date(h.start_date).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'2-digit'});
-            const endTxt = h.end_date ? new Date(h.end_date).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'2-digit'}) : 'ongoing';
-            const isCurrent = !h.end_date;
-            return `<div class="phase-history-item ${isCurrent?'current':''}">
-              <div class="info"><div class="nm">${ph.ic} ${ph.label}</div><div class="d">${startTxt} → ${endTxt}</div></div>
-              <div class="ago">${isCurrent?'<span style="color:var(--go)">live</span>':''}</div>
-            </div>`;
-          }).join('')}
+        <div class="tr-hub-chev">›</div>
+      </button>
+      <button class="tr-hub-card" data-tr-nav="build">
+        <div class="tr-hub-ic">✚</div>
+        <div class="tr-hub-txt">
+          <div class="tr-hub-t">Build a workout</div>
+          <div class="tr-hub-d">New session or save a shape for later</div>
         </div>
-      ` : ''}
-    </div>
-
-    <!-- TRAIN MODULE (Phase 2a) -->
-    <div class="tr-hr"></div>
-
-    <div class="tr-manual-note">
-      <div>⚠ <strong>Manual entry for now.</strong> Garmin auto-fill pending. Type in time &amp; kcal at the end of each session.</div>
-    </div>
-
-    <div class="section">
-      <div class="section-header"><div class="section-title">Log a session</div></div>
-      <button class="tr-entry cta" data-tr-nav="library">
-        <div class="ic">▶</div>
-        <div><div class="t">Start preset</div><div class="d">Run through a saved workout${trPresets.length ? ' · ' + trPresets.length + ' saved' : ''}</div></div>
+        <div class="tr-hub-chev">›</div>
       </button>
-      <button class="tr-entry" data-tr-nav="build">
-        <div class="ic">✚</div>
-        <div><div class="t">Build from scratch</div><div class="d">Pick exercises as you go, save the shape at end</div></div>
-      </button>
-      <button class="tr-entry" data-tr-chat-log>
-        <div class="ic">◴</div>
-        <div><div class="t">Log past activity</div><div class="d">Chat with coach + screenshot → confirm → save</div></div>
+      <button class="tr-hub-card" data-tr-chat-log>
+        <div class="tr-hub-ic">🏌️</div>
+        <div class="tr-hub-txt">
+          <div class="tr-hub-t">Log something I did</div>
+          <div class="tr-hub-d">Golf · hockey · padel · ski · trail — chat + photo</div>
+        </div>
+        <div class="tr-hub-chev">›</div>
       </button>
     </div>
 
-    <div class="section">
+    <!-- THIS WEEK -->
+    <div class="section" style="margin-top:20px">
       <div class="section-header"><div class="section-title">This week</div></div>
       <div class="tr-week">${trRenderWeekStrip()}</div>
     </div>
 
+    <!-- QUICK ACCESS -->
     <div class="section">
       <div class="tr-btn-row">
         <button class="btn btn-secondary" data-tr-nav="timer">⏱ Interval timer</button>
-        <button class="btn btn-secondary" data-tr-nav="library">⌂ Library${trPresets.length ? ' (' + trPresets.length + ')' : ''}</button>
+        <button class="btn btn-secondary" data-tr-nav="history">◴ History${trSessions.length ? ' (' + trSessions.length + ')' : ''}</button>
       </div>
       <div class="tr-btn-row">
-        <button class="btn btn-secondary" data-tr-nav="history">◴ History${trSessions.length ? ' (' + trSessions.length + ')' : ''}</button>
+        <button class="btn btn-secondary" data-tr-nav="library">⌂ Library${trPresets.length ? ' (' + trPresets.length + ')' : ''}</button>
         <button class="btn btn-secondary" data-tr-nav="memory">⚙ Coach memory</button>
       </div>
     </div>
+
+    <!-- SETTINGS: GOAL + PHASE (collapsed-feel) -->
+    <details class="tr-settings" ${(!p.event_target || !s.current_phase)?'open':''}>
+      <summary><span class="ic">⚙</span> Goal &amp; phase</summary>
+
+      <div class="me-card" style="margin-top:12px">
+        <div class="head"><h3>Event target</h3></div>
+        <div class="row-2" style="margin-bottom:0">
+          <div class="field"><label>What are you training for?</label><div class="input"><input type="text" id="tr-event" value="${esc(p.event_target||'')}" placeholder="e.g. Pittsburgh Marathon"></div></div>
+          <div class="field"><label>Date</label><div class="input"><input type="date" id="tr-event-date" value="${p.event_date||''}"></div></div>
+        </div>
+        <button class="btn btn-primary btn-small" id="tr-save-event" style="margin-top:14px">Save event</button>
+      </div>
+
+      <div class="me-card">
+        <div class="head"><h3>Training phase</h3>${s.current_phase && s.current_phase_start ? `<div class="meta">started ${new Date(s.current_phase_start).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</div>` : ''}</div>
+        <div class="phase-picker">
+          ${PHASES.map(ph => `<button type="button" class="phase-chip ${s.current_phase===ph.id?'on':''}" data-phase="${ph.id}">${ph.ic} ${ph.label}</button>`).join('')}
+        </div>
+        ${s.current_phase ? `
+          <div class="field" style="margin-bottom:12px"><label>Phase start date</label><div class="input"><input type="date" id="tr-phase-start" value="${s.current_phase_start||todayISO()}"></div></div>
+          <div style="display:flex; gap:8px">
+            <button class="btn btn-secondary btn-small" id="tr-save-phase">Save phase</button>
+            <button class="btn btn-ghost btn-small" id="tr-end-phase">End phase · start new</button>
+          </div>
+        ` : `
+          <div style="font-size:13px; color:var(--muted); margin-top:8px">Pick a phase above to activate it.</div>
+        `}
+        ${phaseHistoryCache.length ? `
+          <div style="margin-top:20px; padding-top:16px; border-top:1px solid var(--line)">
+            <div style="font-size:10px; color:var(--muted); letter-spacing:0.12em; font-weight:800; text-transform:uppercase; margin-bottom:8px">History · ${phaseHistoryCache.length} phase${phaseHistoryCache.length===1?'':'s'}</div>
+            ${phaseHistoryCache.slice(0, 5).map(h => {
+              const ph = PHASE_MAP[h.phase] || { ic:'•', label:h.phase };
+              const startTxt = new Date(h.start_date).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'2-digit'});
+              const endTxt = h.end_date ? new Date(h.end_date).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'2-digit'}) : 'ongoing';
+              const isCurrent = !h.end_date;
+              return `<div class="phase-history-item ${isCurrent?'current':''}">
+                <div class="info"><div class="nm">${ph.ic} ${ph.label}</div><div class="d">${startTxt} → ${endTxt}</div></div>
+                <div class="ago">${isCurrent?'<span style="color:var(--go)">live</span>':''}</div>
+              </div>`;
+            }).join('')}
+          </div>
+        ` : ''}
+      </div>
+    </details>
 
   </div>${tabBarHTML()}`;
   wireTabBar();
@@ -4543,15 +4617,16 @@ function renderMeContent() {
     <div class="me-card">
       <div class="head"><h3>Profile</h3></div>
       <div class="field"><label>Name</label><div class="input"><input type="text" id="me-name" value="${esc(p.name||'')}" placeholder="Raffael Pohlin"></div></div>
-      <div class="row-2" style="margin-bottom:16px">
+      <div class="row-2" style="margin-bottom:16px; align-items:start">
         <div class="field">
-          <label>Birthdate <span style="color:var(--muted); font-weight:400">· age auto-updates</span></label>
+          <label>Birthdate</label>
           <div class="input"><input type="date" id="me-dob" value="${p.dob||''}" max="${todayISO()}"></div>
+          <span class="hint">Age auto-updates</span>
         </div>
         <div class="field">
           <label>Age</label>
           <div class="input"><input type="number" id="me-age" value="${p.age??''}" min="0" readonly style="color:var(--muted)"></div>
-          <span class="hint">Set birthdate to lock age</span>
+          <span class="hint">${p.dob?'From birthdate':'Set birthdate to lock'}</span>
         </div>
       </div>
       <div class="field" style="margin-bottom:16px"><label>Height</label><div class="input"><input type="number" id="me-height" value="${p.height_cm??''}" min="0"><div class="unit">cm</div></div></div>
@@ -5571,6 +5646,55 @@ function trRelTime(iso) {
 }
 
 /* ============================================================
+   STEPS card (Home) — daily steps → NEAT calculation
+   Formula: first 5 000 steps are in NEAT base (250 kcal).
+            Each additional 1 000 steps = +30 kcal.
+   ============================================================ */
+async function fetchTodaySteps() {
+  const { data } = await sb.from('daily_activity').select('steps').eq('date', todayISO()).maybeSingle();
+  return data?.steps ? Number(data.steps) : 0;
+}
+async function saveSteps(val) {
+  const payload = { user_id: currentUser.id, date: todayISO(), steps: val, updated_at: new Date().toISOString() };
+  const { error } = await sb.from('daily_activity').upsert(payload, { onConflict: 'user_id,date' });
+  if (error) { console.error('[steps] save', error); toast('Steps save failed: ' + error.message); return false; }
+  return true;
+}
+function computeNeatFromSteps(steps) {
+  const s = userSettingsCache || {};
+  const base    = s.neat_base      ?? 250;
+  const thresh  = s.step_threshold ?? 5000;
+  const perK    = 30;
+  const extra   = Math.max(0, (steps || 0) - thresh);
+  const extraK  = Math.floor(extra / 1000) * perK;
+  return { base, extraK, total: base + extraK };
+}
+async function wireStepsCard() {
+  const input = document.getElementById('steps-input');
+  const btn   = document.getElementById('steps-save');
+  const neat  = document.getElementById('steps-neat-val');
+  const brk   = document.getElementById('steps-breakdown');
+  if (!input || !btn) return;
+  // Hydrate
+  const current = await fetchTodaySteps();
+  input.value = current || '';
+  const refresh = (n) => {
+    const { base, extraK, total } = computeNeatFromSteps(n);
+    if (neat) neat.textContent = `${total} kcal`;
+    if (brk)  brk.textContent  = `Base ${base} · from steps ${extraK} · total ${total} kcal${n>5000?` (${n-5000} over 5 k)`:''}`;
+  };
+  refresh(current);
+  input.addEventListener('input', () => refresh(Number(input.value) || 0));
+  btn.addEventListener('click', async () => {
+    const n = Math.max(0, parseInt(input.value) || 0);
+    btn.disabled = true; btn.textContent = 'Saving';
+    const ok = await saveSteps(n);
+    btn.disabled = false; btn.textContent = 'Save';
+    if (ok) toast(`Steps saved · NEAT ${computeNeatFromSteps(n).total} kcal`);
+  });
+}
+
+/* ============================================================
    GROCERIES tab — open grocery list grouped by kitchen zone
    ============================================================ */
 let groceriesCache = [];
@@ -5760,26 +5884,56 @@ function openGroceryItemForm(g) {
   });
 }
 
+// Rough shopping stubs per meal option — baseline so the generator works
+// before the meal library is populated. Each stub counts PER DAY the meal is picked;
+// the generator collapses duplicates and sums rough quantities.
+const WP_MEAL_STUBS = {
+  at_home_oats:    [{n:'Rolled oats',   q:'80 g',  z:'upper_middle'}, {n:'Greek yogurt 10%', q:'150 g', z:'fridge'}, {n:'Berries (frozen)', q:'80 g', z:'freezer'}, {n:'Honey', q:'tsp', z:'upper_right'}],
+  at_home_yogurt:  [{n:'Greek yogurt 10%', q:'250 g', z:'fridge'}, {n:'Banana', q:'1 pc', z:'sideboard'}, {n:'Nut butter', q:'tbsp', z:'upper_right'}],
+  at_home_eggs:    [{n:'Eggs', q:'3 pcs', z:'fridge'}, {n:'Sourdough bread', q:'2 slices', z:'upper_middle'}],
+  at_home_other:   [{n:'Breakfast ingredients', q:'1 portion', z:'fridge'}],
+  at_home_prep:    [{n:'Chicken breast', q:'180 g', z:'fridge'}, {n:'Jasmine rice', q:'80 g dry', z:'upper_middle'}, {n:'Vegetables mix', q:'200 g', z:'fridge'}],
+  at_home_fresh:   [{n:'Protein (fresh)', q:'180 g', z:'fridge'}, {n:'Side + veg', q:'300 g', z:'fridge'}],
+  at_home_full:    [{n:'Protein (fresh)', q:'200 g', z:'fridge'}, {n:'Carb side', q:'100 g dry', z:'upper_middle'}, {n:'Vegetables', q:'300 g', z:'fridge'}, {n:'Olive oil', q:'splash', z:'upper_middle'}],
+  at_home_freezer: [{n:'Freezer meal', q:'1 pc', z:'freezer'}],
+  at_home_quick:   [{n:'Eggs or quick pasta', q:'1 portion', z:'upper_middle'}],
+  pre_training:    [{n:'Banana', q:'1 pc', z:'sideboard'}, {n:'Rice cakes', q:'2 pcs', z:'upper_left'}],
+  late_night:      [{n:'Casein or cottage cheese', q:'150 g', z:'fridge'}],
+  // No stubs needed for 'away', 'cafeteria', 'skip', 'none' — zero groceries
+};
+
 async function generateGroceriesFromPlan() {
-  // Pull latest draft/locked week_plan and queue a stub for each planned training day
   const plan = await fetchLatestWeekPlan();
   if (!plan) { toast('No week plan yet — plan next week first'); return; }
-  const trainingDays = (plan.training || []).filter(d => d.title && d.title !== 'Rest');
-  if (!trainingDays.length) { toast('Plan has no training days to source groceries from'); return; }
-  // Rough-cut shopping-list stub — Luca will refine via chat when he's wired to week_plans
-  const stubs = [
-    { name:'Chicken thighs (pack)', qty:'1.2 kg',  zone:'fridge' },
-    { name:'Greek yogurt 10%',      qty:'2 tubs',  zone:'fridge' },
-    { name:'Bananas',               qty:'6 pcs',   zone:'sideboard' },
-    { name:'Barilla Penne',         qty:'1 pack',  zone:'upper_middle' },
-    { name:'Jasmine rice',          qty:'1 kg',    zone:'upper_middle' },
-    { name:'Olive oil',             qty:'500 ml',  zone:'upper_middle' },
-    { name:'Mixed berries (frozen)',qty:'500 g',   zone:'freezer' },
-    { name:'Eggs',                  qty:'10 pcs',  zone:'fridge' },
-    { name:'Coffee beans',          qty:'500 g',   zone:'sideboard' },
-  ];
-  const rows = stubs.map(s => ({
-    user_id: currentUser.id, name: s.name, quantity_text: s.qty, zone: s.zone, source: 'weekly_plan',
+
+  // Walk the 7 days and collect every meal's stub
+  const picks = []; // { n, q, z }
+  const days = plan.training || [];
+  for (const day of days) {
+    const meals = day?.meals || {};
+    for (const slot of ['breakfast','lunch','dinner','snack']) {
+      const choice = meals[slot];
+      if (!choice) continue;
+      const stubs = WP_MEAL_STUBS[choice];
+      if (!stubs) continue;
+      for (const s of stubs) picks.push({ n:s.n, q:s.q, z:s.z });
+    }
+  }
+  if (!picks.length) { toast('Pick at least one meal before generating the list'); return; }
+
+  // Collapse duplicates — same name + zone → single row with count
+  const merged = new Map();
+  for (const p of picks) {
+    const key = `${p.n}||${p.z}`;
+    if (!merged.has(key)) merged.set(key, { n:p.n, q:p.q, z:p.z, count:1 });
+    else merged.get(key).count++;
+  }
+  const rows = Array.from(merged.values()).map(m => ({
+    user_id: currentUser.id,
+    name: m.n,
+    quantity_text: m.count > 1 ? `${m.count}× ${m.q}` : m.q,
+    zone: m.z,
+    source: 'weekly_plan',
   }));
   const { error } = await sb.from('grocery_items').insert(rows);
   if (error) { toast('Could not generate: ' + error.message); return; }
@@ -5890,7 +6044,7 @@ async function renderWeekPlanner() {
     document.querySelectorAll('#wp-focus button').forEach(x => x.classList.toggle('on', x === b));
   }));
 
-  // Day selects
+  // Day selects + meal selects
   wpState.training.forEach((_, i) => {
     const t = document.getElementById(`wp-train-${i}`);
     const n = document.getElementById(`wp-nutri-${i}`);
@@ -5898,6 +6052,13 @@ async function renderWeekPlanner() {
     if (t)  t.addEventListener('change',  () => { wpState.training[i].title = t.value; });
     if (n)  n.addEventListener('change',  () => { wpState.nutrition[i].tag  = n.value; });
     if (no) no.addEventListener('input',  () => { wpState.training[i].notes = no.value; });
+    ['breakfast','lunch','dinner','snack'].forEach(slot => {
+      const sel = document.getElementById(`wp-${slot}-${i}`);
+      if (sel) sel.addEventListener('change', () => {
+        if (!wpState.training[i].meals) wpState.training[i].meals = {};
+        wpState.training[i].meals[slot] = sel.value;
+      });
+    });
   });
 
   document.getElementById('wp-notes').addEventListener('input', e => { wpState.notes = e.target.value; });
@@ -5906,6 +6067,36 @@ async function renderWeekPlanner() {
   document.getElementById('wp-save').addEventListener('click', wpSave);
 }
 
+// Meal options per slot — library builds over time; these are the baseline modes.
+const WP_MEAL_OPTS = {
+  breakfast: [
+    { v:'at_home_oats',   label:'At home · oats bowl' },
+    { v:'at_home_yogurt', label:'At home · Greek yogurt + fruit' },
+    { v:'at_home_eggs',   label:'At home · eggs + toast' },
+    { v:'at_home_other',  label:'At home · other' },
+    { v:'away',           label:'Away from home' },
+    { v:'skip',           label:'Skip' },
+  ],
+  lunch: [
+    { v:'at_home_prep',   label:'At home · meal prep' },
+    { v:'at_home_fresh',  label:'At home · cooked fresh' },
+    { v:'cafeteria',      label:'Company cafeteria' },
+    { v:'skip',           label:'Skip' },
+  ],
+  dinner: [
+    { v:'at_home_full',   label:'At home · full cook' },
+    { v:'at_home_freezer',label:'At home · freezer meal' },
+    { v:'at_home_quick',  label:'At home · quick (eggs, pasta, salad)' },
+    { v:'away',           label:'Out / social' },
+    { v:'skip',           label:'Skip' },
+  ],
+  snack: [
+    { v:'pre_training',   label:'Pre-training' },
+    { v:'late_night',     label:'Late-night' },
+    { v:'none',           label:'None' },
+  ],
+};
+
 function wpDayHTML(i) {
   const wd = new Date(wpState.week_start);
   wd.setDate(wd.getDate() + i);
@@ -5913,6 +6104,12 @@ function wpDayHTML(i) {
   const date = wd.toLocaleDateString('en-GB', { day:'numeric', month:'short' });
   const t = wpState.training[i];
   const n = wpState.nutrition[i];
+  const meals = t.meals || {};
+  const slotSel = (slot, placeholder) => `
+    <select id="wp-${slot}-${i}">
+      <option value="">${placeholder}</option>
+      ${WP_MEAL_OPTS[slot].map(o => `<option value="${o.v}" ${meals[slot]===o.v?'selected':''}>${esc(o.label)}</option>`).join('')}
+    </select>`;
   return `<div class="wp-day">
     <div class="wp-day-head"><div class="dow">${esc(dow)}</div><div class="date">${esc(date)}</div></div>
     <div class="wp-day-body">
@@ -5923,11 +6120,15 @@ function wpDayHTML(i) {
         </select>
       </div>
       <div class="wp-slot">
-        <label>Nutrition</label>
+        <label>Nutrition tag</label>
         <select id="wp-nutri-${i}">
           ${WP_NUTRITION_OPTS.map(o => `<option value="${esc(o)}" ${n.tag===o?'selected':''}>${esc(o)}</option>`).join('')}
         </select>
       </div>
+      <div class="wp-slot"><label>Breakfast</label>${slotSel('breakfast','— pick —')}</div>
+      <div class="wp-slot"><label>Lunch</label>${slotSel('lunch','— pick —')}</div>
+      <div class="wp-slot"><label>Dinner</label>${slotSel('dinner','— pick —')}</div>
+      <div class="wp-slot"><label>Snack</label>${slotSel('snack','— pick —')}</div>
       <div class="wp-note"><input type="text" id="wp-note-${i}" placeholder="day note · travel, time, fuel timing" value="${esc(t.notes || '')}"></div>
     </div>
   </div>`;
@@ -5967,12 +6168,36 @@ async function wpAskLuca() {
   const nutritionTemplate = ['Normal','Deficit','Normal','Deficit','Normal','Carb-up','Recovery'];
 
   for (let i = 0; i < 7; i++) {
-    wpState.training[i].title  = template[i];
-    wpState.nutrition[i].tag   = nutritionTemplate[i];
+    wpState.training[i].title = template[i];
+    wpState.nutrition[i].tag  = nutritionTemplate[i];
   }
   if (!wpState.focus) wpState.focus = focus;
-  toast('Luca filled the week — review and save');
-  renderWeekPlanner();
+
+  // Re-render the days IN PLACE — don't call renderWeekPlanner, which re-fetches
+  // from Supabase and would reset wpState. Rebuild the day grid + focus chips and
+  // rewire the handlers.
+  const daysEl = document.getElementById('wp-days');
+  if (daysEl) daysEl.innerHTML = wpState.training.map((_, i) => wpDayHTML(i)).join('');
+  document.querySelectorAll('#wp-focus button').forEach(b =>
+    b.classList.toggle('on', b.dataset.focus === wpState.focus)
+  );
+  wpState.training.forEach((_, i) => {
+    const t = document.getElementById(`wp-train-${i}`);
+    const n = document.getElementById(`wp-nutri-${i}`);
+    const no = document.getElementById(`wp-note-${i}`);
+    if (t)  t.addEventListener('change',  () => { wpState.training[i].title = t.value; });
+    if (n)  n.addEventListener('change',  () => { wpState.nutrition[i].tag  = n.value; });
+    if (no) no.addEventListener('input',  () => { wpState.training[i].notes = no.value; });
+    // Re-wire meal selects after re-render
+    ['breakfast','lunch','dinner','snack'].forEach(slot => {
+      const sel = document.getElementById(`wp-${slot}-${i}`);
+      if (sel) sel.addEventListener('change', () => {
+        if (!wpState.training[i].meals) wpState.training[i].meals = {};
+        wpState.training[i].meals[slot] = sel.value;
+      });
+    });
+  });
+  toast('Luca filled the week · review and save');
 }
 
 
