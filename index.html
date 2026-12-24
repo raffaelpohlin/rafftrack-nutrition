@@ -457,6 +457,92 @@ code { font-family:var(--mono); font-size:13.5px; }
 .brand-actions { display:flex; flex-direction:column; gap:8px; }
 .brand-actions .btn { width:100%; justify-content:center; }
 
+/* History calendar */
+.hist-nav { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:14px; padding:0 2px; }
+.hist-arrow { width:36px; height:36px; display:flex; align-items:center; justify-content:center; background:var(--surface); border:1px solid var(--line); border-radius:var(--r-control); font-size:20px; color:var(--text); cursor:pointer; transition:border-color 120ms; }
+.hist-arrow:hover { border-color:var(--primary); color:var(--primary); }
+.hist-month { font-size:16px; font-weight:800; color:var(--text); letter-spacing:-0.01em; }
+.hc-head-row { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; margin-bottom:4px; }
+.hc-head { text-align:center; font-size:10px; font-weight:800; color:var(--muted); letter-spacing:0.12em; padding:4px 0; }
+.hc-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; }
+.hc-cell { aspect-ratio:1; background:var(--surface); border:1px solid var(--line); border-radius:8px; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; padding:4px; font-family:var(--font); color:var(--text); cursor:pointer; transition:border-color 120ms, background 120ms; position:relative; }
+.hc-cell:hover { border-color:var(--primary); background:var(--primary-soft); }
+.hc-cell.empty { visibility:hidden; cursor:default; }
+.hc-cell.today { border-color:var(--primary); border-width:2px; }
+.hc-cell.future { opacity:0.4; }
+.hc-cell .dn { font-size:13px; font-weight:800; }
+.hc-cell .dots { display:flex; gap:2px; margin-top:auto; flex-wrap:wrap; justify-content:center; padding-bottom:2px; }
+.d-dot { width:6px; height:6px; border-radius:50%; display:inline-block; }
+.d-dot.workout { background:var(--primary); }
+.d-dot.meals   { background:var(--go); }
+.d-dot.sleep   { background:#8B5CF6; }
+.d-dot.steps   { background:var(--caution); }
+.hist-legend { display:flex; justify-content:center; gap:14px; flex-wrap:wrap; margin-top:14px; padding:10px; background:var(--surface); border:1px solid var(--line); border-radius:var(--r-box); font-size:11px; color:var(--muted); font-weight:600; }
+.hist-legend span { display:inline-flex; align-items:center; gap:5px; }
+.hist-summary { margin-top:14px; }
+.hs-row { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+.hs-stat { background:var(--surface); border:1px solid var(--line); border-radius:var(--r-box); padding:12px 10px; text-align:center; }
+.hs-stat .n { font-size:18px; font-weight:800; color:var(--text); font-family:var(--mono); }
+.hs-stat .n small { font-size:11px; font-family:var(--font); color:var(--muted); margin-left:1px; }
+.hs-stat .l { font-size:10px; letter-spacing:0.08em; text-transform:uppercase; color:var(--muted); font-weight:700; margin-top:3px; }
+
+/* Day detail sheet */
+.dd-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:18px; }
+.dd-tile { background:var(--surface-2); border:1px solid var(--line); border-radius:var(--r-box); padding:10px 8px; text-align:center; }
+.dd-tile .l { font-size:9px; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted); font-weight:800; margin-bottom:4px; }
+.dd-tile .n { font-size:18px; font-weight:800; color:var(--text); font-family:var(--mono); }
+.dd-tile .n small { font-size:10px; margin-left:1px; color:var(--muted); font-family:var(--font); }
+.dd-tile .n.go { color:var(--go); }
+.dd-tile .n.caution { color:var(--caution); }
+.dd-sec { margin-bottom:14px; }
+.dd-sec-h { font-size:11px; letter-spacing:0.1em; text-transform:uppercase; color:var(--primary); font-weight:800; padding-bottom:6px; border-bottom:1px solid var(--line); margin-bottom:8px; }
+.dd-row { display:flex; justify-content:space-between; align-items:center; padding:4px 0; }
+.dd-main { font-size:13px; font-weight:700; color:var(--text); }
+.dd-aux { font-size:12px; color:var(--muted); font-family:var(--mono); }
+.dd-empty { font-size:12px; color:var(--muted); font-style:italic; padding:4px 0; }
+.dd-sleep-bar { display:flex; height:10px; border-radius:5px; overflow:hidden; background:var(--surface-2); margin:6px 0; border:1px solid var(--line); }
+.dd-sleep-bar .s-deep  { background:#5B4FE8; }
+.dd-sleep-bar .s-rem   { background:#8B5CF6; }
+.dd-sleep-bar .s-light { background:#B5A6F0; }
+.dd-sleep-bar .s-awake { background:#DBD4F5; }
+.dd-sleep-key { display:flex; flex-wrap:wrap; gap:10px; font-size:10px; color:var(--muted); font-weight:600; }
+.dd-sleep-key span { display:inline-flex; align-items:center; gap:4px; }
+.dd-sleep-key i { width:8px; height:8px; border-radius:2px; display:inline-block; }
+.dd-sleep-key i.k-deep  { background:#5B4FE8; }
+.dd-sleep-key i.k-rem   { background:#8B5CF6; }
+.dd-sleep-key i.k-light { background:#B5A6F0; }
+.dd-sleep-key i.k-awake { background:#DBD4F5; }
+
+/* Monthly report card (Home) */
+.month-report { background:var(--surface); border:1px solid var(--line); border-radius:var(--r-box); padding:16px; margin-top:16px; border-top:3px solid #8B5CF6; }
+.mr-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+.mr-title { font-size:11px; letter-spacing:0.14em; font-weight:800; color:#8B5CF6; }
+.mr-range { font-size:11px; color:var(--muted); font-family:var(--mono); }
+.mr-body { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:14px; }
+.mr-tile { background:var(--surface-2); border:1px solid var(--line); border-radius:var(--r-box); padding:10px 12px; }
+.mr-tile .l { font-size:9px; letter-spacing:0.12em; font-weight:800; color:var(--muted); text-transform:uppercase; margin-bottom:4px; }
+.mr-tile .v { font-size:15px; font-weight:800; color:var(--text); font-family:var(--mono); line-height:1.2; }
+.mr-tile .v small { font-size:10px; font-family:var(--font); color:var(--muted); font-weight:600; margin-left:2px; }
+.mr-sec { padding-top:12px; margin-top:4px; border-top:1px solid var(--line); }
+.mr-sec-h { font-size:10px; letter-spacing:0.12em; font-weight:800; color:var(--muted); text-transform:uppercase; margin-bottom:6px; }
+.mr-trend { font-size:12px; color:var(--text); padding:6px 0; border-bottom:1px dashed var(--line); line-height:1.4; }
+.mr-trend:last-child { border-bottom:0; }
+.mr-trend.placeholder { color:var(--muted); font-style:italic; }
+.mr-goal-row { display:flex; justify-content:space-between; align-items:center; padding:6px 0; font-size:12px; }
+.mr-goal-row .k { color:var(--text); font-weight:600; }
+.mr-goal-row .v.pos { color:var(--go); font-weight:800; }
+.mr-goal-row .v.neg { color:var(--caution); font-weight:800; }
+.mr-open { margin-top:10px; width:100%; }
+
+/* "No current event" toggle */
+.tr-no-event-row { display:flex; align-items:flex-start; gap:10px; padding:10px 12px; margin-bottom:14px; background:var(--surface-2); border:1px solid var(--line); border-radius:var(--r-box); cursor:pointer; transition:border-color 120ms, background 120ms; }
+.tr-no-event-row:hover { border-color:var(--primary); }
+.tr-no-event-row input[type="checkbox"] { width:18px; height:18px; margin-top:1px; accent-color:var(--primary); flex-shrink:0; cursor:pointer; }
+.tr-no-event-row:has(input:checked) { background:var(--primary-soft); border-color:var(--primary); }
+.tr-no-event-label { display:flex; flex-direction:column; gap:2px; flex:1; }
+.tr-no-event-label strong { font-size:13px; font-weight:800; color:var(--text); }
+.tr-no-event-label .sub { font-size:11px; color:var(--muted); }
+
 /* Train hub — primary CTAs */
 .tr-hub { display:flex; flex-direction:column; gap:10px; margin-bottom:20px; }
 .tr-hub-card { display:flex; align-items:center; gap:14px; background:var(--surface); border:1px solid var(--line); border-radius:var(--r-box); padding:16px 18px; cursor:pointer; text-align:left; transition:border-color 140ms, background 140ms, transform 140ms; font-family:var(--font); color:var(--text); position:relative; }
@@ -868,6 +954,10 @@ iconify-icon { display:inline-block; vertical-align:-0.15em; }
   padding:8px 4px 6px;
   text-align:center;
 }
+.week-day .dt { font-size:9px; font-family:var(--mono); color:var(--muted); margin-top:2px; letter-spacing:0; line-height:1; }
+.week-day.today .dt { color:var(--primary); }
+.tr-day .dt { font-size:9px; font-family:var(--mono); color:var(--muted); margin-top:2px; line-height:1; }
+.tr-day.today .dt { color:var(--primary); }
 .week-day .d {
   font-size:12px; font-weight:800; color:var(--text);
   letter-spacing:0.04em;
@@ -1804,15 +1894,18 @@ async function renderToday() {
         <div class="section-title">This week · training</div>
         <a class="btn btn-ghost btn-small" id="week-open-plan">Open plan →</a>
       </div>
-      <div class="week-strip" id="home-week">
-        <div class="week-day"><div class="d">M</div><div class="dot">—</div></div>
-        <div class="week-day"><div class="d">T</div><div class="dot">—</div></div>
-        <div class="week-day"><div class="d">W</div><div class="dot">—</div></div>
-        <div class="week-day"><div class="d">T</div><div class="dot">—</div></div>
-        <div class="week-day"><div class="d">F</div><div class="dot">—</div></div>
-        <div class="week-day"><div class="d">S</div><div class="dot">—</div></div>
-        <div class="week-day"><div class="d">S</div><div class="dot">—</div></div>
-      </div>
+      <div class="week-strip" id="home-week">${(() => {
+        const t = new Date();
+        const monday = new Date(t); monday.setDate(t.getDate() - ((t.getDay()+6)%7)); monday.setHours(0,0,0,0);
+        const letters = ['M','T','W','T','F','S','S'];
+        let out = '';
+        for (let i = 0; i < 7; i++) {
+          const d = new Date(monday); d.setDate(monday.getDate()+i);
+          const ddmm = `${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')}.`;
+          out += `<div class="week-day"><div class="d">${letters[i]}</div><div class="dt">${ddmm}</div><div class="dot">—</div></div>`;
+        }
+        return out;
+      })()}</div>
     </div>
 
     <button class="plan-next-card" id="plan-next-week">
@@ -1836,6 +1929,23 @@ async function renderToday() {
       </button>
     </div>
 
+    <div class="month-report" id="month-report">
+      <div class="mr-head">
+        <div class="mr-title">MONTHLY REPORT</div>
+        <div class="mr-range" id="mr-range">loading…</div>
+      </div>
+      <div class="mr-body" id="mr-body"><div style="grid-column:1 / -1; color:var(--muted); text-align:center; font-size:12px; padding:20px">Loading last 30 days…</div></div>
+      <div class="mr-sec">
+        <div class="mr-sec-h">Trends · Luca</div>
+        <div id="mr-trends"></div>
+      </div>
+      <div class="mr-sec" id="mr-goal-sec" hidden>
+        <div class="mr-sec-h" id="mr-goal-h">Toward goal</div>
+        <div id="mr-goal"></div>
+      </div>
+      <button class="btn btn-ghost btn-small mr-open" id="mr-open-history">Open full history →</button>
+    </div>
+
     <div class="section" id="timeline-section" hidden>
       <div class="section-header"><div class="section-title">Today's timeline</div></div>
       <div id="meals-list"></div>
@@ -1851,6 +1961,10 @@ async function renderToday() {
   updatePlanNextSub();
   // Wire steps card
   wireStepsCard();
+  // Monthly report
+  const mrHistBtn = document.getElementById('mr-open-history');
+  if (mrHistBtn) mrHistBtn.addEventListener('click', () => { currentTab='train'; trView='history'; renderCurrentTab(); });
+  hydrateMonthlyReport();
   wireTabBar();
 
   // Mark today's weekday
@@ -4282,7 +4396,14 @@ function renderTrainContent() {
 
       <div class="me-card" style="margin-top:12px">
         <div class="head"><h3>Event target</h3></div>
-        <div class="row-2" style="margin-bottom:0">
+        <label class="tr-no-event-row" for="tr-no-event">
+          <input type="checkbox" id="tr-no-event" ${(!p.event_target && !p.event_date) ? 'checked' : ''}>
+          <span class="tr-no-event-label">
+            <strong>No current event</strong>
+            <span class="sub">Off-season / between goals — no timeline</span>
+          </span>
+        </label>
+        <div class="row-2" id="tr-event-fields" style="margin-bottom:0; ${(!p.event_target && !p.event_date) ? 'opacity:0.4; pointer-events:none;' : ''}">
           <div class="field"><label>What are you training for?</label><div class="input"><input type="text" id="tr-event" value="${esc(p.event_target||'')}" placeholder="e.g. Pittsburgh Marathon"></div></div>
           <div class="field"><label>Date</label><div class="input"><input type="date" id="tr-event-date" value="${p.event_date||''}"></div></div>
         </div>
@@ -4325,18 +4446,32 @@ function renderTrainContent() {
   wireTabBar();
   wireBackBtn('today');
 
+  // "No current event" toggle
+  const noEvent = document.getElementById('tr-no-event');
+  if (noEvent) noEvent.addEventListener('change', () => {
+    const fields = document.getElementById('tr-event-fields');
+    if (noEvent.checked) {
+      document.getElementById('tr-event').value = '';
+      document.getElementById('tr-event-date').value = '';
+      if (fields) { fields.style.opacity = '0.4'; fields.style.pointerEvents = 'none'; }
+    } else {
+      if (fields) { fields.style.opacity = '1'; fields.style.pointerEvents = 'auto'; }
+    }
+  });
+
   // Event target save
   document.getElementById('tr-save-event').addEventListener('click', async () => {
+    const off = document.getElementById('tr-no-event')?.checked;
     const payload = {
       user_id: currentUser.id,
-      event_target: document.getElementById('tr-event').value.trim() || null,
-      event_date: document.getElementById('tr-event-date').value || null,
+      event_target: off ? null : (document.getElementById('tr-event').value.trim() || null),
+      event_date:   off ? null : (document.getElementById('tr-event-date').value || null),
       updated_at: new Date().toISOString(),
     };
     const { error } = await sb.from('user_profile').upsert(payload, { onConflict:'user_id' });
     if (error) { toast('Save failed: '+error.message); return; }
     userProfileCache = { ...userProfileCache, ...payload };
-    toast('Event saved');
+    toast(off ? 'Off-season mode saved' : 'Event saved');
     renderTrainContent();
   });
 
@@ -4928,8 +5063,9 @@ function trRenderWeekStrip() {
     const iso = d.toISOString().slice(0,10);
     const done = trSessions.some(s => s.date === iso);
     const isToday = i === dow;
+    const ddmm = `${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')}.`;
     const icon = done ? '<span class="ic-done">✓</span>' : '<span style="color:var(--muted)">·</span>';
-    out += `<div class="tr-day${isToday ? ' today' : ''}"><span class="n">${labels[i]}</span>${icon}</div>`;
+    out += `<div class="tr-day${isToday ? ' today' : ''}"><span class="n">${labels[i]}</span><span class="dt">${ddmm}</span>${icon}</div>`;
   }
   return out;
 }
@@ -5306,20 +5442,223 @@ function trStartPreset(i) {
 }
 
 // ---- HISTORY ----
-function renderTrainHistory() {
+// --- History hub: monthly calendar with all past data ---
+let histMonth = null; // { year, month } — month is 0-indexed
+let histDataCache = { sessions:[], meals:[], activity:[], metrics:[] };
+
+async function fetchHistoryForMonth(year, month) {
+  const first = new Date(year, month, 1);
+  const last  = new Date(year, month + 1, 0);
+  const iso = d => d.toISOString().slice(0,10);
+  const from = iso(first), to = iso(last);
+
+  const [sess, meals, act, met] = await Promise.all([
+    sb.from('training_sessions').select('date, name, type, duration_min, active_kcal').gte('date', from).lte('date', to),
+    sb.from('meal_log').select('date, protein_g, fat_g, carbs_g, alcohol_g').gte('date', from).lte('date', to).limit(2000),
+    sb.from('daily_activity').select('date, steps, active_kcal').gte('date', from).lte('date', to),
+    sb.from('daily_metrics').select('date, sleep_total_h, sleep_deep_h, sleep_rem_h, sleep_light_h, sleep_awake_h, hrv_ms, rhr_bpm, body_battery_start').gte('date', from).lte('date', to),
+  ]);
+  if (sess.error && sess.error.code !== 'PGRST116') console.warn('[history] sessions', sess.error);
+  if (meals.error && meals.error.code !== 'PGRST116') console.warn('[history] meals', meals.error);
+  if (act.error && act.error.code !== 'PGRST116')     console.warn('[history] activity', act.error);
+  if (met.error && met.error.code !== 'PGRST116')     console.warn('[history] metrics', met.error);
+  return {
+    sessions: sess.data || [],
+    meals:    meals.data || [],
+    activity: act.data || [],
+    metrics:  met.data || [],
+  };
+}
+
+async function renderTrainHistory() {
+  if (!histMonth) {
+    const now = new Date();
+    histMonth = { year: now.getFullYear(), month: now.getMonth() };
+  }
   app.innerHTML = `<div class="screen">
-    ${backHeaderHTML('History', `${trSessions.length} logged session${trSessions.length === 1 ? '' : 's'}`)}
-    ${trSessions.length === 0 ? '<div class="tr-empty"><div class="emo">◴</div><div class="et">No sessions yet</div><div class="ed">Logged sessions appear here.</div></div>' : trSessions.slice().reverse().map(s => `
-      <div class="tr-history-item">
-        <div class="hi-main">
-          <div class="hi-name">${esc(s.name || s.type)}</div>
-          <div class="hi-meta">${s.date} · ${s.duration_min || '—'} min · ${s.exercises ? s.exercises.length + ' ex' : 'activity'} · ${s.logged_via || 'live'}</div>
-        </div>
-        <div class="hi-kcal">${s.active_kcal || '—'} kcal</div>
-      </div>
-    `).join('')}
+    ${backHeaderHTML('History', 'All past data · tap a day')}
+    <div class="hist-nav">
+      <button class="hist-arrow" id="hist-prev" aria-label="Previous month">‹</button>
+      <div class="hist-month" id="hist-month">Loading…</div>
+      <button class="hist-arrow" id="hist-next" aria-label="Next month">›</button>
+    </div>
+    <div id="hist-cal"><div class="loading" style="min-height:40vh">Loading</div></div>
+    <div class="hist-legend">
+      <span><span class="d-dot workout"></span>Workout</span>
+      <span><span class="d-dot meals"></span>Meals</span>
+      <span><span class="d-dot sleep"></span>Sleep</span>
+      <span><span class="d-dot steps"></span>Steps</span>
+    </div>
   </div>${tabBarHTML()}`;
   wireTabBar(); wireBackBtn('train');
+
+  document.getElementById('hist-prev').addEventListener('click', () => {
+    histMonth.month--; if (histMonth.month < 0) { histMonth.month = 11; histMonth.year--; }
+    renderHistoryCalendar();
+  });
+  document.getElementById('hist-next').addEventListener('click', () => {
+    histMonth.month++; if (histMonth.month > 11) { histMonth.month = 0; histMonth.year++; }
+    renderHistoryCalendar();
+  });
+  await renderHistoryCalendar();
+}
+
+async function renderHistoryCalendar() {
+  const monthEl = document.getElementById('hist-month');
+  const calEl   = document.getElementById('hist-cal');
+  if (!calEl) return;
+
+  const { year, month } = histMonth;
+  const monthName = new Date(year, month, 1).toLocaleDateString('en-GB', { month:'long', year:'numeric' });
+  if (monthEl) monthEl.textContent = monthName;
+  calEl.innerHTML = `<div class="loading" style="min-height:30vh">Loading</div>`;
+
+  histDataCache = await fetchHistoryForMonth(year, month);
+
+  // Build lookup by date → { workout, meals, sleep, steps }
+  const byDate = {};
+  for (const s of histDataCache.sessions) {
+    (byDate[s.date] ||= {}).workout = s;
+  }
+  for (const m of histDataCache.meals) {
+    (byDate[m.date] ||= {}).meals = (byDate[m.date].meals || 0) + 1;
+  }
+  for (const a of histDataCache.activity) {
+    const d = byDate[a.date] ||= {};
+    if (a.steps)        d.steps = a.steps;
+    if (a.active_kcal)  d.active_kcal = a.active_kcal;
+  }
+  for (const m of histDataCache.metrics) {
+    const d = byDate[m.date] ||= {};
+    if (m.sleep_total_h) d.sleep = m.sleep_total_h;
+  }
+
+  // Grid
+  const first = new Date(year, month, 1);
+  const last  = new Date(year, month + 1, 0);
+  const startDow = (first.getDay() + 6) % 7; // Monday = 0
+  const daysInMonth = last.getDate();
+  const today = new Date(); today.setHours(0,0,0,0);
+  const todayIso = today.toISOString().slice(0,10);
+
+  const headers = ['M','T','W','T','F','S','S'].map(l => `<div class="hc-head">${l}</div>`).join('');
+  let cells = '';
+  for (let i = 0; i < startDow; i++) cells += `<div class="hc-cell empty"></div>`;
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dt = new Date(year, month, d);
+    const iso = dt.toISOString().slice(0,10);
+    const data = byDate[iso] || {};
+    const isFuture = dt > today;
+    const isToday  = iso === todayIso;
+    const dots = `
+      ${data.workout ? '<span class="d-dot workout" title="Workout"></span>' : ''}
+      ${data.meals   ? '<span class="d-dot meals"   title="Meals"></span>'   : ''}
+      ${data.sleep   ? '<span class="d-dot sleep"   title="Sleep"></span>'   : ''}
+      ${data.steps   ? '<span class="d-dot steps"   title="Steps"></span>'   : ''}
+    `;
+    cells += `<button class="hc-cell${isToday?' today':''}${isFuture?' future':''}" data-day-iso="${iso}">
+      <span class="dn">${d}</span>
+      <div class="dots">${dots}</div>
+    </button>`;
+  }
+
+  calEl.innerHTML = `
+    <div class="hc-head-row">${headers}</div>
+    <div class="hc-grid">${cells}</div>
+    <div class="hist-summary">${renderHistorySummary(byDate, year, month)}</div>
+  `;
+
+  calEl.querySelectorAll('[data-day-iso]').forEach(b =>
+    b.addEventListener('click', () => openDayDetailSheet(b.dataset.dayIso))
+  );
+}
+
+function renderHistorySummary(byDate, year, month) {
+  const entries = Object.values(byDate);
+  const workouts = entries.filter(e => e.workout).length;
+  const sleepEntries = entries.filter(e => e.sleep).map(e => e.sleep);
+  const avgSleep = sleepEntries.length ? (sleepEntries.reduce((a,b)=>a+b,0) / sleepEntries.length).toFixed(1) : '—';
+  const totalSteps = entries.reduce((a,e) => a + (e.steps || 0), 0);
+  return `<div class="hs-row">
+    <div class="hs-stat"><div class="n">${workouts}</div><div class="l">workouts</div></div>
+    <div class="hs-stat"><div class="n">${avgSleep}${avgSleep!=='—'?'<small>h</small>':''}</div><div class="l">avg sleep</div></div>
+    <div class="hs-stat"><div class="n">${totalSteps.toLocaleString('en-GB')}</div><div class="l">total steps</div></div>
+  </div>`;
+}
+
+function openDayDetailSheet(iso) {
+  const dt = new Date(iso);
+  const label = dt.toLocaleDateString('en-GB', { weekday:'long', day:'numeric', month:'long' });
+  const workout = histDataCache.sessions.find(s => s.date === iso);
+  const dayMeals  = histDataCache.meals.filter(m => m.date === iso);
+  const activity  = histDataCache.activity.find(a => a.date === iso);
+  const metrics   = histDataCache.metrics.find(m => m.date === iso);
+
+  // Macros total
+  let p=0, f=0, c=0, al=0;
+  for (const m of dayMeals) {
+    p  += Number(m.protein_g)  || 0;
+    f  += Number(m.fat_g)      || 0;
+    c  += Number(m.carbs_g)    || 0;
+    al += Number(m.alcohol_g)  || 0;
+  }
+  const kcalIn = Math.round(p*4 + f*9 + c*4 + al*7);
+  const bmr = userSettingsCache?.bmr || 2046;
+  const neatBase = userSettingsCache?.neat_base || 250;
+  const steps = activity?.steps || 0;
+  const extraNeat = Math.floor(Math.max(0, steps - 5000) / 1000) * 30;
+  const active = activity?.active_kcal || workout?.active_kcal || 0;
+  const tdee = bmr + neatBase + extraNeat + Number(active);
+  const balance = kcalIn - tdee;
+  const sleepTotal = metrics?.sleep_total_h;
+
+  openSheet(`<div class="sheet-handle"></div>
+    <div class="sheet-header"><div class="sheet-title">${esc(label)}</div><button class="sheet-close" id="sheet-close">✕</button></div>
+
+    <div class="dd-grid">
+      <div class="dd-tile"><div class="l">Protein</div><div class="n">${Math.round(p)}<small>g</small></div></div>
+      <div class="dd-tile"><div class="l">Fat</div><div class="n">${Math.round(f)}<small>g</small></div></div>
+      <div class="dd-tile"><div class="l">Carbs</div><div class="n">${Math.round(c)}<small>g</small></div></div>
+      <div class="dd-tile"><div class="l">kcal in</div><div class="n">${kcalIn}</div></div>
+      <div class="dd-tile"><div class="l">TDEE</div><div class="n">${Math.round(tdee)}</div></div>
+      <div class="dd-tile"><div class="l">Balance</div><div class="n ${balance<0?'go':'caution'}">${balance>=0?'+':''}${Math.round(balance)}</div></div>
+    </div>
+
+    <div class="dd-sec">
+      <div class="dd-sec-h">🏋️ Workout</div>
+      ${workout ? `<div class="dd-row"><div class="dd-main">${esc(workout.name || workout.type)}</div><div class="dd-aux">${workout.duration_min || '—'} min · ${workout.active_kcal || '—'} kcal</div></div>` : '<div class="dd-empty">No workout logged</div>'}
+    </div>
+
+    <div class="dd-sec">
+      <div class="dd-sec-h">😴 Sleep</div>
+      ${metrics && sleepTotal ? `
+        <div class="dd-row"><div class="dd-main">${sleepTotal.toFixed(1)} h total</div><div class="dd-aux">HRV ${metrics.hrv_ms || '—'} ms · RHR ${metrics.rhr_bpm || '—'} bpm</div></div>
+        <div class="dd-sleep-bar">
+          ${metrics.sleep_deep_h  ? `<span class="s-deep"  style="flex:${metrics.sleep_deep_h}"  title="Deep ${metrics.sleep_deep_h}h"></span>`  : ''}
+          ${metrics.sleep_rem_h   ? `<span class="s-rem"   style="flex:${metrics.sleep_rem_h}"   title="REM ${metrics.sleep_rem_h}h"></span>`   : ''}
+          ${metrics.sleep_light_h ? `<span class="s-light" style="flex:${metrics.sleep_light_h}" title="Light ${metrics.sleep_light_h}h"></span>` : ''}
+          ${metrics.sleep_awake_h ? `<span class="s-awake" style="flex:${metrics.sleep_awake_h}" title="Awake ${metrics.sleep_awake_h}h"></span>` : ''}
+        </div>
+        <div class="dd-sleep-key">
+          ${metrics.sleep_deep_h  ? `<span><i class="k-deep"></i>Deep ${metrics.sleep_deep_h}h</span>`  : ''}
+          ${metrics.sleep_rem_h   ? `<span><i class="k-rem"></i>REM ${metrics.sleep_rem_h}h</span>`   : ''}
+          ${metrics.sleep_light_h ? `<span><i class="k-light"></i>Light ${metrics.sleep_light_h}h</span>` : ''}
+          ${metrics.sleep_awake_h ? `<span><i class="k-awake"></i>Awake ${metrics.sleep_awake_h}h</span>` : ''}
+        </div>
+      ` : '<div class="dd-empty">No sleep data</div>'}
+    </div>
+
+    <div class="dd-sec">
+      <div class="dd-sec-h">👟 Activity</div>
+      <div class="dd-row"><div class="dd-main">${steps.toLocaleString('en-GB')} steps</div><div class="dd-aux">+${extraNeat} kcal NEAT from steps</div></div>
+    </div>
+
+    <div class="dd-sec">
+      <div class="dd-sec-h">🍽️ Meals</div>
+      <div class="dd-row"><div class="dd-main">${dayMeals.length} entr${dayMeals.length===1?'y':'ies'}</div><div class="dd-aux">${kcalIn} kcal</div></div>
+    </div>
+  `);
+  document.getElementById('sheet-close').addEventListener('click', closeSheet);
 }
 
 // ---- BUILD (type picker) ----
@@ -5692,6 +6031,133 @@ async function wireStepsCard() {
     btn.disabled = false; btn.textContent = 'Save';
     if (ok) toast(`Steps saved · NEAT ${computeNeatFromSteps(n).total} kcal`);
   });
+}
+
+/* ============================================================
+   MONTHLY REPORT card (Home) — last 30-day rollup for quick scan
+   ============================================================ */
+async function hydrateMonthlyReport() {
+  const bodyEl    = document.getElementById('mr-body');
+  const rangeEl   = document.getElementById('mr-range');
+  const trendsEl  = document.getElementById('mr-trends');
+  const goalSec   = document.getElementById('mr-goal-sec');
+  const goalH     = document.getElementById('mr-goal-h');
+  const goalBody  = document.getElementById('mr-goal');
+  if (!bodyEl) return;
+
+  const now = new Date();
+  const from = new Date(now); from.setDate(from.getDate() - 30);
+  const iso = d => d.toISOString().slice(0,10);
+  if (rangeEl) rangeEl.textContent = `${from.toLocaleDateString('en-GB',{day:'numeric',month:'short'})} – ${now.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}`;
+
+  try {
+    const [meals, sess, act, met] = await Promise.all([
+      sb.from('meal_log').select('date, protein_g, fat_g, carbs_g, alcohol_g').gte('date', iso(from)).lte('date', iso(now)).limit(5000),
+      sb.from('training_sessions').select('date, name, type, duration_min, active_kcal').gte('date', iso(from)).lte('date', iso(now)),
+      sb.from('daily_activity').select('date, steps, active_kcal').gte('date', iso(from)).lte('date', iso(now)),
+      sb.from('daily_metrics').select('date, sleep_total_h, sleep_deep_h, sleep_rem_h, sleep_light_h, sleep_awake_h').gte('date', iso(from)).lte('date', iso(now)),
+    ]);
+    const mealsData = meals.data || [];
+    const sessData  = sess.data  || [];
+    const actData   = act.data   || [];
+    const metData   = met.data   || [];
+
+    // Macros per day → average
+    const perDay = {};
+    for (const m of mealsData) {
+      const d = perDay[m.date] ||= { p:0, f:0, c:0, a:0 };
+      d.p += Number(m.protein_g) || 0;
+      d.f += Number(m.fat_g)     || 0;
+      d.c += Number(m.carbs_g)   || 0;
+      d.a += Number(m.alcohol_g) || 0;
+    }
+    const mealsDays = Object.values(perDay);
+    const n = mealsDays.length || 1;
+    const avg = ['p','f','c','a'].reduce((o,k) => (o[k] = mealsDays.reduce((s,d)=>s+d[k],0) / n, o), {});
+    const avgKcalIn = Math.round(avg.p*4 + avg.f*9 + avg.c*4 + avg.a*7);
+
+    // Caloric balance — sum over days we have data (meals or activity)
+    const bmr = userSettingsCache?.bmr || 2046;
+    const neatBase = userSettingsCache?.neat_base || 250;
+    const activeByDate = Object.fromEntries(actData.map(a => [a.date, a]));
+    const workoutByDate = {}; for (const s of sessData) workoutByDate[s.date] = s;
+    const trackedDays = new Set([...Object.keys(perDay), ...Object.keys(activeByDate)]);
+    let totalKcalIn = 0, totalTdee = 0;
+    for (const dateIso of trackedDays) {
+      const m = perDay[dateIso];
+      const a = activeByDate[dateIso];
+      const steps = a?.steps || 0;
+      const extraNeat = Math.floor(Math.max(0, steps - 5000) / 1000) * 30;
+      const active = a?.active_kcal || workoutByDate[dateIso]?.active_kcal || 0;
+      totalKcalIn += m ? Math.round(m.p*4 + m.f*9 + m.c*4 + m.a*7) : 0;
+      totalTdee   += bmr + neatBase + extraNeat + Number(active);
+    }
+    const balance = totalKcalIn - totalTdee;
+
+    // Sleep avg
+    const sl = metData.filter(x => x.sleep_total_h);
+    const sleepAvg = sl.length ? sl.reduce((s,x)=>s+Number(x.sleep_total_h), 0)/sl.length : null;
+    const deepAvg  = sl.length ? sl.reduce((s,x)=>s+(Number(x.sleep_deep_h)||0), 0)/sl.length  : 0;
+    const remAvg   = sl.length ? sl.reduce((s,x)=>s+(Number(x.sleep_rem_h)||0), 0)/sl.length   : 0;
+    const lightAvg = sl.length ? sl.reduce((s,x)=>s+(Number(x.sleep_light_h)||0), 0)/sl.length : 0;
+    const awakeAvg = sl.length ? sl.reduce((s,x)=>s+(Number(x.sleep_awake_h)||0), 0)/sl.length : 0;
+
+    bodyEl.innerHTML = `
+      <div class="mr-tile"><div class="l">Avg macros/day</div><div class="v">${Math.round(avg.p)}<small>P</small> · ${Math.round(avg.f)}<small>F</small> · ${Math.round(avg.c)}<small>C</small></div></div>
+      <div class="mr-tile"><div class="l">Avg kcal in</div><div class="v">${avgKcalIn}<small>kcal</small></div></div>
+      <div class="mr-tile"><div class="l">Balance sum</div><div class="v" style="color:${balance<0?'var(--go)':'var(--caution)'}">${balance>=0?'+':''}${Math.round(balance).toLocaleString('en-GB')}<small>kcal</small></div></div>
+      <div class="mr-tile"><div class="l">Workouts</div><div class="v">${sessData.length}<small>sessions</small></div></div>
+      <div class="mr-tile" style="grid-column:1 / -1"><div class="l">Avg sleep ${sl.length?`· ${sl.length} nights`:''}</div><div class="v">${sleepAvg!==null?sleepAvg.toFixed(1):'—'}<small>h total</small>${sl.length?` · ${remAvg.toFixed(1)} REM · ${deepAvg.toFixed(1)} deep · ${lightAvg.toFixed(1)} light · ${awakeAvg.toFixed(1)} awake`:''}</div></div>
+    `;
+
+    // Trends — placeholders until Luca is wired for retrospective analysis
+    const trends = buildMonthTrends({ avg, sessData, sleepAvg, balance, mealsDays });
+    trendsEl.innerHTML = trends.map(t => `<div class="mr-trend ${t.placeholder?'placeholder':''}">${esc(t.text)}</div>`).join('');
+
+    // Goal
+    const p = userProfileCache || {};
+    if (p.event_target && p.event_date) {
+      goalSec.hidden = false;
+      const daysLeft = Math.ceil((new Date(p.event_date) - new Date()) / 86400000);
+      goalH.textContent = `Toward ${p.event_target} · ${daysLeft} day${daysLeft===1?'':'s'} left`;
+      const items = buildGoalInsights({ event:p.event_target, daysLeft, sessData, balance, sleepAvg });
+      goalBody.innerHTML = items.map(it =>
+        `<div class="mr-goal-row"><span class="k">${esc(it.k)}</span><span class="v ${it.sign>0?'pos':'neg'}">${esc(it.v)}</span></div>`
+      ).join('');
+    } else {
+      goalSec.hidden = true;
+    }
+  } catch (e) {
+    console.error('[monthly report]', e);
+    bodyEl.innerHTML = `<div style="grid-column:1 / -1; color:var(--muted); text-align:center; font-size:12px; padding:20px">Couldn't load report · ${esc(e.message||'error')}</div>`;
+  }
+}
+
+function buildMonthTrends({ avg, sessData, sleepAvg, balance, mealsDays }) {
+  const out = [];
+  if (sessData.length) {
+    const weeklyRate = (sessData.length / 30 * 7).toFixed(1);
+    out.push({ text: `• ${weeklyRate} sessions/week on average` });
+  }
+  if (mealsDays.length && avg.p < 180) out.push({ text: `• Protein avg ${Math.round(avg.p)} g is below your 200 g floor — add a yogurt or scoop` });
+  else if (mealsDays.length && avg.p >= 180) out.push({ text: `• Protein holding at ${Math.round(avg.p)} g/day — on target` });
+  if (sleepAvg !== null && sleepAvg < 7) out.push({ text: `• Sleep averaging ${sleepAvg.toFixed(1)} h — short of a 7+ h window` });
+  else if (sleepAvg !== null) out.push({ text: `• Sleep ${sleepAvg.toFixed(1)} h/night — recovery runway is there` });
+  if (balance < -3000) out.push({ text: `• Running a ~${Math.abs(Math.round(balance/30))} kcal/day deficit — consistent, sustainable range` });
+  else if (balance > 3000) out.push({ text: `• Running a surplus of ~${Math.round(balance/30)} kcal/day — intentional? If not, pull carbs down 10%` });
+  // Keep to 3
+  const final = out.slice(0, 3);
+  while (final.length < 3) final.push({ text:'• Luca needs 2+ weeks of data to spot this trend', placeholder:true });
+  return final;
+}
+
+function buildGoalInsights({ event, daysLeft, sessData, balance, sleepAvg }) {
+  const insights = [];
+  if (daysLeft > 0) insights.push({ k:`Weeks until ${event}`, v:`${Math.ceil(daysLeft/7)}`, sign: daysLeft < 60 ? -1 : 1 });
+  if (sessData.length)   insights.push({ k:'Training rate', v:`${(sessData.length/30*7).toFixed(1)}/wk`, sign: (sessData.length/30*7) >= 4 ? 1 : -1 });
+  if (sleepAvg !== null) insights.push({ k:'Sleep floor',  v:`${sleepAvg.toFixed(1)} h`, sign: sleepAvg >= 7 ? 1 : -1 });
+  if (balance < 0)       insights.push({ k:'Energy balance', v:`−${Math.abs(Math.round(balance/30))} kcal/d`, sign: Math.abs(balance/30) < 300 ? 1 : -1 });
+  return insights.slice(0, 5);
 }
 
 /* ============================================================
