@@ -456,6 +456,52 @@ code { font-family:var(--mono); font-size:13.5px; }
 .brand-actions { display:flex; flex-direction:column; gap:8px; }
 .brand-actions .btn { width:100%; justify-content:center; }
 
+/* Plan next week card (Home) */
+.plan-next-card { width:100%; display:flex; align-items:center; gap:12px; background:var(--surface); border:1px solid var(--line); border-radius:var(--r-box); padding:14px 16px; margin:12px 0 20px; cursor:pointer; text-align:left; transition:border-color 120ms, background 120ms; font-family:var(--font); color:var(--text); position:relative; }
+.plan-next-card:hover { border-color:var(--primary); background:var(--primary-soft); }
+.plan-next-card.needs-plan { border-left:4px solid var(--caution); }
+.plan-next-icon { width:40px; height:40px; border-radius:var(--r-control); background:var(--primary-soft); color:var(--primary); display:flex; align-items:center; justify-content:center; font-size:20px; flex-shrink:0; }
+.plan-next-body { flex:1; min-width:0; }
+.plan-next-title { font-size:14px; font-weight:800; color:var(--text); letter-spacing:-0.01em; }
+.plan-next-sub   { font-size:12px; color:var(--muted); margin-top:3px; line-height:1.4; }
+
+/* Groceries screen */
+.grocery-sec { margin-bottom:18px; }
+.grocery-sec .grocery-head { font-size:11px; letter-spacing:0.12em; text-transform:uppercase; font-weight:800; color:var(--primary); padding:0 2px 8px; display:flex; align-items:center; gap:6px; }
+.grocery-sec .grocery-head .ic { font-size:14px; }
+.grocery-list { background:var(--surface); border:1px solid var(--line); border-radius:var(--r-box); overflow:hidden; }
+.grocery-row { display:grid; grid-template-columns:28px 1fr auto; gap:10px; align-items:center; padding:12px 14px; border-top:1px solid var(--line); transition:background 120ms; }
+.grocery-row:first-child { border-top:0; }
+.grocery-row.done { opacity:0.45; }
+.grocery-row.done .nm { text-decoration:line-through; }
+.grocery-row .check { width:24px; height:24px; border:2px solid var(--line); border-radius:6px; background:var(--surface); display:flex; align-items:center; justify-content:center; cursor:pointer; color:transparent; font-size:14px; transition:all 120ms; }
+.grocery-row .check.on { background:var(--primary); border-color:var(--primary); color:var(--primary-ink); }
+.grocery-row .info { min-width:0; cursor:pointer; }
+.grocery-row .info .nm { font-size:14px; font-weight:700; color:var(--text); }
+.grocery-row .info .sub { font-size:12px; color:var(--muted); margin-top:2px; }
+.grocery-row .rm { background:none; border:0; color:var(--muted); font-size:14px; padding:4px 8px; cursor:pointer; }
+
+/* Week planner screen */
+.wp-focus { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:16px; }
+.wp-focus button { background:var(--surface); border:1px solid var(--line); border-radius:999px; padding:6px 12px; font-size:12px; font-weight:700; color:var(--muted); cursor:pointer; transition:all 120ms; font-family:var(--font); }
+.wp-focus button.on { background:var(--primary); border-color:var(--primary); color:var(--primary-ink); }
+.wp-day { background:var(--surface); border:1px solid var(--line); border-radius:var(--r-box); margin-bottom:10px; overflow:hidden; }
+.wp-day-head { display:flex; justify-content:space-between; align-items:center; padding:10px 14px; background:var(--surface-2); border-bottom:1px solid var(--line); }
+.wp-day-head .dow { font-size:13px; font-weight:800; color:var(--text); letter-spacing:-0.01em; }
+.wp-day-head .date { font-size:11px; color:var(--muted); font-family:var(--mono); }
+.wp-day-body { padding:10px 14px; display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.wp-slot { display:flex; flex-direction:column; gap:4px; }
+.wp-slot label { font-size:10px; letter-spacing:0.08em; text-transform:uppercase; color:var(--muted); font-weight:800; }
+.wp-slot select { font-family:var(--font); font-size:13px; font-weight:600; color:var(--text); background:var(--surface-2); border:1px solid var(--line); border-radius:var(--r-control); padding:8px 10px; cursor:pointer; outline:none; }
+.wp-slot select:focus { border-color:var(--primary); }
+.wp-note { grid-column:1 / -1; padding-top:4px; }
+.wp-note input { width:100%; font-family:var(--font); font-size:12px; color:var(--text); background:transparent; border:0; border-bottom:1px dashed var(--line); padding:4px 0; outline:none; }
+.wp-note input::placeholder { color:var(--muted); font-style:italic; }
+.wp-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:16px 0 8px; }
+.wp-luca { background:linear-gradient(135deg, var(--primary-soft), #FFFFFF); border:1px dashed var(--primary); color:var(--text); font-weight:700; }
+.wp-luca iconify-icon { color:var(--primary); }
+.wp-save-banner { display:flex; align-items:center; justify-content:center; gap:8px; padding:12px; font-size:12px; color:var(--muted); background:var(--surface-2); border:1px solid var(--line); border-radius:var(--r-box); margin-top:12px; }
+
 /* Kitchen / Pantry */
 .kitchen-map-card { background:var(--surface); border:1px solid var(--line); border-radius:var(--r-box); padding:14px; margin-bottom:12px; overflow:hidden; }
 .kitchen-svg { display:block; width:100%; height:auto; max-height:52vh; }
@@ -1562,6 +1608,8 @@ function renderCurrentTab() {
   else if (currentTab==='coach') renderCoach();
   else if (currentTab==='me') renderMe();
   else if (currentTab==='pantry') renderPantry();
+  else if (currentTab==='groceries') renderGroceries();
+  else if (currentTab==='weekplan') renderWeekPlanner();
   else if (currentTab==='foods') renderFoodsInHub();     // library CRUD (reachable via Add food)
   else if (currentTab==='dishes') renderDishesInHub();   // library CRUD
   // Legacy nutrition-detail alias → Food tab
@@ -1708,6 +1756,15 @@ async function renderToday() {
       </div>
     </div>
 
+    <button class="plan-next-card" id="plan-next-week">
+      <div class="plan-next-icon"><iconify-icon icon="fluent:calendar-ltr-20-filled"></iconify-icon></div>
+      <div class="plan-next-body">
+        <div class="plan-next-title">Plan next week</div>
+        <div class="plan-next-sub" id="plan-next-sub">Training, nutrition, groceries · with Luca or solo</div>
+      </div>
+      <svg class="luca-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+    </button>
+
     <div class="section">
       <div class="section-header"><div class="section-title">Quick · ask Luca</div></div>
       <button class="luca-card" id="luca-open">
@@ -1729,7 +1786,10 @@ async function renderToday() {
   document.getElementById('add-meal-btn').addEventListener('click',()=>openMealComposer());
   document.getElementById('add-workout-btn').addEventListener('click',()=>{ currentTab='train'; renderCurrentTab(); });
   document.getElementById('week-open-plan').addEventListener('click',()=>{ currentTab='train'; trView = 'home'; renderCurrentTab(); });
+  document.getElementById('plan-next-week').addEventListener('click',()=>{ currentTab='weekplan'; renderCurrentTab(); });
   document.getElementById('luca-open').addEventListener('click',()=>{ currentTab='coach'; renderCurrentTab(); });
+  // Update the "Plan next week" sub-line with status
+  updatePlanNextSub();
   wireTabBar();
 
   // Mark today's weekday
@@ -2503,7 +2563,16 @@ let pantryCache = [];
 
 async function fetchPantry() {
   const {data,error}=await sb.from('pantry_items').select('*').order('created_at',{ascending:false});
-  if (error) { console.error(error); toast('Failed to load pantry'); return []; }
+  if (error) {
+    console.error('[pantry] fetch error', error);
+    // Surface the real reason — table missing, RLS blocked, column missing, etc.
+    const msg = error.code === '42P01' ? 'pantry_items table missing — run the migration' :
+                error.code === 'PGRST205' ? 'pantry_items not in schema cache — reload Supabase' :
+                error.code === '42501' ? 'RLS denies pantry read — check policies' :
+                `Pantry: ${error.message}`;
+    toast(msg);
+    return [];
+  }
   return data||[];
 }
 
@@ -3974,8 +4043,9 @@ async function renderFood() {
       <div class="kpi balance"><div class="label">Balance</div><div class="value">0<small>kcal</small></div><div class="delta">—</div></div>
     </div>
 
-    <div class="quick-actions">
-      <button class="btn btn-primary btn-block" id="food-add-meal"><iconify-icon icon="fluent:food-20-filled"></iconify-icon> Log meal</button>
+    <div class="quick-actions" style="display:grid; grid-template-columns:1fr 1fr; gap:8px">
+      <button class="btn btn-primary" id="food-add-meal"><iconify-icon icon="fluent:food-20-filled"></iconify-icon> Log meal</button>
+      <button class="btn btn-secondary" id="food-open-groceries"><iconify-icon icon="fluent:cart-20-filled"></iconify-icon> Groceries</button>
     </div>
 
     <button class="food-pantry-btn" id="food-open-pantry">
@@ -3994,6 +4064,7 @@ async function renderFood() {
   wireBackBtn('today');
   document.getElementById('food-add-meal').addEventListener('click', () => openMealComposer());
   document.getElementById('food-open-pantry').addEventListener('click', () => { currentTab = 'pantry'; renderCurrentTab(); });
+  document.getElementById('food-open-groceries').addEventListener('click', () => { currentTab = 'groceries'; renderCurrentTab(); });
 
   // Active kcal input
   const akEl = document.getElementById('active-kcal-input');
@@ -5498,6 +5569,412 @@ function trRelTime(iso) {
   if (diff < 86400 * 7) return Math.floor(diff / 86400) + 'd ago';
   return then.toLocaleDateString('en-GB', { day:'numeric', month:'short' });
 }
+
+/* ============================================================
+   GROCERIES tab — open grocery list grouped by kitchen zone
+   ============================================================ */
+let groceriesCache = [];
+
+async function fetchGroceries() {
+  const { data, error } = await sb.from('grocery_items').select('*').order('created_at', { ascending: false });
+  if (error) {
+    console.error('[groceries] fetch error', error);
+    const msg = error.code === '42P01' ? 'grocery_items table missing — run migration' :
+                error.code === 'PGRST205' ? 'grocery_items not in schema cache — reload Supabase' :
+                `Groceries: ${error.message}`;
+    toast(msg);
+    return [];
+  }
+  return data || [];
+}
+
+async function renderGroceries() {
+  app.innerHTML = `<div class="screen">
+    <div style="display:flex; align-items:center; margin-bottom:24px; gap:8px">
+      <button class="page-back" id="page-back-btn" aria-label="Back"><iconify-icon icon="fluent:chevron-left-20-filled"></iconify-icon></button>
+      <div style="flex:1"><div class="app-title">Groceries</div><div class="app-sub" id="gr-sub">Loading…</div></div>
+    </div>
+    <div class="kitchen-cta">
+      <button class="btn btn-primary" id="gr-add"><iconify-icon icon="fluent:add-20-filled"></iconify-icon> Add item</button>
+      <button class="btn btn-secondary" id="gr-from-plan">From next week's plan</button>
+    </div>
+    <div id="gr-content"><div class="loading" style="min-height:40vh">Loading</div></div>
+  </div>${tabBarHTML()}`;
+  wireTabBar();
+  wireBackBtn('food');
+  document.getElementById('gr-add').addEventListener('click', () => openGroceryItemForm(null));
+  document.getElementById('gr-from-plan').addEventListener('click', generateGroceriesFromPlan);
+  groceriesCache = await fetchGroceries();
+  renderGroceriesContent();
+}
+
+function renderGroceriesContent() {
+  const content = document.getElementById('gr-content');
+  const subEl   = document.getElementById('gr-sub');
+  if (!content) return;
+
+  const open = groceriesCache.filter(g => !g.done);
+  const done = groceriesCache.filter(g => g.done);
+
+  if (subEl) subEl.textContent = `${open.length} to buy${done.length?` · ${done.length} done`:''}`;
+
+  if (!open.length && !done.length) {
+    content.innerHTML = `<div class="empty-state">
+      <div class="big">List empty</div>
+      Build it while you plan next week, or add items by hand.<br>
+      <button class="btn btn-primary" id="gr-empty-add" style="margin-top:14px">+ Add first item</button>
+    </div>`;
+    document.getElementById('gr-empty-add').addEventListener('click', () => openGroceryItemForm(null));
+    return;
+  }
+
+  // Group OPEN by zone
+  const grouped = {};
+  const unzoned = [];
+  for (const loc of PANTRY_LOCATIONS) grouped[loc.id] = [];
+  for (const g of open) {
+    if (g.zone && grouped[g.zone]) grouped[g.zone].push(g);
+    else if (g.zone && LEGACY_LOC_MAP[g.zone]) grouped[LEGACY_LOC_MAP[g.zone]].push(g);
+    else unzoned.push(g);
+  }
+
+  const openHtml = PANTRY_LOCATIONS.map(loc => {
+    const list = grouped[loc.id];
+    if (!list.length) return '';
+    return `<div class="grocery-sec">
+      <div class="grocery-head"><span class="ic">${loc.ic}</span> ${esc(loc.label)}</div>
+      <div class="grocery-list">${list.map(renderGroceryRow).join('')}</div>
+    </div>`;
+  }).join('') + (unzoned.length ? `
+    <div class="grocery-sec">
+      <div class="grocery-head">📝 Unzoned</div>
+      <div class="grocery-list">${unzoned.map(renderGroceryRow).join('')}</div>
+    </div>` : '');
+
+  const doneHtml = done.length ? `
+    <div class="grocery-sec" style="opacity:0.85">
+      <div class="grocery-head" style="color:var(--muted)">✓ Done · ${done.length}</div>
+      <div class="grocery-list">${done.map(renderGroceryRow).join('')}</div>
+    </div>` : '';
+
+  content.innerHTML = openHtml + doneHtml;
+
+  // Wire checks and clicks
+  content.querySelectorAll('[data-gr-check]').forEach(b => b.addEventListener('click', e => {
+    e.stopPropagation(); toggleGroceryDone(b.dataset.grCheck);
+  }));
+  content.querySelectorAll('[data-gr-edit]').forEach(b => b.addEventListener('click', () => {
+    const g = groceriesCache.find(x => x.id === b.dataset.grEdit); if (g) openGroceryItemForm(g);
+  }));
+  content.querySelectorAll('[data-gr-rm]').forEach(b => b.addEventListener('click', e => {
+    e.stopPropagation(); deleteGrocery(b.dataset.grRm);
+  }));
+}
+
+function renderGroceryRow(g) {
+  return `<div class="grocery-row ${g.done ? 'done':''}" data-id="${g.id}">
+    <button class="check ${g.done?'on':''}" data-gr-check="${g.id}" aria-label="Toggle done">✓</button>
+    <div class="info" data-gr-edit="${g.id}">
+      <div class="nm">${esc(g.name)}</div>
+      <div class="sub">${esc(g.quantity_text || '—')}${g.source && g.source !== 'manual' ? ` · ${esc(g.source)}` : ''}</div>
+    </div>
+    <button class="rm" data-gr-rm="${g.id}" title="Remove">✕</button>
+  </div>`;
+}
+
+async function toggleGroceryDone(id) {
+  const g = groceriesCache.find(x => x.id === id); if (!g) return;
+  const newDone = !g.done;
+  const { error } = await sb.from('grocery_items').update({
+    done: newDone,
+    done_at: newDone ? new Date().toISOString() : null,
+  }).eq('id', id);
+  if (error) { toast('Update failed: ' + error.message); return; }
+  g.done = newDone;
+  g.done_at = newDone ? new Date().toISOString() : null;
+  renderGroceriesContent();
+}
+
+async function deleteGrocery(id) {
+  const { error } = await sb.from('grocery_items').delete().eq('id', id);
+  if (error) { toast('Delete failed: ' + error.message); return; }
+  groceriesCache = groceriesCache.filter(g => g.id !== id);
+  renderGroceriesContent();
+}
+
+function openGroceryItemForm(g) {
+  const isEdit = !!g;
+  const f = g || { name:'', quantity_text:'', zone:null, notes:'' };
+  openSheet(`<div class="sheet-handle"></div>
+    <div class="sheet-header"><div class="sheet-title">${isEdit?'Edit item':'Add to list'}</div><button class="sheet-close" id="sheet-close">✕</button></div>
+
+    <div class="field"><label>Name</label><div class="input"><input type="text" id="gr-name" placeholder="e.g. Bananas, Barilla Penne" value="${esc(f.name)}"></div></div>
+
+    <div class="field"><label>Quantity <span style="color:var(--muted); font-weight:400">· optional</span></label><div class="input"><input type="text" id="gr-qty" placeholder="e.g. 500g, 2 packs" value="${esc(f.quantity_text||'')}"></div></div>
+
+    <div class="field"><label>Kitchen zone <span style="color:var(--muted); font-weight:400">· optional</span></label>
+      <div class="loc-picker" id="gr-zone">
+        <button type="button" data-loc="" class="${!f.zone?'on':''}"><span class="ic">📝</span><span class="lb">Unzoned</span></button>
+        ${PANTRY_LOCATIONS.map(l => `<button type="button" data-loc="${l.id}" class="${f.zone===l.id?'on':''}"><span class="ic">${l.ic}</span><span class="lb">${l.label}</span></button>`).join('')}
+      </div>
+    </div>
+
+    <div class="field"><label>Notes <span style="color:var(--muted); font-weight:400">· optional</span></label><div class="input"><input type="text" id="gr-notes" placeholder="e.g. organic, for Sunday prep" value="${esc(f.notes||'')}"></div></div>
+
+    <div style="display:flex; gap:12px; margin-top:24px">
+      ${isEdit?`<button class="btn btn-danger" id="gr-delete">Delete</button>`:''}
+      <button class="btn btn-primary btn-block" id="gr-save" style="flex:1">${isEdit?'Save':'Add'}</button>
+    </div>`);
+
+  document.getElementById('sheet-close').addEventListener('click', closeSheet);
+  let pickedZone = f.zone || null;
+  document.querySelectorAll('#gr-zone button').forEach(b => b.addEventListener('click', () => {
+    pickedZone = b.dataset.loc || null;
+    document.querySelectorAll('#gr-zone button').forEach(x => x.classList.toggle('on', x === b));
+  }));
+
+  document.getElementById('gr-save').addEventListener('click', async () => {
+    const name = document.getElementById('gr-name').value.trim();
+    if (!name) { toast('Name required'); return; }
+    const payload = {
+      user_id: currentUser.id,
+      name,
+      quantity_text: document.getElementById('gr-qty').value.trim() || null,
+      zone: pickedZone,
+      notes: document.getElementById('gr-notes').value.trim() || null,
+    };
+    const r = isEdit
+      ? await sb.from('grocery_items').update(payload).eq('id', g.id)
+      : await sb.from('grocery_items').insert(payload);
+    if (r.error) { toast('Save failed: ' + r.error.message); return; }
+    toast(isEdit ? 'Updated' : 'Added to list');
+    closeSheet();
+    groceriesCache = await fetchGroceries();
+    renderGroceriesContent();
+  });
+
+  if (isEdit) document.getElementById('gr-delete').addEventListener('click', async () => {
+    if (!confirm(`Remove "${g.name}"?`)) return;
+    await deleteGrocery(g.id);
+    closeSheet();
+  });
+}
+
+async function generateGroceriesFromPlan() {
+  // Pull latest draft/locked week_plan and queue a stub for each planned training day
+  const plan = await fetchLatestWeekPlan();
+  if (!plan) { toast('No week plan yet — plan next week first'); return; }
+  const trainingDays = (plan.training || []).filter(d => d.title && d.title !== 'Rest');
+  if (!trainingDays.length) { toast('Plan has no training days to source groceries from'); return; }
+  // Rough-cut shopping-list stub — Luca will refine via chat when he's wired to week_plans
+  const stubs = [
+    { name:'Chicken thighs (pack)', qty:'1.2 kg',  zone:'fridge' },
+    { name:'Greek yogurt 10%',      qty:'2 tubs',  zone:'fridge' },
+    { name:'Bananas',               qty:'6 pcs',   zone:'sideboard' },
+    { name:'Barilla Penne',         qty:'1 pack',  zone:'upper_middle' },
+    { name:'Jasmine rice',          qty:'1 kg',    zone:'upper_middle' },
+    { name:'Olive oil',             qty:'500 ml',  zone:'upper_middle' },
+    { name:'Mixed berries (frozen)',qty:'500 g',   zone:'freezer' },
+    { name:'Eggs',                  qty:'10 pcs',  zone:'fridge' },
+    { name:'Coffee beans',          qty:'500 g',   zone:'sideboard' },
+  ];
+  const rows = stubs.map(s => ({
+    user_id: currentUser.id, name: s.name, quantity_text: s.qty, zone: s.zone, source: 'weekly_plan',
+  }));
+  const { error } = await sb.from('grocery_items').insert(rows);
+  if (error) { toast('Could not generate: ' + error.message); return; }
+  toast(`Added ${rows.length} items from ${plan.focus || 'next week'}`);
+  groceriesCache = await fetchGroceries();
+  renderGroceriesContent();
+}
+
+/* ============================================================
+   WEEK PLANNER tab — plan upcoming week with Luca or manually
+   ============================================================ */
+const WP_TRAINING_OPTS = [
+  'Rest','Upper','Lower','Full body','Hyrox','Run · easy','Run · long','Run · threshold','Zone 2 bike','Zone 2 ergo','Airbike intervals','Hockey','Golf','Mobility',
+];
+const WP_NUTRITION_OPTS = ['Normal','Deficit','Maintenance','Surplus','Carb-up','Pre-race fuel','Recovery'];
+const WP_FOCUS_OPTS = ['Base build','Intensification','Deload','Race week','Recovery week','Custom'];
+
+function nextMondayISO() {
+  const d = new Date();
+  const dow = (d.getDay() + 6) % 7; // 0 = Mon
+  d.setHours(0,0,0,0);
+  d.setDate(d.getDate() + (7 - dow));
+  return d.toISOString().slice(0,10);
+}
+
+async function fetchLatestWeekPlan() {
+  const ws = nextMondayISO();
+  const { data, error } = await sb.from('week_plans').select('*').eq('week_start', ws).maybeSingle();
+  if (error && error.code !== 'PGRST116') { console.error('[week_plans] fetch error', error); return null; }
+  return data || null;
+}
+
+async function updatePlanNextSub() {
+  const el = document.getElementById('plan-next-sub');
+  if (!el) return;
+  const plan = await fetchLatestWeekPlan();
+  const ws = nextMondayISO();
+  const wd = new Date(ws);
+  const range = `${wd.toLocaleDateString('en-GB',{day:'numeric',month:'short'})} – ${new Date(wd.getTime()+6*86400000).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}`;
+  if (!plan) {
+    el.innerHTML = `<span style="color:var(--caution); font-weight:800">Not planned</span> · ${range}`;
+    document.getElementById('plan-next-week')?.classList.add('needs-plan');
+  } else {
+    const trained = (plan.training || []).filter(d => d.title && d.title !== 'Rest').length;
+    el.innerHTML = `${esc(plan.focus || 'Plan ready')} · ${trained} training day${trained===1?'':'s'} · ${range}`;
+    document.getElementById('plan-next-week')?.classList.remove('needs-plan');
+  }
+}
+
+let wpState = null; // { week_start, focus, training:[{day,title,notes}], nutrition:[{day,tag,notes}], notes, status }
+
+async function renderWeekPlanner() {
+  const ws = nextMondayISO();
+  const existing = await fetchLatestWeekPlan();
+  wpState = existing ? {
+    id: existing.id,
+    week_start: existing.week_start,
+    focus: existing.focus || null,
+    training: Array.isArray(existing.training) ? existing.training : [],
+    nutrition: Array.isArray(existing.nutrition?.days) ? existing.nutrition.days : [],
+    notes: existing.notes || '',
+    status: existing.status || 'draft',
+  } : {
+    id: null, week_start: ws, focus: null, training: [], nutrition: [], notes: '', status: 'draft',
+  };
+  // Fill 7 days if missing
+  for (let i = 0; i < 7; i++) {
+    if (!wpState.training[i])  wpState.training[i]  = { day: i, title: 'Rest', notes: '' };
+    if (!wpState.nutrition[i]) wpState.nutrition[i] = { day: i, tag: 'Normal', notes: '' };
+  }
+
+  const wd = new Date(wpState.week_start);
+  const range = `${wd.toLocaleDateString('en-GB',{day:'numeric',month:'short'})} – ${new Date(wd.getTime()+6*86400000).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}`;
+
+  app.innerHTML = `<div class="screen">
+    <div style="display:flex; align-items:center; margin-bottom:24px; gap:8px">
+      <button class="page-back" id="page-back-btn" aria-label="Back"><iconify-icon icon="fluent:chevron-left-20-filled"></iconify-icon></button>
+      <div style="flex:1"><div class="app-title">Plan next week</div><div class="app-sub">${esc(range)} · ${wpState.status}</div></div>
+    </div>
+
+    <div class="field" style="margin-bottom:14px">
+      <label>Focus</label>
+      <div class="wp-focus" id="wp-focus">
+        ${WP_FOCUS_OPTS.map(f => `<button type="button" data-focus="${esc(f)}" class="${wpState.focus===f?'on':''}">${esc(f)}</button>`).join('')}
+      </div>
+    </div>
+
+    <div class="wp-actions">
+      <button class="btn btn-secondary wp-luca" id="wp-ask-luca"><iconify-icon icon="fluent:bot-sparkle-20-filled"></iconify-icon> Ask Luca to plan</button>
+      <button class="btn btn-primary" id="wp-save">${wpState.id ? 'Update plan' : 'Save plan'}</button>
+    </div>
+
+    <div id="wp-days">${wpState.training.map((t, i) => wpDayHTML(i)).join('')}</div>
+
+    <div class="field" style="margin-top:14px">
+      <label>Week note <span style="color:var(--muted); font-weight:400">· overall intent, travel, sleep plan</span></label>
+      <div class="input"><textarea id="wp-notes" placeholder="e.g. Treviso HM cancelled, so quality run Wed. Travelling Fri — Sat easier.">${esc(wpState.notes || '')}</textarea></div>
+    </div>
+
+    <div class="wp-save-banner">Draft auto-fills the next-week card on Home · tap <strong>Update plan</strong> to persist</div>
+  </div>${tabBarHTML()}`;
+  wireTabBar();
+  wireBackBtn('today');
+
+  // Focus picker
+  document.querySelectorAll('#wp-focus button').forEach(b => b.addEventListener('click', () => {
+    wpState.focus = b.dataset.focus;
+    document.querySelectorAll('#wp-focus button').forEach(x => x.classList.toggle('on', x === b));
+  }));
+
+  // Day selects
+  wpState.training.forEach((_, i) => {
+    const t = document.getElementById(`wp-train-${i}`);
+    const n = document.getElementById(`wp-nutri-${i}`);
+    const no = document.getElementById(`wp-note-${i}`);
+    if (t)  t.addEventListener('change',  () => { wpState.training[i].title = t.value; });
+    if (n)  n.addEventListener('change',  () => { wpState.nutrition[i].tag  = n.value; });
+    if (no) no.addEventListener('input',  () => { wpState.training[i].notes = no.value; });
+  });
+
+  document.getElementById('wp-notes').addEventListener('input', e => { wpState.notes = e.target.value; });
+
+  document.getElementById('wp-ask-luca').addEventListener('click', wpAskLuca);
+  document.getElementById('wp-save').addEventListener('click', wpSave);
+}
+
+function wpDayHTML(i) {
+  const wd = new Date(wpState.week_start);
+  wd.setDate(wd.getDate() + i);
+  const dow = wd.toLocaleDateString('en-GB', { weekday:'long' });
+  const date = wd.toLocaleDateString('en-GB', { day:'numeric', month:'short' });
+  const t = wpState.training[i];
+  const n = wpState.nutrition[i];
+  return `<div class="wp-day">
+    <div class="wp-day-head"><div class="dow">${esc(dow)}</div><div class="date">${esc(date)}</div></div>
+    <div class="wp-day-body">
+      <div class="wp-slot">
+        <label>Training</label>
+        <select id="wp-train-${i}">
+          ${WP_TRAINING_OPTS.map(o => `<option value="${esc(o)}" ${t.title===o?'selected':''}>${esc(o)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="wp-slot">
+        <label>Nutrition</label>
+        <select id="wp-nutri-${i}">
+          ${WP_NUTRITION_OPTS.map(o => `<option value="${esc(o)}" ${n.tag===o?'selected':''}>${esc(o)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="wp-note"><input type="text" id="wp-note-${i}" placeholder="day note · travel, time, fuel timing" value="${esc(t.notes || '')}"></div>
+    </div>
+  </div>`;
+}
+
+async function wpSave() {
+  const payload = {
+    user_id:    currentUser.id,
+    week_start: wpState.week_start,
+    focus:      wpState.focus,
+    training:   wpState.training,
+    nutrition:  { days: wpState.nutrition },
+    notes:      wpState.notes || null,
+    status:     wpState.status || 'draft',
+    updated_at: new Date().toISOString(),
+  };
+  const r = wpState.id
+    ? await sb.from('week_plans').update(payload).eq('id', wpState.id)
+    : await sb.from('week_plans').insert(payload).select().single();
+  if (r.error) { toast('Save failed: ' + r.error.message); return; }
+  if (!wpState.id && r.data?.id) wpState.id = r.data.id;
+  toast('Plan saved');
+}
+
+async function wpAskLuca() {
+  // Rough-cut Luca autoplan — client-side heuristic for now; wire to Edge Function later.
+  const focus = wpState.focus || 'Base build';
+  const template = {
+    'Base build':      ['Lower','Run · easy','Upper','Zone 2 bike','Rest','Full body','Run · long'],
+    'Intensification': ['Lower','Run · threshold','Upper','Hyrox','Rest','Full body','Run · long'],
+    'Deload':          ['Mobility','Run · easy','Mobility','Zone 2 bike','Rest','Mobility','Run · easy'],
+    'Race week':       ['Upper','Run · easy','Mobility','Run · threshold','Rest','Rest','Hyrox'],
+    'Recovery week':   ['Rest','Mobility','Zone 2 bike','Rest','Mobility','Zone 2 bike','Rest'],
+    'Custom':          ['Lower','Run · easy','Upper','Zone 2 bike','Rest','Full body','Run · long'],
+  }[focus] || ['Lower','Run · easy','Upper','Zone 2 bike','Rest','Full body','Run · long'];
+
+  const nutritionTemplate = ['Normal','Deficit','Normal','Deficit','Normal','Carb-up','Recovery'];
+
+  for (let i = 0; i < 7; i++) {
+    wpState.training[i].title  = template[i];
+    wpState.nutrition[i].tag   = nutritionTemplate[i];
+  }
+  if (!wpState.focus) wpState.focus = focus;
+  toast('Luca filled the week — review and save');
+  renderWeekPlanner();
+}
+
 
 /* ============================================================
    GROCERY SCAN — Kitchen tab
