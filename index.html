@@ -457,6 +457,26 @@ code { font-family:var(--mono); font-size:13.5px; }
 .brand-actions .btn { width:100%; justify-content:center; }
 
 /* Kitchen / Pantry */
+.kitchen-map-card { background:var(--surface); border:1px solid var(--line); border-radius:var(--r-box); padding:14px; margin-bottom:12px; overflow:hidden; }
+.kitchen-svg { display:block; width:100%; height:auto; max-height:52vh; }
+.kitchen-svg .kz rect { transition:filter 120ms, transform 120ms; transform-origin:center; transform-box:fill-box; }
+.kitchen-svg .kz:hover rect { filter:brightness(0.97); }
+.kitchen-svg .kz:active rect { transform:scale(0.98); }
+.kitchen-legend { text-align:center; font-size:12px; color:var(--muted); padding:4px 0 16px; line-height:1.5; }
+.kitchen-legend strong { color:var(--text); font-weight:800; }
+
+/* Zone sheet */
+.zone-list { display:flex; flex-direction:column; gap:4px; margin-top:4px; }
+.zone-row { display:grid; grid-template-columns:36px 1fr auto; gap:12px; align-items:center; padding:12px 12px; border-radius:var(--r-box); background:var(--surface-2); border:1px solid transparent; cursor:pointer; transition:border-color 120ms; }
+.zone-row:hover, .zone-row:active { border-color:var(--primary); }
+.zone-row .ico { width:36px; height:36px; display:flex; align-items:center; justify-content:center; font-size:20px; background:var(--surface); border:1px solid var(--line); border-radius:var(--r-control); }
+.zone-row .info { min-width:0; }
+.zone-row .info .nm { font-size:14px; font-weight:700; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.zone-row .info .sub { font-size:12px; color:var(--muted); margin-top:2px; }
+.zone-row .status { font-size:10px; font-weight:800; letter-spacing:0.08em; text-transform:uppercase; padding:4px 8px; border-radius:999px; }
+.zone-row .status.expiring, .zone-row .status.low { background:#FFF2DB; color:var(--caution); }
+.zone-row .status.out { background:rgba(198,47,47,0.12); color:var(--stop); }
+
 .kitchen-cta { display:grid; grid-template-columns:1fr auto; gap:8px; margin-bottom:20px; }
 .kitchen-cta .btn { white-space:nowrap; }
 .kitchen-cta .btn-primary { font-size:14px; }
@@ -2577,40 +2597,203 @@ function renderPantryContent() {
     grouped[loc].push(it);
   }
 
-  content.innerHTML = PANTRY_LOCATIONS.map(loc => {
+  // --- Primary view: kitchen map ---
+  content.innerHTML = kitchenMapHTML(grouped);
+
+  // Wire tappable zones
+  content.querySelectorAll('[data-zone-id]').forEach(el => {
+    el.addEventListener('click', () => openZoneSheet(el.dataset.zoneId));
+  });
+  // Wire "see all items" expander
+  const seeAll = document.getElementById('kitchen-see-all');
+  if (seeAll) seeAll.addEventListener('click', () => {
+    document.getElementById('kitchen-flatlist').style.display = 'block';
+    seeAll.style.display = 'none';
+    document.querySelectorAll('#kitchen-flatlist .pantry-row[data-id]').forEach(r =>
+      r.addEventListener('click', () => {
+        const item = pantryCache.find(x => x.id === r.dataset.id);
+        if (item) openPantryItemForm(item);
+      })
+    );
+  });
+}
+
+/* -------- Kitchen map (interactive SVG) -------- */
+
+function kitchenMapHTML(grouped) {
+  // Build a lookup: zoneId -> { count, expiring }
+  const info = {};
+  for (const loc of PANTRY_LOCATIONS) {
+    const items = grouped[loc.id] || [];
+    const exp = items.filter(i => deriveStatus(i) === 'expiring').length;
+    info[loc.id] = { count: items.length, exp };
+  }
+
+  // Helper: a tappable numbered zone rect
+  const zone = (id, x, y, w, h, label, badgeX, badgeY, numX, numY, labelX, labelY) => {
+    const d = info[id];
+    const hot  = d.count > 0;
+    const warn = d.exp   > 0;
+    const fill  = warn ? '#FFF2DB'             : (hot ? 'var(--primary-soft)' : '#FFFFFF');
+    const stroke= warn ? 'var(--caution)'       : (hot ? 'var(--primary)'      : 'var(--text)');
+    const sw    = hot  ? 2.5                    : 2;
+    const badge = `
+      <circle cx="${numX}" cy="${numY}" r="14" fill="var(--primary)"/>
+      <text x="${numX}" y="${numY+5}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="15" font-weight="700" fill="#FFFFFF">${id==='pantry_oven'?1:id==='fridge'?2:id==='freezer'?3:id==='upper_right'?4:id==='upper_middle'?5:id==='upper_left'?6:7}</text>
+      ${d.count>0 ? `<g><circle cx="${badgeX}" cy="${badgeY}" r="11" fill="${warn?'var(--caution)':'var(--go)'}" stroke="#FFFFFF" stroke-width="2"/><text x="${badgeX}" y="${badgeY+4}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" font-weight="800" fill="#FFFFFF">${d.count}</text></g>`:''}
+    `;
+    return `<g data-zone-id="${id}" style="cursor:pointer" class="kz">
+      <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" rx="4"/>
+      ${badge}
+      <text x="${labelX}" y="${labelY}" text-anchor="middle" font-family="Archivo, sans-serif" font-size="11" font-weight="700" fill="var(--text)">${label}</text>
+    </g>`;
+  };
+
+  const totalItems = pantryCache.length;
+  const emptyZones = PANTRY_LOCATIONS.filter(l => info[l.id].count === 0).length;
+
+  const svg = `
+  <svg viewBox="0 0 900 620" xmlns="http://www.w3.org/2000/svg" class="kitchen-svg" preserveAspectRatio="xMidYMid meet">
+    <!-- Floor -->
+    <rect x="40" y="40" width="820" height="540" fill="var(--surface-2)" stroke="var(--text)" stroke-width="2" rx="6"/>
+
+    <!-- Zone 1: Pantry over oven (top left) -->
+    ${zone('pantry_oven',  40,  40, 130, 80, 'Pantry · over oven', 150, 55,  70,  70, 105, 104)}
+
+    <!-- Dishware (not tracked) -->
+    <rect x="170" y="40" width="120" height="80" fill="var(--surface-2)" stroke="var(--line)" stroke-width="1.5" rx="4"/>
+    <text x="230" y="78" text-anchor="middle" font-family="Archivo, sans-serif" font-size="10" font-weight="600" fill="var(--muted)">Dishware</text>
+    <text x="230" y="94" text-anchor="middle" font-family="Archivo, sans-serif" font-size="9" fill="var(--muted)" font-style="italic">not tracked</text>
+
+    <!-- Zone 6: Upper left -->
+    ${zone('upper_left',   290, 40, 140, 80, 'Upper left · above sink', 410, 55, 320, 70, 360, 104)}
+
+    <!-- Zone 5: Upper middle -->
+    ${zone('upper_middle', 430, 40, 140, 80, 'Upper middle', 550, 55, 460, 70, 500, 104)}
+
+    <!-- Zone 4: Upper right · supplements -->
+    ${zone('upper_right',  570, 40, 140, 80, 'Upper right · supplements', 690, 55, 600, 70, 640, 104)}
+
+    <!-- Zone 2: Fridge -->
+    ${zone('fridge',       710, 40, 150, 80, 'Fridge', 840, 55, 740, 70, 785, 104)}
+
+    <!-- Lower strip: oven, counter, sink, freezer -->
+    <rect x="40" y="120" width="130" height="44" fill="var(--line)" stroke="var(--text)" stroke-width="1.5"/>
+    <text x="105" y="148" text-anchor="middle" font-family="Archivo, sans-serif" font-size="11" font-weight="600" fill="var(--muted)">Oven</text>
+    <rect x="170" y="120" width="540" height="44" fill="var(--surface-2)" stroke="var(--text)" stroke-width="1.5"/>
+    <rect x="310" y="128" width="100" height="28" rx="4" fill="var(--line)" stroke="var(--text)" stroke-width="1"/>
+    <text x="360" y="148" text-anchor="middle" font-family="Archivo, sans-serif" font-size="10" font-weight="600" fill="var(--muted)">Sink</text>
+    <text x="230" y="148" text-anchor="middle" font-family="Archivo, sans-serif" font-size="10" fill="var(--muted)">Counter</text>
+    <text x="620" y="148" text-anchor="middle" font-family="Archivo, sans-serif" font-size="10" fill="var(--muted)">Counter</text>
+
+    <!-- Zone 3: Freezer (below fridge) -->
+    ${zone('freezer',      710, 120, 150, 44, 'Freezer', 840, 128, 740, 142, 785, 148)}
+
+    <!-- Left wall: window + bench -->
+    <rect x="40" y="220" width="80" height="240" fill="var(--surface-2)" stroke="var(--text)" stroke-width="1.5" rx="4"/>
+    <line x1="40" y1="280" x2="60" y2="280" stroke="var(--line)" stroke-width="1.5"/>
+    <line x1="40" y1="330" x2="60" y2="330" stroke="var(--line)" stroke-width="1.5"/>
+    <line x1="40" y1="380" x2="60" y2="380" stroke="var(--line)" stroke-width="1.5"/>
+    <line x1="40" y1="430" x2="60" y2="430" stroke="var(--line)" stroke-width="1.5"/>
+    <text x="80" y="345" text-anchor="middle" font-family="Archivo, sans-serif" font-size="11" font-weight="600" fill="var(--muted)" transform="rotate(-90, 80, 345)">Window · bench</text>
+
+    <!-- Island -->
+    <rect x="180" y="260" width="500" height="160" fill="#FFFFFF" stroke="var(--text)" stroke-width="2" rx="4"/>
+    <rect x="220" y="290" width="160" height="100" rx="6" fill="var(--surface-2)" stroke="var(--text)" stroke-width="1.2"/>
+    <circle cx="255" cy="320" r="10" fill="none" stroke="var(--text)" stroke-width="1.2"/>
+    <circle cx="345" cy="320" r="10" fill="none" stroke="var(--text)" stroke-width="1.2"/>
+    <circle cx="255" cy="360" r="10" fill="none" stroke="var(--text)" stroke-width="1.2"/>
+    <circle cx="345" cy="360" r="10" fill="none" stroke="var(--text)" stroke-width="1.2"/>
+    <text x="300" y="408" text-anchor="middle" font-family="Archivo, sans-serif" font-size="10" font-weight="600" fill="var(--muted)">Cooktop</text>
+    <line x1="430" y1="265" x2="430" y2="415" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 3"/>
+    <text x="555" y="345" text-anchor="middle" font-family="Archivo, sans-serif" font-size="11" font-weight="700" fill="var(--text)">Island · bar</text>
+    <circle cx="465" cy="455" r="16" fill="var(--surface-2)" stroke="var(--text)" stroke-width="1.2"/>
+    <circle cx="540" cy="465" r="16" fill="var(--surface-2)" stroke="var(--text)" stroke-width="1.2"/>
+    <circle cx="615" cy="455" r="16" fill="var(--surface-2)" stroke="var(--text)" stroke-width="1.2"/>
+
+    <!-- Zone 7: Sideboard (right wall) -->
+    ${zone('sideboard',    760, 240, 100, 180, 'Sideboard · coffee · tea · fruit', 840, 250, 810, 275, 810, 410)}
+
+    <!-- Entry at bottom -->
+    <line x1="300" y1="580" x2="420" y2="580" stroke="var(--surface-2)" stroke-width="6"/>
+    <path d="M 300 580 L 280 560 M 420 580 L 440 560" stroke="var(--text)" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+    <text x="360" y="602" text-anchor="middle" font-family="Archivo, sans-serif" font-size="10" font-weight="600" fill="var(--muted)">↑ from living</text>
+  </svg>`;
+
+  // Secondary: flat list of all items, hidden behind a disclosure
+  const flatList = PANTRY_LOCATIONS.map(loc => {
     const items = grouped[loc.id] || [];
     if (!items.length) return '';
-    const expHere = items.filter(i => deriveStatus(i) === 'expiring').length;
     return `<div class="pantry-sec">
-      <div class="pantry-head">
-        <div class="loc"><span class="ic">${loc.ic}</span><span>${loc.label}</span></div>
-        <div class="meta">${items.length} item${items.length===1?'':'s'}${expHere?` <span class="flag">· ${expHere} expiring</span>`:''}</div>
-      </div>
-      <div class="pantry-list">
-        ${items.map(it => {
-          const status = deriveStatus(it);
-          const icon = it.icon || '📦';
-          const expText = formatExpiry(it.expiry_date);
-          return `<div class="pantry-row ${status==='out'?'out':''}" data-id="${it.id}">
-            <div class="ico">${icon}</div>
-            <div class="info">
-              <div class="nm">${esc(it.name)}</div>
-              ${expText?`<div class="sub">${esc(expText)}</div>`:''}
-            </div>
-            <div class="qty">${esc(it.quantity_text || '')}</div>
-            ${status!=='fresh'?`<div class="status ${status}">${status}</div>`:'<div></div>'}
-          </div>`;
-        }).join('')}
-      </div>
+      <div class="pantry-head"><div class="loc"><span class="ic">${loc.ic}</span><span>${loc.label}</span></div><div class="meta">${items.length}</div></div>
+      <div class="pantry-list">${items.map(it => {
+        const status = deriveStatus(it);
+        return `<div class="pantry-row ${status==='out'?'out':''}" data-id="${it.id}">
+          <div class="ico">${it.icon || '📦'}</div>
+          <div class="info"><div class="nm">${esc(it.name)}</div>${it.expiry_date?`<div class="sub">${esc(formatExpiry(it.expiry_date))}</div>`:''}</div>
+          <div class="qty">${esc(it.quantity_text || '')}</div>
+          ${status!=='fresh'?`<div class="status ${status}">${status}</div>`:'<div></div>'}
+        </div>`;
+      }).join('')}</div>
     </div>`;
-  }).join('') || `<div class="empty-state">All items are out. Add something.</div>`;
+  }).join('');
 
-  document.querySelectorAll('.pantry-row[data-id]').forEach(r =>
+  return `
+    <div class="kitchen-map-card">${svg}</div>
+    <div class="kitchen-legend">
+      <span>Tap a zone to open · <strong>${totalItems}</strong> item${totalItems===1?'':'s'} tracked${emptyZones?` · ${emptyZones} empty zone${emptyZones===1?'':'s'}`:''}</span>
+    </div>
+    ${totalItems > 0 ? `<button class="btn btn-ghost btn-block" id="kitchen-see-all" style="margin-top:14px">See flat list of everything →</button>` : ''}
+    <div id="kitchen-flatlist" style="display:none; margin-top:16px">${flatList}</div>
+  `;
+}
+
+/* -------- Zone sheet (bottom sheet listing items in a zone) -------- */
+
+function openZoneSheet(zoneId) {
+  const zone = PANTRY_LOC_MAP[zoneId];
+  if (!zone) return;
+  const items = pantryCache.filter(it => normalizeLoc(it.location) === zoneId);
+  const body = items.length
+    ? `<div class="zone-list">${items.map(it => {
+        const status = deriveStatus(it);
+        const expText = formatExpiry(it.expiry_date);
+        return `<div class="zone-row" data-id="${it.id}">
+          <div class="ico">${it.icon || '📦'}</div>
+          <div class="info">
+            <div class="nm">${esc(it.name)}</div>
+            <div class="sub">${esc(it.quantity_text || '—')}${expText?` · ${esc(expText)}`:''}</div>
+          </div>
+          ${status!=='fresh'?`<div class="status ${status}">${status}</div>`:''}
+        </div>`;
+      }).join('')}</div>`
+    : `<div class="empty-state" style="padding:24px 10px"><div class="big" style="font-size:15px; margin-bottom:6px">Zone empty</div>Scan a trip or add an item to this zone.</div>`;
+
+  openSheet(`<div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <div>
+        <div class="sheet-title">${zone.ic} ${esc(zone.label)}</div>
+        <div style="font-size:12px; color:var(--muted); margin-top:2px">${items.length} item${items.length===1?'':'s'} · ${esc(zone.hint || '')}</div>
+      </div>
+      <button class="sheet-close" id="sheet-close">✕</button>
+    </div>
+    ${body}
+    <div style="display:flex; gap:10px; margin-top:20px">
+      <button class="btn btn-primary btn-block" id="zone-add-item">+ Add item here</button>
+    </div>`);
+  document.getElementById('sheet-close').addEventListener('click', closeSheet);
+  document.getElementById('zone-add-item').addEventListener('click', () => {
+    closeSheet();
+    setTimeout(() => openPantryItemForm({ location: zoneId }), 120);
+  });
+  document.querySelectorAll('.zone-row[data-id]').forEach(r => {
     r.addEventListener('click', () => {
       const item = pantryCache.find(x => x.id === r.dataset.id);
-      if (item) openPantryItemForm(item);
-    })
-  );
+      if (!item) return;
+      closeSheet();
+      setTimeout(() => openPantryItemForm(item), 120);
+    });
+  });
 }
 
 function openPantryItemForm(item) {
@@ -3114,7 +3297,47 @@ function renderMcList() {
   if (mcSource === 'foods') {
     let foods = foodsCache;
     if (q) foods = foods.filter(f => (f.name||'').toLowerCase().includes(q) || (f.brand||'').toLowerCase().includes(q));
-    if (!foods.length) { el.innerHTML = `<div class="empty-state" style="margin-top:14px">No matches.</div>`; return; }
+    if (!foods.length) {
+      // AI fallback: query Claude to add the food to the library
+      el.innerHTML = `<div class="empty-state" style="margin-top:14px">
+        <div class="big">No match for "${esc(foodSearch)}"</div>
+        Not in your library yet. Let Luca look it up — he'll fill in macros, you confirm and log.
+        <div style="display:flex; flex-direction:column; gap:8px; margin-top:16px; align-items:stretch">
+          <button class="btn btn-primary" id="mc-ai-lookup">🤖 Ask Luca for macros</button>
+          <button class="btn btn-secondary" id="mc-fallback-scan">📷 Scan barcode instead</button>
+        </div>
+      </div>`;
+      const aiBtn = document.getElementById('mc-ai-lookup');
+      if (aiBtn) aiBtn.addEventListener('click', async () => {
+        aiBtn.disabled = true;
+        aiBtn.innerHTML = '<span style="opacity:0.7">Looking it up…</span>';
+        try {
+          const { data, error } = await sb.functions.invoke('ai-food-lookup', { body: { query: foodSearch } });
+          if (error) { toast('Lookup failed: ' + error.message); aiBtn.disabled=false; aiBtn.textContent='🤖 Ask Luca for macros'; return; }
+          if (data?.error) { toast(data.suggestion ? `Try "${data.suggestion}"?` : 'Lookup failed: ' + data.error); aiBtn.disabled=false; aiBtn.textContent='🤖 Ask Luca for macros'; return; }
+          // Close composer, open food form prefilled — user saves → food lands in library.
+          closeMealComposer();
+          setTimeout(() => openFoodForm({
+            name: data.name || foodSearch,
+            brand: data.brand || '',
+            category: data.category || 'other',
+            protein_g: data.protein_g || 0, fat_g: data.fat_g || 0,
+            carbs_g: data.carbs_g || 0, fiber_g: data.fiber_g || 0,
+            sodium_mg: data.sodium_mg || 0, alcohol_g: data.alcohol_g || 0,
+            default_serving_g: data.default_serving_g || null,
+            default_serving_label: data.default_serving_label || '',
+            micronutrients: data.micronutrients || {},
+            suggested_meals: [], favorite: false, icon: '',
+          }, { aiSource: data.source || 'Luca', aiConfidence: data.confidence }), 120);
+        } catch (e) {
+          toast('Lookup failed: ' + (e.message || e));
+          aiBtn.disabled=false; aiBtn.textContent='🤖 Ask Luca for macros';
+        }
+      });
+      const scan = document.getElementById('mc-fallback-scan');
+      if (scan) scan.addEventListener('click', () => { closeMealComposer(); setTimeout(() => openBarcodeScanner(), 100); });
+      return;
+    }
     let suggested, others;
     if (q) { suggested = []; others = foods; }
     else {
