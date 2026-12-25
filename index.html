@@ -32,7 +32,7 @@
   color-scheme:light;
 }
 * { box-sizing:border-box; margin:0; padding:0; }
-body { background:var(--bg); color:var(--text); font-family:var(--font); font-size:16px; line-height:1.55; font-variant-numeric:tabular-nums; -webkit-font-smoothing:antialiased; min-height:100vh; min-height:100dvh; overflow-x:hidden; }
+body { background:var(--bg); color:var(--text); font-family:var(--font); font-size:14px; line-height:1.5; font-variant-numeric:tabular-nums; -webkit-font-smoothing:antialiased; min-height:100vh; min-height:100dvh; overflow-x:hidden; }
 :focus-visible { outline:2px solid var(--focus); outline-offset:2px; border-radius:2px; }
 code { font-family:var(--mono); font-size:13.5px; }
 
@@ -41,8 +41,8 @@ code { font-family:var(--mono); font-size:13.5px; }
 .blueline { position:fixed; top:0; left:0; right:0; height:6px; background:var(--primary); z-index:100; }
 
 .app-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:28px; gap:16px; }
-.app-title { font-size:34px; font-weight:800; font-stretch:var(--headline-wdth); letter-spacing:-0.025em; line-height:1; }
-.app-sub { font-size:13px; color:var(--muted); margin-top:4px; }
+.app-title { font-size:28px; font-weight:800; font-stretch:var(--headline-wdth); letter-spacing:-0.025em; line-height:1; }
+.app-sub { font-size:12px; color:var(--muted); margin-top:3px; }
 .header-right { display:flex; flex-direction:column; align-items:flex-end; gap:6px; }
 .user-pill { font-size:12px; color:var(--muted); font-family:var(--mono); max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 
@@ -174,8 +174,8 @@ code { font-family:var(--mono); font-size:13.5px; }
 .sheet.show { transform:translateY(0); }
 .sheet-inner { max-width:520px; margin:0 auto; padding:20px 22px 24px; }
 .sheet-handle { width:40px; height:4px; background:var(--line); border-radius:2px; margin:4px auto 20px; }
-.sheet-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; gap:16px; }
-.sheet-title { font-size:24px; font-weight:800; font-stretch:var(--headline-wdth); letter-spacing:-0.02em; }
+.sheet-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; gap:12px; }
+.sheet-title { font-size:19px; font-weight:800; font-stretch:var(--headline-wdth); letter-spacing:-0.02em; line-height:1.1; }
 .sheet-close { background:none; border:0; color:var(--muted); font-size:22px; cursor:pointer; padding:4px 8px; line-height:1; }
 
 .chips { display:flex; flex-wrap:wrap; gap:8px; }
@@ -639,12 +639,12 @@ code { font-family:var(--mono); font-size:13.5px; }
 
 /* Zone sheet */
 .zone-list { display:flex; flex-direction:column; gap:4px; margin-top:4px; }
-.zone-row { display:grid; grid-template-columns:36px 1fr auto; gap:12px; align-items:center; padding:12px 12px; border-radius:var(--r-box); background:var(--surface-2); border:1px solid transparent; cursor:pointer; transition:border-color 120ms; }
+.zone-row { display:grid; grid-template-columns:30px 1fr auto; gap:10px; align-items:center; padding:9px 10px; border-radius:var(--r-box); background:var(--surface-2); border:1px solid transparent; cursor:pointer; transition:border-color 120ms; }
 .zone-row:hover, .zone-row:active { border-color:var(--primary); }
-.zone-row .ico { width:36px; height:36px; display:flex; align-items:center; justify-content:center; font-size:20px; background:var(--surface); border:1px solid var(--line); border-radius:var(--r-control); }
+.zone-row .ico { width:30px; height:30px; display:flex; align-items:center; justify-content:center; font-size:17px; background:var(--surface); border:1px solid var(--line); border-radius:var(--r-control); }
 .zone-row .info { min-width:0; }
-.zone-row .info .nm { font-size:14px; font-weight:700; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.zone-row .info .sub { font-size:12px; color:var(--muted); margin-top:2px; }
+.zone-row .info .nm { font-size:13px; font-weight:700; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.zone-row .info .sub { font-size:11px; color:var(--muted); margin-top:1px; }
 .zone-row .status { font-size:10px; font-weight:800; letter-spacing:0.08em; text-transform:uppercase; padding:4px 8px; border-radius:999px; }
 .zone-row .status.expiring, .zone-row .status.low { background:#FFF2DB; color:var(--caution); }
 .zone-row .status.out { background:rgba(198,47,47,0.12); color:var(--stop); }
@@ -1567,6 +1567,22 @@ let todayMealsCache = [];
 let userSettings = null;
 let todayActiveKcal = 0;
 let mealDraft = null;
+let pendingComposerReturn = null; // { slot, items, autoSelectName } — set when leaving composer for a side flow so we can resume it.
+
+// Per-food last-portion memory (so picking the same food again prefills the portion they used last time).
+const LAST_PORTION_KEY = id => `rt-last-portion-${id}`;
+function loadLastPortion(foodId) {
+  try {
+    const raw = localStorage.getItem(LAST_PORTION_KEY(foodId));
+    if (!raw) return null;
+    const p = JSON.parse(raw);
+    if (!p || typeof p.value !== 'number' || !['g','serving','servings'].includes(p.mode)) return null;
+    return p;
+  } catch { return null; }
+}
+function saveLastPortion(foodId, mode, value) {
+  try { localStorage.setItem(LAST_PORTION_KEY(foodId), JSON.stringify({ mode, value: Number(value) })); } catch {}
+}
 let mcSource = 'foods';        // 'foods' | 'dishes'
 let mcSelected = null;         // { type:'food'|'dish', data: {...} }
 let mcSnap = { imageBase64:null, mimeType:null, imagePreview:null, description:'', items:[], loading:false, error:null, notes:null };
@@ -2702,7 +2718,18 @@ function openFoodForm(food, opts={}) {
     if (f.micronutrients && Object.keys(f.micronutrients).length) payload.micronutrients = f.micronutrients;
     const r = isEdit ? await sb.from('foods').update(payload).eq('id',food.id) : await sb.from('foods').insert(payload);
     if (r.error) {toast('Save failed'); console.error(r.error); return;}
-    toast(isEdit?'Updated':'Added'); closeSheet(); foodsCache=await fetchFoods(); renderFoodList();
+    toast(isEdit?'Updated':'Added');
+    closeSheet();
+    // Resume meal composer if we got here mid-meal-tracking
+    if (pendingComposerReturn) {
+      const resume = pendingComposerReturn;
+      pendingComposerReturn = null;
+      // openMealComposer refreshes foodsCache itself, so the newly-saved food is in-cache for auto-select
+      await openMealComposer(resume.slot, { resumeDraft: resume, autoSelectName: resume.autoSelectName || v.name });
+      return;
+    }
+    foodsCache=await fetchFoods();
+    if (typeof renderFoodList === 'function') renderFoodList();
   });
   if (isEdit) document.getElementById('f-delete').addEventListener('click',async()=>{
     if (!confirm(`Delete "${food.name}"?`)) return;
@@ -2711,6 +2738,132 @@ function openFoodForm(food, opts={}) {
     toast('Deleted'); closeSheet(); foodsCache=await fetchFoods(); renderFoodList();
   });
   setTimeout(()=>{if (!isEdit) document.getElementById('f-name').focus();},200);
+}
+
+// ====== FOOD → EMOJI inference ======
+// Picks the best emoji for a food name when the item has no custom icon.
+// Longer keywords checked first so "sweet potato" beats "potato", etc.
+const EMOJI_RULES = [
+  // Protein / meat / seafood
+  { k:['tuna','tonno','thon'], e:'🐟' },
+  { k:['sardine','anchovy','acciuga','salmon','salmone','mackerel','fisch','fish','pesce'], e:'🐟' },
+  { k:['shrimp','prawn','gamber'], e:'🍤' },
+  { k:['chicken','poll','hähnchen','hahn'], e:'🍗' },
+  { k:['turkey','tacchino'], e:'🦃' },
+  { k:['beef','manzo','steak','rindfleisch','bistecca'], e:'🥩' },
+  { k:['bacon','speck','pancetta','prosciutto','ham','schinken'], e:'🥓' },
+  { k:['sausage','wurst','salsiccia'], e:'🌭' },
+  { k:['egg','uova','ei'], e:'🥚' },
+  // Dairy
+  { k:['skyr','yogurt','joghurt','quark','curd'], e:'🥣' },
+  { k:['milk','milch','latte'], e:'🥛' },
+  { k:['butter','burro'], e:'🧈' },
+  { k:['cheese','käse','formaggio','parm','feta','grana','mozzarella','cheddar'], e:'🧀' },
+  { k:['cream','panna','sahne','ice cream'], e:'🍨' },
+  // Veg / herbs
+  { k:['sweet potato'], e:'🍠' },
+  { k:['potato','kartoffel','patate','pomme'], e:'🥔' },
+  { k:['tomato','pomodor','tomate'], e:'🍅' },
+  { k:['onion','zwiebel','cipolla'], e:'🧅' },
+  { k:['garlic','knoblauch','aglio'], e:'🧄' },
+  { k:['carrot','karotte','karott','carota','möhre','mohre'], e:'🥕' },
+  { k:['pepper','paprika','peperone','chili','chile','chipotle','jalapen'], e:'🌶️' },
+  { k:['bell pepper','peperoni'], e:'🫑' },
+  { k:['lettuce','salad','insalata','salat'], e:'🥬' },
+  { k:['cucumber','gurke','cetriolo','pickle','pickles','cornichon'], e:'🥒' },
+  { k:['broccoli','cauliflower'], e:'🥦' },
+  { k:['corn','mais'], e:'🌽' },
+  { k:['mushroom','funghi','pilz','champignon'], e:'🍄' },
+  { k:['eggplant','aubergine','melanzan'], e:'🍆' },
+  { k:['beet','barbabietol','rote beete'], e:'🥬' },
+  { k:['celery','sedano','sellerie'], e:'🥬' },
+  { k:['rosemary','thyme','sage','salvia','basil','basilikum','mint','minze','menta','parsley','prezzem','oregano','herb','aroma'], e:'🌿' },
+  // Fruit
+  { k:['banana','banane'], e:'🍌' },
+  { k:['apple','mela','apfel'], e:'🍎' },
+  { k:['pear','birne','pera'], e:'🍐' },
+  { k:['grape','uva','trauben'], e:'🍇' },
+  { k:['strawberr','fragol','erdbeer'], e:'🍓' },
+  { k:['blueberr','mirtill','heidelbeer','raspberr','lampon','himbeer','berries','beeren'], e:'🫐' },
+  { k:['lemon','limon','zitron'], e:'🍋' },
+  { k:['orange','arancia'], e:'🍊' },
+  { k:['kiwi'], e:'🥝' },
+  { k:['mango'], e:'🥭' },
+  { k:['pineapple','ananas'], e:'🍍' },
+  { k:['watermelon','anguria'], e:'🍉' },
+  { k:['peach','pesca','pfirsich'], e:'🍑' },
+  { k:['apricot','albicocc','aprikos'], e:'🍑' },
+  { k:['coconut','cocco','kokos'], e:'🥥' },
+  { k:['avocado'], e:'🥑' },
+  // Grains / carbs
+  { k:['rice','riso','reis'], e:'🍚' },
+  { k:['noodle','ramen','pho','vermicelli','spaghetti','pasta','linguine','rigatoni','penne','mafalda','fettuccine','tagliatell'], e:'🍝' },
+  { k:['bread','brot','pane','baguette','toast','sourdough'], e:'🍞' },
+  { k:['pancake','waffle','crêpe','pfann'], e:'🥞' },
+  { k:['oat','haferflocke','avena'], e:'🥣' },
+  { k:['cereal','müsli','muesli','cini mini','coco pops','crispies'], e:'🥣' },
+  { k:['flour','mehl','farina'], e:'🌾' },
+  { k:['rice cake','gallette','reiswaffel'], e:'🌾' },
+  { k:['rice paper'], e:'🌾' },
+  // Fats / oils / vinegar
+  { k:['olive oil','oliv','öl','olio'], e:'🫒' },
+  { k:['oil'], e:'🫗' },
+  { k:['vinegar','aceto','essig'], e:'🫗' },
+  // Nuts / seeds / spreads
+  { k:['peanut butter','erdnuss','burro di arachid'], e:'🥜' },
+  { k:['almond butter','mandelmus'], e:'🥜' },
+  { k:['nut butter','nut spread'], e:'🥜' },
+  { k:['walnut','noce','noci','brazil nut','paranuss','noci brasiliane'], e:'🌰' },
+  { k:['almond','mandel','mandorle'], e:'🌰' },
+  { k:['chia','seed','semi','samen','körner'], e:'🌱' },
+  // Sweet / snacks
+  { k:['chocolate','cioccolat','schoko','cacao','kakao','perugina'], e:'🍫' },
+  { k:['honey','miele','honig'], e:'🍯' },
+  { k:['sugar','zucker','zucchero','sucre'], e:'🧂' },
+  { k:['jam','jelly','marmelad','marmellat','confit'], e:'🍯' },
+  { k:['cookie','biscott','keks','biscuit'], e:'🍪' },
+  { k:['candy','bonbon','gumm','snicker'], e:'🍬' },
+  { k:['popcorn','pop-corn','pop corn'], e:'🍿' },
+  { k:['dried pineapple','dried mango','dried apric','dried fruit','frutta sec','trockenfrucht'], e:'🍬' },
+  // Supplements / sports
+  { k:['whey','protein powder','proteinpulver','proteinpulver','ghost','esn','designer'], e:'💪' },
+  { k:['creatine','kreatin','beta-alanine','beta alanine','citrullin','l-citrullin','citrulline'], e:'💪' },
+  { k:['electrolyt','re-lyte','relyte','lmnt','salt stick','redmond'], e:'💧' },
+  { k:['gel','energen','maltodex'], e:'⚡' },
+  { k:['bar ','protein bar','barebells','müsliriegel','müslilregel','müsli riegel'], e:'🍫' },
+  // Pantry / canned / jarred
+  { k:['tomato sauce','sugo','passata','pasta sauce','marinara','arrabbiat','pomodor'], e:'🥫' },
+  { k:['salsa','taco','enchilad'], e:'🥫' },
+  { k:['mustard','senape','senf'], e:'🥫' },
+  { k:['bean','bohne','fagiol','lenti'], e:'🫘' },
+  { k:['chickpea','cec','kichererb','hummus'], e:'🫘' },
+  { k:['olive','oliv'], e:'🫒' },
+  { k:['caper','kaper','cappero'], e:'🫒' },
+  { k:['anchovy','acciuga','sardelle'], e:'🐟' },
+  { k:['pesto'], e:'🌿' },
+  { k:['gochujang','kimchi','sriracha','ssamjang','doenjang','miso'], e:'🥬' },
+  // Baking
+  { k:['yeast','lievito','hefe','madre'], e:'🧁' },
+  { k:['vanilla','vanille','vanillin'], e:'🧁' },
+  { k:['baking powder','backpulver','natron'], e:'🧁' },
+  // Drinks
+  { k:['coffee','caffè','kaffee','espresso'], e:'☕' },
+  { k:['tea','tè','thé','tee'], e:'🍵' },
+  { k:['water','acqua','wasser'], e:'💧' },
+  { k:['beer','birra','bier'], e:'🍺' },
+  { k:['wine','vino','wein'], e:'🍷' },
+  // Meal prep / generic
+  { k:['meal prep','prep','tin'], e:'🍱' },
+];
+function inferFoodEmoji(name) {
+  if (!name) return '📦';
+  const s = String(name).toLowerCase();
+  for (const r of EMOJI_RULES) {
+    for (const k of r.k) {
+      if (s.includes(k)) return r.e;
+    }
+  }
+  return '📦';
 }
 
 // ====== KITCHEN TAB (formerly Pantry) ======
@@ -2973,7 +3126,7 @@ function kitchenMapHTML(grouped) {
       <div class="pantry-list">${items.map(it => {
         const status = deriveStatus(it);
         return `<div class="pantry-row ${status==='out'?'out':''}" data-id="${it.id}">
-          <div class="ico">${it.icon || '📦'}</div>
+          <div class="ico">${it.icon || inferFoodEmoji(it.name)}</div>
           <div class="info"><div class="nm">${esc(it.name)}</div>${it.expiry_date?`<div class="sub">${esc(formatExpiry(it.expiry_date))}</div>`:''}</div>
           <div class="qty">${esc(it.quantity_text || '')}</div>
           ${status!=='fresh'?`<div class="status ${status}">${status}</div>`:'<div></div>'}
@@ -3003,7 +3156,7 @@ function openZoneSheet(zoneId) {
         const status = deriveStatus(it);
         const expText = formatExpiry(it.expiry_date);
         return `<div class="zone-row" data-id="${it.id}">
-          <div class="ico">${it.icon || '📦'}</div>
+          <div class="ico">${it.icon || inferFoodEmoji(it.name)}</div>
           <div class="info">
             <div class="nm">${esc(it.name)}</div>
             <div class="sub">${esc(it.quantity_text || '—')}${expText?` · ${esc(expText)}`:''}</div>
@@ -3460,16 +3613,27 @@ function wireIngPicker(isEdit) {
 }
 
 // ====== MEAL COMPOSER ======
-async function openMealComposer(presetSlot) {
+async function openMealComposer(presetSlot, opts = {}) {
   if (foodsCache.length===0) foodsCache=await fetchFoods();
+  else foodsCache = await fetchFoods(); // always refresh in case we just added a food elsewhere
   if (dishesCache.length===0) dishesCache=await fetchDishes();
   if (!foodsCache.length) { toast('Add foods first in the Foods tab'); return; }
-  mealDraft = { slot: presetSlot || defaultSlotByTime(), items: [] };
+  // Resume path: a saved draft from a side flow (e.g. Luca added a new food during meal tracking)
+  if (opts.resumeDraft) {
+    mealDraft = { slot: opts.resumeDraft.slot, items: [...opts.resumeDraft.items] };
+  } else {
+    mealDraft = { slot: presetSlot || defaultSlotByTime(), items: [] };
+  }
   mcSelected = null; mcSource = 'foods'; mcPortionMode = 'g'; mcPortionValue = 100;
   foodSearch = '';
   resetSnap();
   renderMealComposer();
   document.getElementById('mc').classList.add('show');
+  // Auto-select a food by name after mount (for post-Luca-add resume)
+  if (opts.autoSelectName) {
+    const match = foodsCache.find(f => (f.name || '').toLowerCase() === opts.autoSelectName.toLowerCase());
+    if (match) setTimeout(() => pickFood(match.id), 200);
+  }
   document.body.style.overflow='hidden';
 }
 function closeMealComposer() {
@@ -3559,10 +3723,16 @@ function renderMcList() {
           const { data, error } = await sb.functions.invoke('ai-food-lookup', { body: { query: foodSearch } });
           if (error) { toast('Lookup failed: ' + error.message); aiBtn.disabled=false; aiBtn.textContent='🤖 Ask Luca for macros'; return; }
           if (data?.error) { toast(data.suggestion ? `Try "${data.suggestion}"?` : 'Lookup failed: ' + data.error); aiBtn.disabled=false; aiBtn.textContent='🤖 Ask Luca for macros'; return; }
-          // Close composer, open food form prefilled — user saves → food lands in library.
+          // Stash the current meal draft so we can resume after the user saves the new food.
+          const resumeName = data.name || foodSearch;
+          pendingComposerReturn = {
+            slot: mealDraft.slot,
+            items: [...mealDraft.items],
+            autoSelectName: resumeName,
+          };
           closeMealComposer();
           setTimeout(() => openFoodForm({
-            name: data.name || foodSearch,
+            name: resumeName,
             brand: data.brand || '',
             category: data.category || 'other',
             protein_g: data.protein_g || 0, fat_g: data.fat_g || 0,
@@ -3629,8 +3799,16 @@ function renderMcList() {
 function pickFood(id) {
   const food = foodsCache.find(f=>f.id===id); if (!food) return;
   mcSelected = { type:'food', data:food };
-  if (food.default_serving_g) { mcPortionMode = 'serving'; mcPortionValue = 1; }
-  else { mcPortionMode = 'g'; mcPortionValue = 100; }
+  // Priority: last-used portion (localStorage) → food's default serving → 100 g fallback
+  const last = loadLastPortion(food.id);
+  if (last && (last.mode === 'g' || (last.mode === 'serving' && food.default_serving_g))) {
+    mcPortionMode = last.mode;
+    mcPortionValue = last.value;
+  } else if (food.default_serving_g) {
+    mcPortionMode = 'serving'; mcPortionValue = 1;
+  } else {
+    mcPortionMode = 'g'; mcPortionValue = 100;
+  }
   renderMcFoot();
   document.querySelectorAll('.mc-food-row').forEach(r=>r.classList.remove('selected'));
   const row = document.querySelector(`[data-food-id="${id}"]`); if (row) row.classList.add('selected');
@@ -3640,7 +3818,8 @@ function pickDish(id) {
   const dish = dishesCache.find(d=>d.id===id); if (!dish) return;
   mcSelected = { type:'dish', data:dish };
   mcPortionMode = 'servings';
-  mcPortionValue = 1;
+  const last = loadLastPortion(dish.id);
+  mcPortionValue = (last && last.mode === 'servings') ? last.value : 1;
   renderMcFoot();
   document.querySelectorAll('.mc-food-row').forEach(r=>r.classList.remove('selected'));
   const row = document.querySelector(`[data-dish-id="${id}"]`); if (row) row.classList.add('selected');
@@ -3998,6 +4177,7 @@ function addToDraft(thenLog) {
       grams, servings: mcPortionMode==='serving' ? mcPortionValue : null,
       unit: mcPortionMode, servingLabel: food.default_serving_label, macros,
     });
+    saveLastPortion(food.id, mcPortionMode, mcPortionValue);
   } else {
     const dish = mcSelected.data;
     const macros = computeDishMacros(dish, mcPortionValue);
@@ -4005,6 +4185,7 @@ function addToDraft(thenLog) {
       type:'dish', recipe_id: dish.id, name: dish.name, icon: iconForDish(dish),
       servings: mcPortionValue, macros,
     });
+    saveLastPortion(dish.id, 'servings', mcPortionValue);
   }
   mcSelected = null;
   // Clear search + focus search bar (UX fix #3)
