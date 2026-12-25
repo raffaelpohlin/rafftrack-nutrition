@@ -1406,16 +1406,32 @@ body.coach-open .tab-bar { display:none !important; }
 .tr-msg { padding:10px 14px; border-radius:14px; font-size:14px; line-height:1.4; max-width:85%; }
 .tr-msg.coach { background:var(--surface); border:1px solid var(--line); align-self:flex-start; border-bottom-left-radius:4px; }
 .tr-msg.user { background:var(--primary); color:var(--primary-ink); align-self:flex-end; border-bottom-right-radius:4px; font-weight:500; }
-.tr-msg.user.with-img { padding:4px; overflow:hidden; }
+.tr-msg.user.with-img { padding:4px; overflow:hidden; max-width:85%; }
 .tr-msg-img { display:block; width:100%; max-width:260px; max-height:360px; object-fit:cover; border-radius:10px; }
 .tr-msg-caption { padding:6px 8px 2px; color:var(--primary-ink); font-size:13px; }
 .tr-msg.attach { background:var(--primary-soft); align-self:flex-end; color:var(--primary); font-size:12px; padding:6px 12px; }
 
-/* Staged screenshot chip (sits above the input bar) */
-.coach-staged { display:flex; align-items:center; gap:10px; background:var(--primary-soft); border-top:1px solid var(--line); padding:8px 12px; font-size:11px; color:var(--primary); font-weight:600; }
-.coach-staged img { width:40px; height:40px; object-fit:cover; border-radius:6px; flex-shrink:0; }
-.coach-staged span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.coach-staged button { background:transparent; border:0; color:var(--primary); font-size:14px; padding:4px 6px; cursor:pointer; flex-shrink:0; }
+/* Multi-image grid inside a user bubble */
+.tr-msg-grid { display:grid; gap:3px; border-radius:10px; overflow:hidden; position:relative; max-width:260px; }
+.tr-msg-grid.g1 { grid-template-columns:1fr; }
+.tr-msg-grid.g2 { grid-template-columns:1fr 1fr; }
+.tr-msg-grid.g3 { grid-template-columns:1fr 1fr; grid-template-rows:auto auto; }
+.tr-msg-grid.g3 .tr-msg-img-grid:first-child { grid-column:1 / span 2; }
+.tr-msg-grid.g4 { grid-template-columns:1fr 1fr; }
+.tr-msg-img-grid { width:100%; height:120px; object-fit:cover; display:block; }
+.tr-msg-more { position:absolute; right:6px; bottom:6px; background:rgba(0,0,0,0.55); color:#FFFFFF; font-size:11px; font-weight:800; padding:3px 8px; border-radius:999px; }
+
+/* Staged screenshots tray (sits above the input bar) */
+.coach-staged { background:var(--primary-soft); border-top:1px solid var(--line); padding:8px 12px; }
+.coach-staged-head { display:flex; align-items:center; gap:8px; font-size:11px; color:var(--primary); font-weight:700; margin-bottom:6px; }
+.coach-staged-head > span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.coach-staged-add { background:transparent; border:1px dashed var(--primary); color:var(--primary); border-radius:999px; padding:3px 10px; font-weight:800; font-size:11px; cursor:pointer; }
+.coach-staged-add:hover { background:var(--primary); color:var(--primary-ink); }
+.coach-staged-clear { background:transparent; border:0; color:var(--primary); font-size:14px; padding:2px 6px; cursor:pointer; }
+.coach-staged-thumbs { display:flex; gap:6px; overflow-x:auto; padding-bottom:2px; -webkit-overflow-scrolling:touch; }
+.coach-staged-thumb { position:relative; flex-shrink:0; width:52px; height:52px; border-radius:8px; overflow:hidden; border:1px solid var(--primary); background:#FFFFFF; }
+.coach-staged-thumb img { width:100%; height:100%; object-fit:cover; display:block; }
+.coach-staged-thumb > button { position:absolute; top:-6px; right:-6px; width:20px; height:20px; border-radius:50%; background:var(--text); color:#FFFFFF; border:2px solid var(--primary-soft); font-size:10px; font-weight:800; cursor:pointer; padding:0; display:flex; align-items:center; justify-content:center; }
 .tr-msg.action { background:rgba(61,196,122,0.1); border:1px dashed rgba(61,196,122,0.35); color:var(--go); align-self:flex-start; font-size:12px; font-family:var(--mono); }
 .tr-msg.coach .typing { display:inline-flex; gap:3px; align-items:center; }
 .tr-msg.coach .typing span { width:6px; height:6px; border-radius:50%; background:var(--muted); animation:tr-bounce 1.4s infinite ease-in-out; }
@@ -6117,73 +6133,114 @@ async function trAddMemItem(cat) {
 
 // ---- CHAT ----
 function trRenderMsg(m) {
-  if (m.role === 'user') {
-    const img = m.imageDataUrl ? `<img class="tr-msg-img" src="${m.imageDataUrl}" alt="screenshot">` : '';
+  if (m.role === 'user' || m.role === 'attach') {
+    const list = Array.isArray(m.images) && m.images.length
+      ? m.images
+      : (m.imageDataUrl ? [m.imageDataUrl] : []);
     const caption = m.text ? `<div class="tr-msg-caption">${esc(m.text)}</div>` : '';
-    if (m.imageDataUrl) return `<div class="tr-msg user with-img">${img}${caption}</div>`;
-    return `<div class="tr-msg user">${esc(m.text)}</div>`;
-  }
-  if (m.role === 'attach') {
-    const img = m.imageDataUrl ? `<img class="tr-msg-img" src="${m.imageDataUrl}" alt="screenshot">` : '';
-    return `<div class="tr-msg user with-img">${img}${m.text ? `<div class="tr-msg-caption">${esc(m.text)}</div>` : ''}</div>`;
+    if (list.length === 0) return `<div class="tr-msg user">${esc(m.text || '')}</div>`;
+    if (list.length === 1) {
+      return `<div class="tr-msg user with-img"><img class="tr-msg-img" src="${list[0]}" alt="screenshot">${caption}</div>`;
+    }
+    const grid = list.map(d => `<img class="tr-msg-img-grid" src="${d}" alt="">`).join('');
+    return `<div class="tr-msg user with-img"><div class="tr-msg-grid g${Math.min(list.length,4)}">${grid}${list.length>4?`<span class="tr-msg-more">+${list.length-4}</span>`:''}</div>${caption}</div>`;
   }
   if (m.role === 'action') return `<div class="tr-msg action">${esc(m.text)}</div>`;
   if (m.role === 'typing') return `<div class="tr-msg coach"><span class="typing"><span></span><span></span><span></span></span></div>`;
   return `<div class="tr-msg coach">${esc(m.text)}</div>`;
 }
 
-// ---- Screenshot attachment: open picker, resize, add to chat ----
+// ---- Screenshot attachment: multi-image picker + staging area ----
+let trStagedImages = []; // Array<string> of dataURLs, ordered
+
 async function trPickChatImage() {
-  const file = await new Promise(resolve => {
+  const files = await new Promise(resolve => {
     const inp = document.createElement('input');
     inp.type = 'file';
     inp.accept = 'image/*';
+    inp.multiple = true;
     inp.style.display = 'none';
     document.body.appendChild(inp);
-    inp.addEventListener('change', () => { resolve(inp.files && inp.files[0]); inp.remove(); });
-    inp.addEventListener('cancel', () => { resolve(null); inp.remove(); });
+    inp.addEventListener('change', () => { resolve(Array.from(inp.files || [])); inp.remove(); });
+    inp.addEventListener('cancel', () => { resolve([]); inp.remove(); });
     inp.click();
   });
-  if (!file) return;
-  if (!file.type.startsWith('image/')) { toast('Not an image file'); return; }
-  try {
-    const url = URL.createObjectURL(file);
-    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
-    const maxDim = 1400;
-    const scale = Math.min(maxDim / img.width, maxDim / img.height, 1);
-    const w = Math.round(img.width * scale), h = Math.round(img.height * scale);
-    const canvas = document.createElement('canvas');
-    canvas.width = w; canvas.height = h;
-    canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-    const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
-    URL.revokeObjectURL(url);
-    // Attach it to the input area as a staged image; it'll be sent with the next user message
-    trStagedImage = dataUrl;
-    renderStagedImageChip();
-    const inp = document.getElementById('tr-chat-input');
-    if (inp) { inp.placeholder = 'Add a note about this screenshot…'; inp.focus(); }
-  } catch (e) {
-    console.error(e); toast('Could not read image');
+  if (!files || !files.length) return;
+
+  const MAX_TOTAL = 10;
+  const remaining = MAX_TOTAL - trStagedImages.length;
+  if (remaining <= 0) { toast(`Max ${MAX_TOTAL} images per message`); return; }
+  const toProcess = files.slice(0, remaining);
+  if (files.length > remaining) toast(`Attaching first ${remaining} · max ${MAX_TOTAL}`);
+
+  let added = 0;
+  for (const file of toProcess) {
+    if (!file.type.startsWith('image/')) continue;
+    try {
+      const url = URL.createObjectURL(file);
+      const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+      const maxDim = 1400;
+      const scale = Math.min(maxDim / img.width, maxDim / img.height, 1);
+      const w = Math.round(img.width * scale), h = Math.round(img.height * scale);
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+      URL.revokeObjectURL(url);
+      trStagedImages.push(dataUrl);
+      added++;
+    } catch (e) { console.error('[attach]', e); }
   }
+  renderStagedImageChip();
+  const inp = document.getElementById('tr-chat-input');
+  if (inp) {
+    inp.placeholder = trStagedImages.length === 1
+      ? 'Add a note about this screenshot…'
+      : `Add a note about these ${trStagedImages.length} screenshots…`;
+    inp.focus();
+  }
+  if (added > 1) toast(`${added} images staged`);
 }
 
-let trStagedImage = null;
 function renderStagedImageChip() {
   const foot = document.querySelector('.coach-foot');
   if (!foot) return;
-  // Remove any prior chip
   const prior = document.getElementById('coach-staged-chip');
   if (prior) prior.remove();
-  if (!trStagedImage) return;
-  const chip = document.createElement('div');
-  chip.id = 'coach-staged-chip';
-  chip.className = 'coach-staged';
-  chip.innerHTML = `<img src="${trStagedImage}" alt=""><button type="button" aria-label="Remove">✕</button><span>Screenshot staged · will send with your next message</span>`;
-  foot.parentNode.insertBefore(chip, foot);
-  chip.querySelector('button').addEventListener('click', () => {
-    trStagedImage = null; chip.remove();
+  if (!trStagedImages.length) {
     const inp = document.getElementById('tr-chat-input');
     if (inp) inp.placeholder = 'Message Luca…';
+    return;
+  }
+  const wrap = document.createElement('div');
+  wrap.id = 'coach-staged-chip';
+  wrap.className = 'coach-staged';
+  wrap.innerHTML = `
+    <div class="coach-staged-head">
+      <span>📎 ${trStagedImages.length} image${trStagedImages.length===1?'':'s'} ready · send to Luca with your next message</span>
+      <button type="button" class="coach-staged-add" aria-label="Add more">+ Add more</button>
+      <button type="button" class="coach-staged-clear" aria-label="Clear all" title="Clear all">✕</button>
+    </div>
+    <div class="coach-staged-thumbs">${
+      trStagedImages.map((d, i) => `
+        <div class="coach-staged-thumb" data-idx="${i}">
+          <img src="${d}" alt="">
+          <button type="button" aria-label="Remove">✕</button>
+        </div>
+      `).join('')
+    }</div>
+  `;
+  foot.parentNode.insertBefore(wrap, foot);
+  wrap.querySelector('.coach-staged-add').addEventListener('click', trPickChatImage);
+  wrap.querySelector('.coach-staged-clear').addEventListener('click', () => {
+    trStagedImages = []; renderStagedImageChip();
+  });
+  wrap.querySelectorAll('.coach-staged-thumb').forEach(th => {
+    th.querySelector('button').addEventListener('click', () => {
+      const idx = Number(th.dataset.idx);
+      trStagedImages.splice(idx, 1);
+      renderStagedImageChip();
+    });
   });
 }
 function trRenderConfirmCard(c) {
@@ -6222,10 +6279,10 @@ function trAttachChatHandlers() {
 async function trSendChatMsg() {
   const input = document.getElementById('tr-chat-input'); if (!input) return;
   const text = input.value.trim();
-  const img  = trStagedImage;
-  if (!text && !img) return;
-  trChatMessages.push({ role:'user', text, imageDataUrl: img || undefined });
-  trStagedImage = null;
+  const imgs = trStagedImages.slice();
+  if (!text && !imgs.length) return;
+  trChatMessages.push({ role:'user', text, images: imgs });
+  trStagedImages = [];
   input.value = ''; input.style.height = '40px'; input.placeholder = 'Message Luca…';
   trChatMessages.push({ role:'typing' });
   renderCoach();
@@ -6239,13 +6296,20 @@ async function trSendChatMsg() {
     .filter(m => m.role === 'user' || m.role === 'coach' || m.role === 'attach')
     .map(m => {
       const out = { role: m.role, text: m.text || '' };
-      // Include the screenshot as base64 so the Edge Function can pass it to Claude Vision.
-      // If the current ai-coach-chat deployment doesn't yet handle images, it will ignore the field
-      // and Luca will see the text only; update the function to use the image field when ready.
+      // Multi-image shape: send every staged image as base64 to Claude Vision via the Edge Function.
+      const imgs = [];
+      if (Array.isArray(m.images)) {
+        for (const d of m.images) {
+          const b64 = (d || '').split(',')[1];
+          if (b64) imgs.push({ data: b64, mime: 'image/jpeg' });
+        }
+      }
+      // Legacy single-image shape (keeps old chat history working if anything's cached).
       if (m.imageDataUrl) {
         const b64 = m.imageDataUrl.split(',')[1];
-        if (b64) { out.image_base64 = b64; out.image_mime = 'image/jpeg'; }
+        if (b64) imgs.push({ data: b64, mime: 'image/jpeg' });
       }
+      if (imgs.length) out.images = imgs;
       return out;
     });
 
