@@ -33,6 +33,18 @@
 }
 * { box-sizing:border-box; margin:0; padding:0; }
 body { background:var(--bg); color:var(--text); font-family:var(--font); font-size:14px; line-height:1.5; font-variant-numeric:tabular-nums; -webkit-font-smoothing:antialiased; min-height:100vh; min-height:100dvh; overflow-x:hidden; }
+
+/* UI density / scale — set html.ui-xs / .ui-sm / .ui-md (default) / .ui-lg via Me > General settings */
+html.ui-xs  { zoom:0.80; -webkit-text-size-adjust:none; }
+html.ui-sm  { zoom:0.90; -webkit-text-size-adjust:none; }
+html.ui-md  { zoom:1.00; -webkit-text-size-adjust:none; } /* default */
+html.ui-lg  { zoom:1.12; -webkit-text-size-adjust:none; }
+/* Safari ≤16 ignores zoom; fallback via CSS `transform: scale` handled on body */
+@supports not (zoom: 1) {
+  html.ui-xs body { transform:scale(0.80); transform-origin:top left; width:125%; }
+  html.ui-sm body { transform:scale(0.90); transform-origin:top left; width:111.11%; }
+  html.ui-lg body { transform:scale(1.12); transform-origin:top left; width:89.28%; }
+}
 :focus-visible { outline:2px solid var(--focus); outline-offset:2px; border-radius:2px; }
 code { font-family:var(--mono); font-size:13.5px; }
 
@@ -393,6 +405,10 @@ code { font-family:var(--mono); font-size:13.5px; }
 .hidden-file { position:absolute; left:-9999px; opacity:0; width:1px; height:1px; }
 
 /* Meal feedback chips */
+.meal-save-dish { display:flex; align-items:center; justify-content:center; gap:6px; width:100%; background:var(--surface-2); border:0; border-top:1px dashed var(--line); padding:8px 12px; font-family:var(--font); font-size:11px; font-weight:700; color:var(--primary); letter-spacing:0.02em; cursor:pointer; transition:background 120ms; }
+.meal-save-dish:hover { background:var(--primary-soft); }
+.meal-save-dish:active { background:var(--primary); color:var(--primary-ink); }
+
 .meal-feel-row {
   border-top:1px solid var(--line);
   padding:10px 16px 10px;
@@ -846,6 +862,10 @@ code { font-family:var(--mono); font-size:13.5px; }
 .bmr-preview .val small { font-size:11px; color:var(--muted); font-weight:600; margin-left:3px; font-stretch:100%; }
 
 .phase-picker { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+.seg-picker { display:flex; flex-wrap:wrap; gap:6px; }
+.seg-picker button { font-family:var(--font); font-size:12px; font-weight:700; padding:7px 12px; border-radius:999px; border:1px solid var(--line); background:var(--surface); color:var(--text); cursor:pointer; transition:all 120ms; }
+.seg-picker button:hover { border-color:var(--primary); color:var(--primary); }
+.seg-picker button.on { background:var(--primary); border-color:var(--primary); color:var(--primary-ink); }
 .phase-chip {
   background:var(--surface-2); border:1.5px solid var(--line); border-radius:999px;
   padding:6px 12px; font:inherit; font-size:12px; font-weight:700; color:var(--muted); cursor:pointer;
@@ -2182,10 +2202,13 @@ function renderMealsList() {
         <span class="emo">${f.emo}</span>${active?`<span class="lbl">${f.lbl}</span>`:''}
       </button>`;
     }).join('');
+    const foodEntryCount = entries.filter(e => e.food_id && (e.grams || 0) > 0).length;
+    const canSaveAsDish = foodEntryCount >= 2;
     return `<div class="meal-slot-group">
       <div class="meal-slot-head"><div class="left"><span class="slot-icon">${slot.icon}</span><span class="slot-name">${slot.label}</span></div>
         <div class="slot-total">P${round0(totP)} F${round0(totF)} C${round0(totC)} · ${round0(totK)} kcal</div></div>
       ${entries.map(e=>renderEntryRow(e)).join('')}
+      ${canSaveAsDish ? `<button class="meal-save-dish" data-save-dish="${m.id}" title="Save these ${foodEntryCount} ingredients as a reusable dish">💾 Save as dish</button>` : ''}
       <div class="meal-feel-row">
         <span class="lab">How it felt</span>
         <div class="meal-feel-chips">${feelChips}</div>
@@ -2194,6 +2217,18 @@ function renderMealsList() {
   }).join('');
   document.querySelectorAll('[data-del-entry]').forEach(b=>b.addEventListener('click',()=>deleteEntry(b.dataset.delEntry)));
   document.querySelectorAll('.feel-chip[data-feel]').forEach(b=>b.addEventListener('click',()=>setMealFeel(b.dataset.mealId, b.dataset.feel)));
+  document.querySelectorAll('[data-save-dish]').forEach(b=>b.addEventListener('click',()=>openDishFromMeal(b.dataset.saveDish)));
+}
+
+function openDishFromMeal(mealId) {
+  const meal = todayMealsCache.find(m => m.id === mealId);
+  if (!meal) { toast('Meal not found'); return; }
+  const foodEntries = (meal.entries || []).filter(e => e.food_id && (e.grams || 0) > 0);
+  if (foodEntries.length < 2) { toast('Need at least 2 food items'); return; }
+  const prefillItems = foodEntries.map((e, i) => ({
+    food_id: e.food_id, grams: Number(e.grams) || 0, sort_order: i,
+  }));
+  openDishForm(null, { prefillItems, suggestedMeals: [meal.slot], fromMealComposer: false });
 }
 
 async function setMealFeel(mealId, feelId) {
@@ -5051,6 +5086,32 @@ function renderMeContent() {
       ${m.extra_neat_kcal ? `<div style="margin-top:10px; font-size:12px; color:var(--muted)">Today's NEAT bonus: <strong style="color:var(--text)">${m.extra_neat_kcal} kcal</strong></div>` : ''}
     </div>
 
+    <!-- GENERAL SETTINGS -->
+    <div class="me-card">
+      <div class="head"><h3>General settings</h3></div>
+
+      <div class="field" style="margin-bottom:14px">
+        <label>UI density</label>
+        <div class="seg-picker" id="me-ui-scale">
+          ${UI_SCALES.map(sc => `<button type="button" data-scale="${sc.id}" class="${loadUiScale()===sc.id?'on':''}">${esc(sc.label)}</button>`).join('')}
+        </div>
+        <span class="hint">Shrink or enlarge the whole app · saved on this device</span>
+      </div>
+
+      <div class="field" style="margin-bottom:14px">
+        <label>Language</label>
+        <div class="input"><select id="me-lang">
+          ${UI_LANGS.map(l => `<option value="${l.id}" ${loadUiLang()===l.id?'selected':''}>${esc(l.label)}</option>`).join('')}
+        </select></div>
+        <span class="hint">Translations coming — choice saved now so it kicks in when the strings ship</span>
+      </div>
+
+      <div class="field" style="margin-bottom:0">
+        <label>Password</label>
+        <button class="btn btn-secondary btn-block" id="me-change-pw" style="margin-top:4px">Change password</button>
+      </div>
+    </div>
+
     <!-- SIGN OUT -->
     <div class="me-card" style="border:0; background:transparent; padding:0; margin-top:24px">
       <button class="btn btn-danger btn-block" id="me-signout">Sign out</button>
@@ -5192,9 +5253,93 @@ function renderMeContent() {
     renderMeContent();
   });
 
+  // UI scale picker
+  document.querySelectorAll('#me-ui-scale [data-scale]').forEach(b => b.addEventListener('click', () => {
+    const id = b.dataset.scale;
+    saveUiScale(id);
+    applyUiScale(id);
+    document.querySelectorAll('#me-ui-scale [data-scale]').forEach(x => x.classList.toggle('on', x.dataset.scale === id));
+    toast(`UI density: ${UI_SCALES.find(s=>s.id===id).label}`);
+  }));
+  // Language picker (saved locally — strings land in a later ship)
+  const langEl = document.getElementById('me-lang');
+  if (langEl) langEl.addEventListener('change', () => {
+    saveUiLang(langEl.value);
+    toast(`Language set to ${UI_LANGS.find(l=>l.id===langEl.value).label}`);
+  });
+  // Change password
+  document.getElementById('me-change-pw').addEventListener('click', openChangePassword);
+
   // Sign out
   document.getElementById('me-signout').addEventListener('click', signOut);
 }
+
+function openChangePassword() {
+  openSheet(`<div class="sheet-handle"></div>
+    <div class="sheet-header"><div class="sheet-title">Change password</div><button class="sheet-close" id="sheet-close">✕</button></div>
+
+    <div class="field" style="margin-bottom:14px">
+      <label>New password</label>
+      <div class="input"><input type="password" id="cp-new" placeholder="at least 8 characters" autocomplete="new-password"></div>
+    </div>
+    <div class="field" style="margin-bottom:20px">
+      <label>Confirm new password</label>
+      <div class="input"><input type="password" id="cp-confirm" placeholder="type it again" autocomplete="new-password"></div>
+    </div>
+
+    <div style="font-size:11px; color:var(--muted); background:var(--surface-2); padding:10px 12px; border-radius:var(--r-box); margin-bottom:14px; line-height:1.5">
+      You'll stay signed in after the change. If auto-login is on for this device, update your saved password after.
+    </div>
+
+    <button class="btn btn-primary btn-block" id="cp-save">Update password</button>`);
+
+  document.getElementById('sheet-close').addEventListener('click', closeSheet);
+  document.getElementById('cp-save').addEventListener('click', async () => {
+    const n  = document.getElementById('cp-new').value;
+    const c  = document.getElementById('cp-confirm').value;
+    if (!n || n.length < 8) { toast('Password needs at least 8 characters'); return; }
+    if (n !== c) { toast('Passwords do not match'); return; }
+    const btn = document.getElementById('cp-save');
+    btn.disabled = true; btn.textContent = 'Updating…';
+    const { error } = await sb.auth.updateUser({ password: n });
+    btn.disabled = false; btn.textContent = 'Update password';
+    if (error) { toast('Failed: ' + error.message); return; }
+    // If auto-login is on, update the saved password so the next launch doesn't fail
+    try {
+      if (localStorage.getItem('rt_auto_email') && localStorage.getItem('rt_auto_pw')) {
+        localStorage.setItem('rt_auto_pw', n);
+      }
+    } catch {}
+    toast('Password updated');
+    closeSheet();
+  });
+}
+
+// ====== UI SCALE + language (local-only preferences) ======
+const UI_SCALE_KEY = 'rt-ui-scale';
+const UI_LANG_KEY  = 'rt-ui-lang';
+const UI_SCALES = [
+  { id:'ui-xs', label:'Extra compact', zoom:0.80 },
+  { id:'ui-sm', label:'Compact',       zoom:0.90 },
+  { id:'ui-md', label:'Normal',        zoom:1.00 },
+  { id:'ui-lg', label:'Comfortable',   zoom:1.12 },
+];
+const UI_LANGS = [
+  { id:'en', label:'English' },
+  { id:'de', label:'Deutsch' },
+  { id:'it', label:'Italiano' },
+];
+function loadUiScale()   { try { return localStorage.getItem(UI_SCALE_KEY) || 'ui-md'; } catch { return 'ui-md'; } }
+function saveUiScale(id) { try { localStorage.setItem(UI_SCALE_KEY, id); } catch {} }
+function applyUiScale(id) {
+  const html = document.documentElement;
+  UI_SCALES.forEach(s => html.classList.remove(s.id));
+  html.classList.add(id || 'ui-md');
+}
+function loadUiLang()   { try { return localStorage.getItem(UI_LANG_KEY) || 'en'; } catch { return 'en'; } }
+function saveUiLang(id) { try { localStorage.setItem(UI_LANG_KEY, id); } catch {} }
+// Apply saved scale as early as possible so first paint is already scaled
+applyUiScale(loadUiScale());
 
 // ====== Init ======
 async function init() {
