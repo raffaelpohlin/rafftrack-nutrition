@@ -1697,7 +1697,9 @@ async function signInWithPassword(email,password) {
   const {error,data}=await sb.auth.signInWithPassword({email,password});
   btn.disabled=false; btn.textContent='Sign in';
   if (error) { setLoginState('err', error.message.toLowerCase().includes('invalid') ? 'Wrong email or password.' : error.message); return; }
-  try { localStorage.setItem('rt_auto_email',email); localStorage.setItem('rt_auto_pw',password); } catch(e){}
+  // Supabase persists a refresh token for us — no need to stash the password.
+  // Clear any legacy plaintext copy from older versions of this app.
+  try { localStorage.removeItem('rt_auto_pw'); localStorage.removeItem('rt_auto_email'); } catch(e){}
 }
 async function signUp(email,password) {
   const btn=document.getElementById('submit-btn'); btn.disabled=true; btn.textContent='Creating…'; setLoginState();
@@ -5304,12 +5306,8 @@ function openChangePassword() {
     const { error } = await sb.auth.updateUser({ password: n });
     btn.disabled = false; btn.textContent = 'Update password';
     if (error) { toast('Failed: ' + error.message); return; }
-    // If auto-login is on, update the saved password so the next launch doesn't fail
-    try {
-      if (localStorage.getItem('rt_auto_email') && localStorage.getItem('rt_auto_pw')) {
-        localStorage.setItem('rt_auto_pw', n);
-      }
-    } catch {}
+    // Clear any legacy plaintext stash now that the password has changed.
+    try { localStorage.removeItem('rt_auto_pw'); localStorage.removeItem('rt_auto_email'); } catch {}
     toast('Password updated');
     closeSheet();
   });
@@ -5343,17 +5341,20 @@ applyUiScale(loadUiScale());
 
 // ====== Init ======
 async function init() {
+  // One-time cleanup: previous versions of this app stored the password in
+  // plaintext under rt_auto_pw for auto-login. Supabase persists a refresh
+  // token on its own, so the plaintext copy was redundant AND leakable via
+  // any XSS or malicious browser extension. Wipe it on every boot.
+  try {
+    localStorage.removeItem('rt_auto_pw');
+    localStorage.removeItem('rt_auto_email');
+  } catch(e){}
+
+  // Supabase client is configured with persistSession:true (default), so the
+  // refresh token survives app reloads and silently refreshes the access
+  // token when it expires. Just ask for the current session.
   const { data: { session } } = await sb.auth.getSession();
   if (session) { currentUser = session.user; renderCurrentTab(); return; }
-  let savedEmail=null, savedPw=null;
-  try { savedEmail = localStorage.getItem('rt_auto_email'); savedPw = localStorage.getItem('rt_auto_pw'); } catch(e){}
-  if (savedEmail && savedPw) {
-    try {
-      const { data, error } = await sb.auth.signInWithPassword({ email: savedEmail, password: savedPw });
-      if (!error && data.session) { currentUser = data.session.user; renderCurrentTab(); return; }
-      try { localStorage.removeItem('rt_auto_pw'); } catch(e){}
-    } catch(e){ console.error('auto-login failed', e); }
-  }
   renderLogin();
 }
 sb.auth.onAuthStateChange(async (event, session) => {
