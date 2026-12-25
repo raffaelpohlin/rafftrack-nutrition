@@ -1320,11 +1320,18 @@ iconify-icon { display:inline-block; vertical-align:-0.15em; }
 .tr-timer-preset .p-label { font-size:10px; color:var(--muted); margin-top:2px; }
 
 /* ---- COACH FULL-SCREEN CHAT ---- */
+/* When the coach chat is active we lock the page so iOS Safari
+   can't scroll the body under us when the keyboard opens, and we
+   hide the bottom tab bar because the chat owns the whole viewport. */
+body.coach-open { overflow:hidden; position:fixed; left:0; right:0; top:0; width:100%; }
+body.coach-open .tab-bar { display:none !important; }
+
 .coach-screen {
   position:fixed; top:0; left:0; right:0;
   height:100dvh; max-width:520px; margin:0 auto;
   display:flex; flex-direction:column;
   background:var(--bg); z-index:95;
+  overscroll-behavior:contain;
 }
 .coach-head {
   flex-shrink:0; position:relative;
@@ -1399,7 +1406,16 @@ iconify-icon { display:inline-block; vertical-align:-0.15em; }
 .tr-msg { padding:10px 14px; border-radius:14px; font-size:14px; line-height:1.4; max-width:85%; }
 .tr-msg.coach { background:var(--surface); border:1px solid var(--line); align-self:flex-start; border-bottom-left-radius:4px; }
 .tr-msg.user { background:var(--primary); color:var(--primary-ink); align-self:flex-end; border-bottom-right-radius:4px; font-weight:500; }
+.tr-msg.user.with-img { padding:4px; overflow:hidden; }
+.tr-msg-img { display:block; width:100%; max-width:260px; max-height:360px; object-fit:cover; border-radius:10px; }
+.tr-msg-caption { padding:6px 8px 2px; color:var(--primary-ink); font-size:13px; }
 .tr-msg.attach { background:var(--primary-soft); align-self:flex-end; color:var(--primary); font-size:12px; padding:6px 12px; }
+
+/* Staged screenshot chip (sits above the input bar) */
+.coach-staged { display:flex; align-items:center; gap:10px; background:var(--primary-soft); border-top:1px solid var(--line); padding:8px 12px; font-size:11px; color:var(--primary); font-weight:600; }
+.coach-staged img { width:40px; height:40px; object-fit:cover; border-radius:6px; flex-shrink:0; }
+.coach-staged span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.coach-staged button { background:transparent; border:0; color:var(--primary); font-size:14px; padding:4px 6px; cursor:pointer; flex-shrink:0; }
 .tr-msg.action { background:rgba(61,196,122,0.1); border:1px dashed rgba(61,196,122,0.35); color:var(--go); align-self:flex-start; font-size:12px; font-family:var(--mono); }
 .tr-msg.coach .typing { display:inline-flex; gap:3px; align-items:center; }
 .tr-msg.coach .typing span { width:6px; height:6px; border-radius:50%; background:var(--muted); animation:tr-bounce 1.4s infinite ease-in-out; }
@@ -4835,6 +4851,7 @@ async function renderCoach() {
 
   trAttachChatHandlers();
   trSetupCoachViewport();
+  renderStagedImageChip();
   trScrollChatToBottom();
 }
 
@@ -4897,14 +4914,26 @@ function trRenderHistoryItems() {
 }
 
 // ---- visualViewport handler: keeps chat correctly sized above the iOS keyboard ----
+// Also locks the body so iOS Safari can't scroll the whole page when the input is focused.
 let trCoachViewportHandler = null;
 function trSetupCoachViewport() {
-  if (!window.visualViewport) return;
-  trCleanupCoachViewport();
+  // Lock body + hide tab bar via class — works even when visualViewport isn't supported
+  document.body.classList.add('coach-open');
+  if (!window.visualViewport) {
+    const screen = document.getElementById('coach-screen');
+    if (screen) screen.style.height = '100dvh';
+    return;
+  }
+  trCleanupCoachViewport(/*keepBodyClass*/ true);
   trCoachViewportHandler = () => {
     const screen = document.getElementById('coach-screen');
     if (!screen) { trCleanupCoachViewport(); return; }
+    // Size to the VISIBLE viewport (excludes the keyboard overlay).
     screen.style.height = window.visualViewport.height + 'px';
+    // Pin to the viewport's top — on iOS when the keyboard pushes the layout
+    // viewport up, visualViewport.offsetTop grows; we translate down by that
+    // amount so our fixed container stays glued to the visible top.
+    screen.style.transform = `translateY(${window.visualViewport.offsetTop}px)`;
     const msgs = document.getElementById('coach-msgs');
     if (msgs) msgs.scrollTop = msgs.scrollHeight;
   };
@@ -4912,11 +4941,16 @@ function trSetupCoachViewport() {
   window.visualViewport.addEventListener('scroll', trCoachViewportHandler);
   trCoachViewportHandler(); // initial
 }
-function trCleanupCoachViewport() {
-  if (!window.visualViewport || !trCoachViewportHandler) return;
-  window.visualViewport.removeEventListener('resize', trCoachViewportHandler);
-  window.visualViewport.removeEventListener('scroll', trCoachViewportHandler);
-  trCoachViewportHandler = null;
+function trCleanupCoachViewport(keepBodyClass) {
+  if (!keepBodyClass) document.body.classList.remove('coach-open');
+  // Reset any inline transform so other screens render normally
+  const screen = document.getElementById('coach-screen');
+  if (screen) { screen.style.transform = ''; screen.style.height = ''; }
+  if (window.visualViewport && trCoachViewportHandler) {
+    window.visualViewport.removeEventListener('resize', trCoachViewportHandler);
+    window.visualViewport.removeEventListener('scroll', trCoachViewportHandler);
+    trCoachViewportHandler = null;
+  }
 }
 
 // ---- Me tab (full build) ----
@@ -6083,11 +6117,74 @@ async function trAddMemItem(cat) {
 
 // ---- CHAT ----
 function trRenderMsg(m) {
-  if (m.role === 'user') return `<div class="tr-msg user">${esc(m.text)}</div>`;
-  if (m.role === 'attach') return `<div class="tr-msg attach">📷 ${esc(m.text)}</div>`;
+  if (m.role === 'user') {
+    const img = m.imageDataUrl ? `<img class="tr-msg-img" src="${m.imageDataUrl}" alt="screenshot">` : '';
+    const caption = m.text ? `<div class="tr-msg-caption">${esc(m.text)}</div>` : '';
+    if (m.imageDataUrl) return `<div class="tr-msg user with-img">${img}${caption}</div>`;
+    return `<div class="tr-msg user">${esc(m.text)}</div>`;
+  }
+  if (m.role === 'attach') {
+    const img = m.imageDataUrl ? `<img class="tr-msg-img" src="${m.imageDataUrl}" alt="screenshot">` : '';
+    return `<div class="tr-msg user with-img">${img}${m.text ? `<div class="tr-msg-caption">${esc(m.text)}</div>` : ''}</div>`;
+  }
   if (m.role === 'action') return `<div class="tr-msg action">${esc(m.text)}</div>`;
   if (m.role === 'typing') return `<div class="tr-msg coach"><span class="typing"><span></span><span></span><span></span></span></div>`;
   return `<div class="tr-msg coach">${esc(m.text)}</div>`;
+}
+
+// ---- Screenshot attachment: open picker, resize, add to chat ----
+async function trPickChatImage() {
+  const file = await new Promise(resolve => {
+    const inp = document.createElement('input');
+    inp.type = 'file';
+    inp.accept = 'image/*';
+    inp.style.display = 'none';
+    document.body.appendChild(inp);
+    inp.addEventListener('change', () => { resolve(inp.files && inp.files[0]); inp.remove(); });
+    inp.addEventListener('cancel', () => { resolve(null); inp.remove(); });
+    inp.click();
+  });
+  if (!file) return;
+  if (!file.type.startsWith('image/')) { toast('Not an image file'); return; }
+  try {
+    const url = URL.createObjectURL(file);
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    const maxDim = 1400;
+    const scale = Math.min(maxDim / img.width, maxDim / img.height, 1);
+    const w = Math.round(img.width * scale), h = Math.round(img.height * scale);
+    const canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = h;
+    canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+    URL.revokeObjectURL(url);
+    // Attach it to the input area as a staged image; it'll be sent with the next user message
+    trStagedImage = dataUrl;
+    renderStagedImageChip();
+    const inp = document.getElementById('tr-chat-input');
+    if (inp) { inp.placeholder = 'Add a note about this screenshot…'; inp.focus(); }
+  } catch (e) {
+    console.error(e); toast('Could not read image');
+  }
+}
+
+let trStagedImage = null;
+function renderStagedImageChip() {
+  const foot = document.querySelector('.coach-foot');
+  if (!foot) return;
+  // Remove any prior chip
+  const prior = document.getElementById('coach-staged-chip');
+  if (prior) prior.remove();
+  if (!trStagedImage) return;
+  const chip = document.createElement('div');
+  chip.id = 'coach-staged-chip';
+  chip.className = 'coach-staged';
+  chip.innerHTML = `<img src="${trStagedImage}" alt=""><button type="button" aria-label="Remove">✕</button><span>Screenshot staged · will send with your next message</span>`;
+  foot.parentNode.insertBefore(chip, foot);
+  chip.querySelector('button').addEventListener('click', () => {
+    trStagedImage = null; chip.remove();
+    const inp = document.getElementById('tr-chat-input');
+    if (inp) inp.placeholder = 'Message Luca…';
+  });
 }
 function trRenderConfirmCard(c) {
   return `<div class="tr-confirm">
@@ -6112,7 +6209,7 @@ function trScrollChatToBottom() {
 function trAttachChatHandlers() {
   const input = document.getElementById('tr-chat-input');
   document.querySelectorAll('[data-tr-chat-send]').forEach(el => el.addEventListener('click', trSendChatMsg));
-  document.querySelectorAll('[data-tr-chat-attach]').forEach(el => el.addEventListener('click', () => { trChatMessages.push({ role:'attach', text:'Garmin HR screenshot' }); renderCoach(); }));
+  document.querySelectorAll('[data-tr-chat-attach]').forEach(el => el.addEventListener('click', trPickChatImage));
   document.querySelectorAll('[data-tr-cf-save]').forEach(el => el.addEventListener('click', trSaveFromConfirm));
   document.querySelectorAll('[data-tr-cf-cancel]').forEach(el => el.addEventListener('click', () => { trChatConfirm = null; renderCoach(); }));
   document.querySelectorAll('[data-tr-cf-field]').forEach(el => el.addEventListener('click', () => trEditCfField(el.dataset.trCfField)));
@@ -6124,9 +6221,12 @@ function trAttachChatHandlers() {
 }
 async function trSendChatMsg() {
   const input = document.getElementById('tr-chat-input'); if (!input) return;
-  const text = input.value.trim(); if (!text) return;
-  trChatMessages.push({ role:'user', text });
-  input.value = ''; input.style.height = '40px';
+  const text = input.value.trim();
+  const img  = trStagedImage;
+  if (!text && !img) return;
+  trChatMessages.push({ role:'user', text, imageDataUrl: img || undefined });
+  trStagedImage = null;
+  input.value = ''; input.style.height = '40px'; input.placeholder = 'Message Luca…';
   trChatMessages.push({ role:'typing' });
   renderCoach();
 
@@ -6137,7 +6237,17 @@ async function trSendChatMsg() {
   }));
   const messagesForApi = trChatMessages
     .filter(m => m.role === 'user' || m.role === 'coach' || m.role === 'attach')
-    .map(m => ({ role: m.role, text: m.text }));
+    .map(m => {
+      const out = { role: m.role, text: m.text || '' };
+      // Include the screenshot as base64 so the Edge Function can pass it to Claude Vision.
+      // If the current ai-coach-chat deployment doesn't yet handle images, it will ignore the field
+      // and Luca will see the text only; update the function to use the image field when ready.
+      if (m.imageDataUrl) {
+        const b64 = m.imageDataUrl.split(',')[1];
+        if (b64) { out.image_base64 = b64; out.image_mime = 'image/jpeg'; }
+      }
+      return out;
+    });
 
   try {
     const { data, error } = await sb.functions.invoke('ai-coach-chat', {
