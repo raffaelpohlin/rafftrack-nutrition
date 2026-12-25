@@ -6154,15 +6154,34 @@ function trRenderMsg(m) {
 let trStagedImages = []; // Array<string> of dataURLs, ordered
 
 async function trPickChatImage() {
+  // iOS Safari is finicky about programmatically created file inputs — attributes must be set
+  // before the element is in the DOM and must be real HTML attributes, not just JS properties.
+  // We also keep the input focusable (position:fixed + opacity:0 instead of display:none) so
+  // mobile Safari actually wires up the Photo Library picker in multi-select mode.
   const files = await new Promise(resolve => {
     const inp = document.createElement('input');
-    inp.type = 'file';
-    inp.accept = 'image/*';
-    inp.multiple = true;
-    inp.style.display = 'none';
+    inp.setAttribute('type', 'file');
+    inp.setAttribute('accept', 'image/*');
+    inp.setAttribute('multiple', 'multiple');
+    inp.multiple = true; // belt-and-braces for Chromium
+    inp.style.position = 'fixed';
+    inp.style.left = '-10000px';
+    inp.style.top  = '0';
+    inp.style.width = '1px';
+    inp.style.height = '1px';
+    inp.style.opacity = '0';
     document.body.appendChild(inp);
-    inp.addEventListener('change', () => { resolve(Array.from(inp.files || [])); inp.remove(); });
-    inp.addEventListener('cancel', () => { resolve([]); inp.remove(); });
+    const done = () => {
+      resolve(Array.from(inp.files || []));
+      setTimeout(() => { try { inp.remove(); } catch {} }, 1000);
+    };
+    inp.addEventListener('change', done, { once: true });
+    // Fallback: if user cancels on Android, change never fires. Clean up on next blur.
+    window.addEventListener('focus', () => {
+      setTimeout(() => {
+        if (!inp.files || !inp.files.length) { resolve([]); try { inp.remove(); } catch {} }
+      }, 300);
+    }, { once: true });
     inp.click();
   });
   if (!files || !files.length) return;
