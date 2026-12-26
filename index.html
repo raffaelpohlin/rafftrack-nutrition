@@ -12,9 +12,12 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
 <script src="https://code.iconify.design/iconify-icon/2.1.0/iconify-icon.min.js"></script>
-<!-- RP Seal · Solid version for browser tab + Home Screen app icon (RP Design System v1.5) -->
-<link rel="icon" type="image/svg+xml" href='data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><circle cx="120" cy="120" r="116" fill="%2316274F"/><circle cx="120" cy="120" r="112" fill="none" stroke="%23FFFFFF" stroke-width="8"/><circle cx="120" cy="120" r="96" fill="none" stroke="%23FFFFFF" stroke-width="2"/><g clip-path="inset(52px 0 round 108px)"><rect x="0" y="160" width="240" height="16" fill="%236E9BFF"/></g><g transform="translate(47.3,36.2) scale(0.66)"><g fill="%23FFFFFF" fill-rule="evenodd"><path d="M20,30 L100,30 L100,110 L46,110 L46,170 L20,170 Z M46,56 L74,56 L74,84 L46,84 Z"/><path d="M118,30 L198,30 L198,110 L144,110 L144,170 L118,170 Z M144,56 L172,56 L172,84 L144,84 Z"/></g><path d="M52,110 L78,110 L104,170 L78,170 Z" fill="%236E9BFF"/></g></svg>'>
-<link rel="apple-touch-icon" sizes="180x180" href='data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><defs><clipPath id="s"><circle cx="120" cy="120" r="108"/></clipPath></defs><circle cx="120" cy="120" r="116" fill="%2316274F"/><circle cx="120" cy="120" r="112" fill="none" stroke="%23FFFFFF" stroke-width="8"/><circle cx="120" cy="120" r="96" fill="none" stroke="%23FFFFFF" stroke-width="2"/><g clip-path="url(%23s)"><rect x="0" y="160" width="240" height="16" fill="%236E9BFF"/></g><g transform="translate(47.3,36.2) scale(0.66)"><g fill="%23FFFFFF" fill-rule="evenodd"><path d="M20,30 L100,30 L100,110 L46,110 L46,170 L20,170 Z M46,56 L74,56 L74,84 L46,84 Z"/><path d="M118,30 L198,30 L198,110 L144,110 L144,170 L118,170 Z M144,56 L172,56 L172,84 L144,84 Z"/></g><path d="M52,110 L78,110 L104,170 L78,170 Z" fill="%236E9BFF"/></g></svg>'>
+<!-- RP Seal · PNGs for tab + Home Screen app icon (RP Design System v1.5)
+     iOS caches apple-touch-icon aggressively; version query bust forces a refresh. -->
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=2">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2">
+<link rel="manifest" href="manifest.webmanifest?v=2">
 <style>
 /* ---------- RP Design System v1.5 · Private mode ---------- */
 :root {
@@ -96,9 +99,13 @@ code { font-family:var(--mono); font-size:13.5px; }
 
 /* Login */
 .login-wrap { min-height:70vh; display:flex; flex-direction:column; justify-content:center; }
-.login-card { background:var(--surface); border:1px solid var(--line); border-radius:var(--r-sheet); padding:32px 24px; }
+.login-card { background:var(--surface); border:1px solid var(--line); border-radius:var(--r-sheet); padding:24px 20px; }
 .login-title { font-size:28px; font-weight:800; font-stretch:var(--headline-wdth); letter-spacing:-0.02em; line-height:1.1; margin-bottom:8px; }
-.login-sub { font-size:15px; color:var(--muted); margin-bottom:24px; line-height:1.45; }
+.login-sub { font-size:13px; color:var(--muted); line-height:1.45; }
+.login-tabs { display:grid; grid-template-columns:repeat(3,1fr); gap:4px; padding:4px; background:var(--surface-2); border:1px solid var(--line); border-radius:999px; }
+.login-tab { background:transparent; border:0; padding:9px 4px; border-radius:999px; font-family:var(--font); font-size:12px; font-weight:800; color:var(--muted); cursor:pointer; letter-spacing:-0.01em; transition:all 140ms; }
+.login-tab:hover { color:var(--text); }
+.login-tab.on { background:var(--primary); color:var(--primary-ink); box-shadow:0 1px 4px rgba(20,70,216,0.25); }
 .login-divider { display:flex; align-items:center; gap:12px; margin:20px 0 16px; font-size:12px; color:var(--muted); letter-spacing:0.12em; text-transform:uppercase; }
 .login-divider::before, .login-divider::after { content:""; flex:1; height:1px; background:var(--line); }
 .login-state { margin-top:20px; padding:14px 16px; border-radius:var(--r-box); font-size:14px; line-height:1.5; display:none; }
@@ -643,6 +650,38 @@ code { font-family:var(--mono); font-size:13.5px; }
 .wp-luca { background:linear-gradient(135deg, var(--primary-soft), #FFFFFF); border:1px dashed var(--primary); color:var(--text); font-weight:700; }
 .wp-luca iconify-icon { color:var(--primary); }
 .wp-save-banner { display:flex; align-items:center; justify-content:center; gap:8px; padding:12px; font-size:12px; color:var(--muted); background:var(--surface-2); border:1px solid var(--line); border-radius:var(--r-box); margin-top:12px; }
+
+/* Food day switcher */
+.food-day-switch { display:grid; grid-template-columns:36px 1fr 36px; gap:8px; align-items:center; margin-bottom:16px; }
+.fd-arrow { background:var(--surface); border:1px solid var(--line); border-radius:var(--r-control); font-size:18px; color:var(--text); cursor:pointer; height:36px; display:flex; align-items:center; justify-content:center; padding:0; font-weight:700; }
+.fd-arrow:hover { border-color:var(--primary); color:var(--primary); }
+.fd-arrow.dim { opacity:0.35; cursor:not-allowed; }
+.fd-label { background:var(--primary-soft); border:1px solid var(--primary); color:var(--primary); font-family:var(--font); font-size:13px; font-weight:800; letter-spacing:-0.01em; border-radius:999px; padding:0 12px; height:36px; cursor:pointer; }
+.fd-label:hover { background:var(--primary); color:var(--primary-ink); }
+
+/* Balance list */
+.bal-sum { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:16px; }
+.bal-sum-cell { background:var(--surface); border:1px solid var(--line); border-radius:var(--r-box); padding:10px 8px; text-align:center; }
+.bal-sum-cell .l { font-size:9px; letter-spacing:0.12em; font-weight:800; color:var(--muted); text-transform:uppercase; margin-bottom:4px; }
+.bal-sum-cell .v { font-size:15px; font-weight:800; color:var(--text); font-family:var(--mono); line-height:1.1; }
+.bal-sum-cell .v small { font-size:10px; font-family:var(--font); color:var(--muted); font-weight:600; margin-left:2px; }
+.bal-sum-cell .v.go { color:var(--go); }
+.bal-sum-cell .v.caution { color:var(--caution); }
+.bal-row { display:grid; grid-template-columns:70px 1fr auto; gap:10px; align-items:center; padding:12px 14px; background:var(--surface); border:1px solid var(--line); border-radius:var(--r-box); margin-bottom:6px; cursor:pointer; transition:border-color 120ms; }
+.bal-row:hover { border-color:var(--primary); }
+.bal-row.today { border-left:3px solid var(--primary); }
+.bal-date { line-height:1.1; }
+.bal-date .d1 { font-size:12px; font-weight:800; color:var(--text); }
+.bal-date .d2 { font-size:10px; color:var(--muted); font-family:var(--mono); margin-top:2px; }
+.bal-bars { display:grid; grid-template-columns:1fr 1fr; gap:4px; min-width:0; }
+.bal-pair { display:flex; justify-content:space-between; gap:4px; font-size:11px; }
+.bal-pair .k { color:var(--muted); font-weight:700; letter-spacing:0.04em; }
+.bal-pair .v { color:var(--text); font-weight:700; font-family:var(--mono); }
+.bal-end { font-size:15px; font-weight:800; font-family:var(--mono); text-align:right; line-height:1; white-space:nowrap; }
+.bal-end small { font-size:10px; font-family:var(--font); font-weight:600; color:var(--muted); margin-left:2px; }
+.bal-end.go { color:var(--go); }
+.bal-end.caution { color:var(--caution); }
+.bal-end.neutral { color:var(--muted); }
 
 /* Kitchen / Pantry */
 .kitchen-map-card { background:var(--surface); border:1px solid var(--line); border-radius:var(--r-box); padding:14px; margin-bottom:12px; overflow:hidden; }
@@ -1616,6 +1655,9 @@ let foodsCache = [];
 let dishesCache = [];         // recipes + recipe_items
 let foodSearch = '';
 let todayMealsCache = [];
+let foodViewDate = null;             // ISO; null means "today". Reset on tab change below.
+function foodDate() { return foodViewDate || todayISO(); }
+function isTodayViewed() { return foodDate() === todayISO(); }
 let userSettings = null;
 let todayActiveKcal = 0;
 let mealDraft = null;
@@ -1756,27 +1798,29 @@ async function signOut() {
 
 function renderLogin(prefillEmail='') {
   const isSignin=loginMode==='signin', isSignup=loginMode==='signup', isMagic=loginMode==='magic';
-  const titles={signin:'Sign in',signup:'Create account',magic:'Magic link'};
-  const subs={signin:'Enter your email and password.',signup:'Set up a new account.',magic:'Get a link via email.'};
+  const subs={signin:'Welcome back.',signup:'Set up a new account.',magic:'Get a sign-in link via email.'};
   const lbl={signin:'Sign in',signup:'Create account',magic:'Send magic link'};
   const showPassword=!isMagic;
   app.innerHTML=`<div class="screen no-tabs"><div class="app-header"><div><div class="app-title">Nutrition</div><div class="app-sub">RaffTrack ecosystem</div></div></div>
     <div class="login-wrap"><div class="login-card">
-      <div class="login-title">${titles[loginMode]}</div><div class="login-sub">${subs[loginMode]}</div>
+      <div class="login-tabs" role="tablist">
+        <button type="button" role="tab" aria-selected="${isSignin}" class="login-tab ${isSignin?'on':''}" data-mode="signin">Sign in</button>
+        <button type="button" role="tab" aria-selected="${isSignup}" class="login-tab ${isSignup?'on':''}" data-mode="signup">Create account</button>
+        <button type="button" role="tab" aria-selected="${isMagic}" class="login-tab ${isMagic?'on':''}" data-mode="magic">Magic link</button>
+      </div>
+      <div class="login-sub" style="margin-top:14px; margin-bottom:12px">${subs[loginMode]}</div>
       <div class="field"><label for="email">Email</label><div class="input"><input type="email" id="email" autocomplete="email" placeholder="you@example.com" value="${esc(prefillEmail)}"></div></div>
       ${showPassword?`<div class="field"><label for="password">Password</label><div class="input"><input type="password" id="password" autocomplete="${isSignup?'new-password':'current-password'}"></div></div>`:''}
       <div style="margin-top:20px"><button class="btn btn-primary btn-block" id="submit-btn">${lbl[loginMode]}</button></div>
-      <div class="login-state" id="login-state"></div><div class="login-divider">or</div>
-      ${isSignin?`<div class="mode-toggle">No account? <button type="button" data-mode="signup">Create one</button></div><div class="mode-toggle">Forgot password? <button type="button" data-mode="magic">Magic link</button></div>`:''}
-      ${isSignup?`<div class="mode-toggle">Have an account? <button type="button" data-mode="signin">Sign in</button></div>`:''}
-      ${isMagic?`<div class="mode-toggle">Have a password? <button type="button" data-mode="signin">Sign in</button></div>`:''}
+      <div class="login-state" id="login-state"></div>
     </div></div></div>`;
   const emailEl=document.getElementById('email'), passEl=document.getElementById('password'), btn=document.getElementById('submit-btn');
   const submit=()=>{ const e=emailEl.value.trim(); if (!e||!e.includes('@')) {setLoginState('err','Enter a valid email.');return;} if (showPassword) { const p=passEl.value; if (!p||p.length<6) {setLoginState('err','Password must be at least 6 characters.');return;} if (isSignup) signUp(e,p); else signInWithPassword(e,p); } else sendMagicLink(e); };
   btn.addEventListener('click',submit);
   emailEl.addEventListener('keydown',ev=>{if (ev.key==='Enter') {if (showPassword&&passEl) passEl.focus(); else submit();}});
   if (passEl) passEl.addEventListener('keydown',ev=>{if (ev.key==='Enter') submit();});
-  document.querySelectorAll('[data-mode]').forEach(el=>el.addEventListener('click',()=>{loginMode=el.dataset.mode; renderLogin(emailEl.value.trim());}));
+  // Tab switcher — clicking a tab re-renders in that mode, preserving the email the user already typed.
+  document.querySelectorAll('.login-tab[data-mode]').forEach(el=>el.addEventListener('click',()=>{loginMode=el.dataset.mode; renderLogin(emailEl.value.trim());}));
   setTimeout(()=>{if (prefillEmail&&showPassword&&passEl) passEl.focus(); else emailEl.focus();},100);
 }
 
@@ -1800,7 +1844,7 @@ function tabBarHTML() {
     </button>
   </div></nav>`;
 }
-function wireTabBar() { document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{if (t.dataset.tab===currentTab) return; if (typeof trCleanupCoachViewport === 'function') trCleanupCoachViewport(); currentTab=t.dataset.tab; foodSubTab = foodSubTab || 'foods'; renderCurrentTab();})); }
+function wireTabBar() { document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{if (t.dataset.tab===currentTab) return; if (typeof trCleanupCoachViewport === 'function') trCleanupCoachViewport(); if (t.dataset.tab!=='food') foodViewDate=null; currentTab=t.dataset.tab; foodSubTab = foodSubTab || 'foods'; renderCurrentTab();})); }
 function renderCurrentTab() {
   if (currentTab==='today') renderToday();
   else if (currentTab==='food') renderFood();
@@ -1809,6 +1853,7 @@ function renderCurrentTab() {
   else if (currentTab==='me') renderMe();
   else if (currentTab==='pantry') renderPantry();
   else if (currentTab==='groceries') renderGroceries();
+  else if (currentTab==='balance') renderBalance();
   else if (currentTab==='weekplan') renderWeekPlanner();
   else if (currentTab==='foods') renderFoodsInHub();     // library CRUD (reachable via Add food)
   else if (currentTab==='dishes') renderDishesInHub();   // library CRUD
@@ -1859,8 +1904,8 @@ async function fetchDishes() {
   const byRecipe={}; for (const it of (items||[])) { if (!byRecipe[it.recipe_id]) byRecipe[it.recipe_id]=[]; byRecipe[it.recipe_id].push(it); }
   return (recipes||[]).map(r=>({...r, items: byRecipe[r.id]||[]}));
 }
-async function fetchTodayMeals() {
-  const date=todayISO();
+async function fetchTodayMeals() { return fetchMealsForDate(todayISO()); }
+async function fetchMealsForDate(date) {
   const {data:meals,error:me}=await sb.from('meals').select('*').eq('date',date).order('time',{ascending:true});
   if (me) { console.error(me); return []; }
   const ids=(meals||[]).map(m=>m.id); if (!ids.length) return [];
@@ -1873,8 +1918,9 @@ async function fetchUserSettings() {
   const {data}=await sb.from('user_settings').select('*').maybeSingle();
   return data || { bmr:2046, protein_floor_g:200, fat_floor_g:75, kcal_rest:2400, kcal_training:2900 };
 }
-async function fetchActiveKcal() {
-  const {data}=await sb.from('daily_activity').select('active_kcal').eq('date',todayISO()).maybeSingle();
+async function fetchActiveKcal() { return fetchActiveKcalForDate(todayISO()); }
+async function fetchActiveKcalForDate(date) {
+  const {data}=await sb.from('daily_activity').select('active_kcal').eq('date',date).maybeSingle();
   return data ? Number(data.active_kcal) || 0 : 0;
 }
 async function saveActiveKcal(val) {
@@ -3689,9 +3735,10 @@ async function openMealComposer(presetSlot, opts = {}) {
   if (!foodsCache.length) { toast('Add foods first in the Foods tab'); return; }
   // Resume path: a saved draft from a side flow (e.g. Luca added a new food during meal tracking)
   if (opts.resumeDraft) {
-    mealDraft = { slot: opts.resumeDraft.slot, items: [...opts.resumeDraft.items] };
+    mealDraft = { slot: opts.resumeDraft.slot, items: [...opts.resumeDraft.items], date: opts.resumeDraft.date || null };
   } else {
-    mealDraft = { slot: presetSlot || defaultSlotByTime(), items: [] };
+    // opts.date lets the Food tab's day switcher log meals to yesterday / an earlier day.
+    mealDraft = { slot: presetSlot || defaultSlotByTime(), items: [], date: opts.date || null };
   }
   mcSelected = null; mcSource = 'foods'; mcPortionMode = 'g'; mcPortionValue = 100;
   foodSearch = '';
@@ -4273,7 +4320,8 @@ async function logMeal() {
   const logBtn = document.getElementById('mc-log-btn') || document.getElementById('mc-add-and-log');
   if (logBtn) logBtn.disabled = true;
 
-  const date = todayISO();
+  // Honor a draft-level date when logging yesterday / an older day; default = today.
+  const date = mealDraft.date || todayISO();
   const timeNow = new Date().toTimeString().slice(0, 8);
   const { data: meal, error: me } = await sb.from('meals').insert({ user_id: currentUser.id, date, slot: mealDraft.slot, time: timeNow }).select().single();
   if (me) { toast('Failed: '+me.message); if (logBtn) logBtn.disabled=false; return; }
@@ -4442,12 +4490,28 @@ async function renderFood() {
   if (!userSettingsCache) userSettingsCache = await fetchUserSettingsHub();
   if (!userProfileCache) userProfileCache = await fetchUserProfile();
   weightAvgCache = await fetchWeight14dAvg();
-  todayActiveKcal = await fetchActiveKcal();
-  todayMealsCache = await fetchTodayMeals();
+  const viewDate = foodDate();
+  todayActiveKcal = await fetchActiveKcalForDate(viewDate);
+  todayMealsCache = await fetchMealsForDate(viewDate);
   todayMetricsCache = await fetchTodayMetrics();
 
+  // Day-switcher: previous / current / next. Future days are disabled.
+  const d = new Date(viewDate);
+  const yISO = (d2 => { const x = new Date(d2); x.setDate(x.getDate()+1); return x.toISOString().slice(0,10); });
+  const prevISO = (d2 => { const x = new Date(d2); x.setDate(x.getDate()-1); return x.toISOString().slice(0,10); });
+  const canGoForward = viewDate < todayISO();
+  const dayLabel = isTodayViewed()
+    ? `Today · ${d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}`
+    : (viewDate === prevISO(todayISO()) ? `Yesterday · ${d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}` : d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}));
+
   app.innerHTML = `<div class="screen">
-    ${backHeaderHTML('Food', fmtDate())}
+    ${backHeaderHTML('Food', '')}
+
+    <div class="food-day-switch">
+      <button class="fd-arrow" id="fd-prev" aria-label="Previous day">‹</button>
+      <button class="fd-label" id="fd-today" title="Jump to today">${esc(dayLabel)}</button>
+      <button class="fd-arrow ${canGoForward?'':'dim'}" id="fd-next" ${canGoForward?'':'disabled'} aria-label="Next day">›</button>
+    </div>
 
     <div class="kpis" id="kpis-intake">
       <div class="kpi"><div class="label">Protein</div><div class="value">0<small>g</small></div><div class="delta">—</div></div>
@@ -4470,26 +4534,43 @@ async function renderFood() {
 
     <div class="quick-actions" style="display:grid; grid-template-columns:1fr 1fr; gap:8px">
       <button class="btn btn-primary" id="food-add-meal"><iconify-icon icon="fluent:food-20-filled"></iconify-icon> Log meal</button>
+      <button class="btn btn-secondary" id="food-open-balance"><iconify-icon icon="fluent:scales-20-filled"></iconify-icon> Balance</button>
+    </div>
+    <div class="quick-actions" style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px">
       <button class="btn btn-secondary" id="food-open-groceries"><iconify-icon icon="fluent:cart-20-filled"></iconify-icon> Groceries</button>
+      <button class="btn btn-secondary" id="food-open-pantry-2"><iconify-icon icon="fluent:box-20-filled"></iconify-icon> Kitchen</button>
     </div>
 
-    <button class="food-pantry-btn" id="food-open-pantry">
-      <iconify-icon icon="fluent:box-20-filled"></iconify-icon>
-      Kitchen
-      <span class="chev">→</span>
-    </button>
-
     <div class="section">
-      <div class="section-header"><div class="section-title">Today's meals</div></div>
+      <div class="section-header"><div class="section-title">${isTodayViewed() ? "Today's meals" : esc(dayLabel) + ' · meals'}</div></div>
       <div id="meals-list"></div>
     </div>
   </div>${tabBarHTML()}`;
 
   wireTabBar();
   wireBackBtn('today');
-  document.getElementById('food-add-meal').addEventListener('click', () => openMealComposer());
-  document.getElementById('food-open-pantry').addEventListener('click', () => { currentTab = 'pantry'; renderCurrentTab(); });
+  document.getElementById('food-add-meal').addEventListener('click', () => openMealComposer(null, { date: foodDate() }));
+  document.getElementById('food-open-pantry-2').addEventListener('click', () => { currentTab = 'pantry'; renderCurrentTab(); });
   document.getElementById('food-open-groceries').addEventListener('click', () => { currentTab = 'groceries'; renderCurrentTab(); });
+  document.getElementById('food-open-balance').addEventListener('click', () => { currentTab = 'balance'; renderCurrentTab(); });
+
+  // Day switcher wires
+  document.getElementById('fd-prev').addEventListener('click', () => {
+    const x = new Date(viewDate); x.setDate(x.getDate()-1);
+    foodViewDate = x.toISOString().slice(0,10);
+    renderFood();
+  });
+  document.getElementById('fd-next').addEventListener('click', () => {
+    if (!canGoForward) return;
+    const x = new Date(viewDate); x.setDate(x.getDate()+1);
+    foodViewDate = x.toISOString().slice(0,10);
+    if (foodViewDate >= todayISO()) foodViewDate = null;
+    renderFood();
+  });
+  document.getElementById('fd-today').addEventListener('click', () => {
+    if (isTodayViewed()) return;
+    foodViewDate = null; renderFood();
+  });
 
   // Active kcal input
   const akEl = document.getElementById('active-kcal-input');
@@ -6502,6 +6583,110 @@ function trRelTime(iso) {
   if (diff < 86400) return Math.floor(diff / 3600) + 'h ago';
   if (diff < 86400 * 7) return Math.floor(diff / 86400) + 'd ago';
   return then.toLocaleDateString('en-GB', { day:'numeric', month:'short' });
+}
+
+/* ============================================================
+   BALANCE tab — past-week caloric balance list
+   Shows last 7 days: kcal in, TDEE, balance, trend arrow.
+   ============================================================ */
+async function renderBalance() {
+  app.innerHTML = `<div class="screen">
+    ${backHeaderHTML('Balance', 'Past week · kcal in vs TDEE')}
+    <div id="bal-summary"></div>
+    <div id="bal-list"><div class="loading" style="min-height:40vh">Loading</div></div>
+  </div>${tabBarHTML()}`;
+  wireTabBar();
+  wireBackBtn('food');
+
+  const end  = new Date();
+  const from = new Date(); from.setDate(from.getDate() - 6);
+  const iso = d => d.toISOString().slice(0,10);
+  const toISO = iso(end), fromISO = iso(from);
+
+  // Pull everything we need in parallel
+  const [meals, acts, sess, metrics] = await Promise.all([
+    sb.from('meal_log').select('date, protein_g, fat_g, carbs_g, alcohol_g').gte('date', fromISO).lte('date', toISO).limit(2000),
+    sb.from('daily_activity').select('date, active_kcal, steps').gte('date', fromISO).lte('date', toISO),
+    sb.from('training_sessions').select('date, active_kcal').gte('date', fromISO).lte('date', toISO),
+    sb.from('daily_metrics').select('date, extra_neat_kcal').gte('date', fromISO).lte('date', toISO),
+  ]);
+
+  const bmr      = userSettingsCache?.bmr      || 2046;
+  const neatBase = userSettingsCache?.neat_base || 250;
+
+  // Group by date
+  const byDate = {};
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(fromISO); d.setDate(d.getDate() + i);
+    const key = iso(d);
+    byDate[key] = { date: key, p:0, f:0, c:0, a:0, steps:0, active_kcal:0, extra_neat:0 };
+  }
+  for (const m of (meals.data || [])) {
+    const r = byDate[m.date]; if (!r) continue;
+    r.p += Number(m.protein_g) || 0;
+    r.f += Number(m.fat_g)     || 0;
+    r.c += Number(m.carbs_g)   || 0;
+    r.a += Number(m.alcohol_g) || 0;
+  }
+  for (const a of (acts.data || [])) {
+    const r = byDate[a.date]; if (!r) continue;
+    r.steps = Number(a.steps) || 0;
+    r.active_kcal = Math.max(r.active_kcal, Number(a.active_kcal) || 0);
+  }
+  for (const s of (sess.data || [])) {
+    const r = byDate[s.date]; if (!r) continue;
+    r.active_kcal = Math.max(r.active_kcal, Number(s.active_kcal) || 0);
+  }
+  for (const mx of (metrics.data || [])) {
+    const r = byDate[mx.date]; if (!r) continue;
+    r.extra_neat = Number(mx.extra_neat_kcal) || 0;
+  }
+
+  // Compute totals per day (walk newest first for display)
+  const rows = Object.values(byDate).map(r => {
+    const kcalIn   = Math.round(r.p*4 + r.f*9 + r.c*4 + r.a*7);
+    const extraNEAT= Math.floor(Math.max(0, r.steps - 5000) / 1000) * 30;
+    const tdee     = bmr + neatBase + extraNEAT + r.extra_neat + r.active_kcal;
+    const balance  = kcalIn - tdee;
+    return { ...r, kcalIn, tdee, balance };
+  }).sort((a,b) => a.date < b.date ? 1 : -1);
+
+  // Summary
+  const sumBal = rows.reduce((s,r) => s + r.balance, 0);
+  const avgBal = Math.round(sumBal / rows.length);
+  const dieted = rows.filter(r => r.balance < 0).length;
+  const summary = document.getElementById('bal-summary');
+  summary.innerHTML = `<div class="bal-sum">
+    <div class="bal-sum-cell"><div class="l">Week total</div><div class="v ${sumBal<0?'go':'caution'}">${sumBal>=0?'+':''}${sumBal.toLocaleString('en-GB')}<small>kcal</small></div></div>
+    <div class="bal-sum-cell"><div class="l">Avg/day</div><div class="v ${avgBal<0?'go':'caution'}">${avgBal>=0?'+':''}${avgBal}<small>kcal</small></div></div>
+    <div class="bal-sum-cell"><div class="l">Deficit days</div><div class="v">${dieted}<small>/7</small></div></div>
+  </div>`;
+
+  // List
+  const list = document.getElementById('bal-list');
+  list.innerHTML = rows.map(r => {
+    const d = new Date(r.date);
+    const dow = d.toLocaleDateString('en-GB',{weekday:'short'});
+    const dd  = d.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+    const isToday = r.date === todayISO();
+    const isYesterday = r.date === (() => { const y = new Date(); y.setDate(y.getDate()-1); return y.toISOString().slice(0,10); })();
+    const label = isToday ? 'Today' : isYesterday ? 'Yesterday' : dow;
+    const balClass = r.balance < 0 ? 'go' : (r.balance > 0 ? 'caution' : 'neutral');
+    const sign = r.balance >= 0 ? '+' : '';
+    return `<div class="bal-row ${isToday?'today':''}" data-date="${r.date}">
+      <div class="bal-date"><div class="d1">${esc(label)}</div><div class="d2">${esc(dd)}</div></div>
+      <div class="bal-bars">
+        <div class="bal-pair"><span class="k">In</span><span class="v">${r.kcalIn.toLocaleString('en-GB')}</span></div>
+        <div class="bal-pair"><span class="k">TDEE</span><span class="v">${r.tdee.toLocaleString('en-GB')}</span></div>
+      </div>
+      <div class="bal-end ${balClass}">${sign}${r.balance.toLocaleString('en-GB')}<small>kcal</small></div>
+    </div>`;
+  }).join('');
+
+  list.querySelectorAll('[data-date]').forEach(el => el.addEventListener('click', () => {
+    foodViewDate = el.dataset.date === todayISO() ? null : el.dataset.date;
+    currentTab = 'food'; renderCurrentTab();
+  }));
 }
 
 /* ============================================================

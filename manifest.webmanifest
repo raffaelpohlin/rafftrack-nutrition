@@ -1,0 +1,17 @@
+{
+  "name": "RaffTrack",
+  "short_name": "RaffTrack",
+  "description": "Raffael Pohlin's hybrid-athlete tracking system — nutrition, training, recovery, kitchen, Luca coach.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#E8EDF5",
+  "theme_color": "#16274F",
+  "orientation": "portrait",
+  "icons": [
+    { "src": "icon-192.png", "type": "image/png", "sizes": "192x192", "purpose": "any" },
+    { "src": "icon-512.png", "type": "image/png", "sizes": "512x512", "purpose": "any" },
+    { "src": "icon-192.png", "type": "image/png", "sizes": "192x192", "purpose": "maskable" },
+    { "src": "icon-512.png", "type": "image/png", "sizes": "512x512", "purpose": "maskable" }
+  ]
+}
