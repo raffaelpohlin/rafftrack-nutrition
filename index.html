@@ -412,6 +412,22 @@ code { font-family:var(--mono); font-size:13.5px; }
 .hidden-file { position:absolute; left:-9999px; opacity:0; width:1px; height:1px; }
 
 /* Meal feedback chips */
+/* Multi-select bulk-delete bar for logged meal entries */
+.meals-bulk-bar { position:sticky; top:0; z-index:20; display:flex; align-items:center; gap:8px; background:var(--primary); color:var(--primary-ink); padding:10px 14px; border-radius:var(--r-box); margin-bottom:10px; box-shadow:0 2px 8px rgba(20,70,216,0.25); }
+.meals-bulk-count { flex:1; font-size:13px; font-weight:700; }
+.meals-bulk-count strong { font-family:var(--mono); font-size:15px; margin-right:2px; }
+.meals-bulk-bar .btn.btn-ghost { color:var(--primary-ink); border-color:rgba(255,255,255,0.4); background:transparent; }
+.meals-bulk-bar .btn.btn-ghost:hover { background:rgba(255,255,255,0.1); border-color:#FFFFFF; }
+.meals-bulk-bar .btn.btn-danger { background:#FFFFFF; color:var(--stop); border:0; font-weight:800; }
+
+/* Entry row checkbox */
+.meal-entry.picked { background:var(--primary-soft); border-left:3px solid var(--primary); }
+.meal-entry-check { display:inline-flex; align-items:center; cursor:pointer; margin-right:6px; }
+.meal-entry-check input { display:none; }
+.meal-entry-check .box { width:20px; height:20px; border:2px solid var(--line); border-radius:5px; background:var(--surface); display:flex; align-items:center; justify-content:center; font-size:13px; color:transparent; font-weight:800; transition:all 120ms; }
+.meal-entry-check:hover .box { border-color:var(--primary); }
+.meal-entry-check input:checked + .box { background:var(--primary); border-color:var(--primary); color:var(--primary-ink); }
+
 .meal-save-dish { display:flex; align-items:center; justify-content:center; gap:6px; width:100%; background:var(--surface-2); border:0; border-top:1px dashed var(--line); padding:8px 12px; font-family:var(--font); font-size:11px; font-weight:700; color:var(--primary); letter-spacing:0.02em; cursor:pointer; transition:background 120ms; }
 .meal-save-dish:hover { background:var(--primary-soft); }
 .meal-save-dish:active { background:var(--primary); color:var(--primary-ink); }
@@ -2316,13 +2332,26 @@ function recomputeTodayKPIs() {
   }));
 }
 
+const selectedEntries = new Set(); // IDs of entries currently selected for bulk delete
 function renderMealsList() {
   const el = document.getElementById('meals-list'); if (!el) return;
   if (!todayMealsCache || !todayMealsCache.length) {
     el.innerHTML = `<div class="empty-state"><div class="big">Nothing logged yet</div>Tap <strong>+ Add meal</strong> to log your first meal.</div>`;
+    selectedEntries.clear();
     return;
   }
-  el.innerHTML = todayMealsCache.map(m => {
+  // Prune any stale IDs (entries that were deleted in a previous pass)
+  const allIds = new Set(todayMealsCache.flatMap(m => (m.entries||[]).map(e => e.id)));
+  for (const id of [...selectedEntries]) if (!allIds.has(id)) selectedEntries.delete(id);
+
+  const selectionActive = selectedEntries.size > 0;
+  const bulkBar = selectionActive ? `<div class="meals-bulk-bar">
+    <span class="meals-bulk-count"><strong>${selectedEntries.size}</strong> selected</span>
+    <button class="btn btn-ghost btn-small" id="meals-bulk-clear">Clear</button>
+    <button class="btn btn-danger btn-small" id="meals-bulk-del">🗑 Delete ${selectedEntries.size}</button>
+  </div>` : '';
+
+  el.innerHTML = bulkBar + todayMealsCache.map(m => {
     const slot = SLOT_MAP[m.slot] || { label:m.slot, icon:'🍽' };
     const entries = m.entries || [];
     const totP=entries.reduce((s,e)=>s+(e.protein_g||0),0);
@@ -2348,9 +2377,51 @@ function renderMealsList() {
       </div>
     </div>`;
   }).join('');
-  document.querySelectorAll('[data-del-entry]').forEach(b=>b.addEventListener('click',()=>deleteEntry(b.dataset.delEntry)));
+  document.querySelectorAll('[data-del-entry]').forEach(b=>b.addEventListener('click',(e)=>{ e.stopPropagation(); deleteEntry(b.dataset.delEntry); }));
   document.querySelectorAll('.feel-chip[data-feel]').forEach(b=>b.addEventListener('click',()=>setMealFeel(b.dataset.mealId, b.dataset.feel)));
   document.querySelectorAll('[data-save-dish]').forEach(b=>b.addEventListener('click',()=>openDishFromMeal(b.dataset.saveDish)));
+  // Selection checkboxes
+  document.querySelectorAll('[data-check-entry]').forEach(cb => cb.addEventListener('change', (e) => {
+    e.stopPropagation();
+    const id = cb.dataset.checkEntry;
+    if (cb.checked) selectedEntries.add(id); else selectedEntries.delete(id);
+    renderMealsList();
+  }));
+  // Tap entry row (except checkbox/button) toggles selection
+  document.querySelectorAll('.meal-entry[data-entry-id]').forEach(row => row.addEventListener('click', (e) => {
+    if (e.target.closest('input, button, label')) return;
+    const id = row.dataset.entryId;
+    if (selectedEntries.has(id)) selectedEntries.delete(id); else selectedEntries.add(id);
+    renderMealsList();
+  }));
+  // Bulk bar
+  const clearBtn = document.getElementById('meals-bulk-clear');
+  if (clearBtn) clearBtn.addEventListener('click', () => { selectedEntries.clear(); renderMealsList(); });
+  const delBtn = document.getElementById('meals-bulk-del');
+  if (delBtn) delBtn.addEventListener('click', bulkDeleteEntries);
+}
+
+async function bulkDeleteEntries() {
+  if (!selectedEntries.size) return;
+  const ids = Array.from(selectedEntries);
+  if (!confirm(`Delete ${ids.length} selected item${ids.length===1?'':'s'}?`)) return;
+  const btn = document.getElementById('meals-bulk-del');
+  if (btn) { btn.disabled = true; btn.textContent = 'Deleting…'; }
+  const { error } = await sb.from('entries').delete().in('id', ids);
+  if (error) {
+    toast('Delete failed: ' + error.message);
+    if (btn) { btn.disabled = false; btn.textContent = `🗑 Delete ${ids.length}`; }
+    return;
+  }
+  toast(`Deleted ${ids.length} item${ids.length===1?'':'s'}`);
+  selectedEntries.clear();
+  // Re-fetch and re-render the current view's meals (Home or Food)
+  if (currentTab === 'food') {
+    todayMealsCache = await fetchMealsForDate(foodDate());
+    renderFood();
+  } else {
+    await renderToday();
+  }
 }
 
 function openDishFromMeal(mealId) {
@@ -2395,7 +2466,10 @@ function renderEntryRow(entry) {
     dishBadge = `<span class="dish-badge">Dish</span>`;
   } else { name = entry.manual_name || 'Unknown'; icon = '📸'; dishBadge = `<span class="dish-badge" style="background:rgba(61,196,122,0.2); color:var(--go)">Snap</span>`; }
   const unit = entry.servings ? `${round1(entry.servings)} serving${entry.servings===1?'':'s'}` : (entry.grams ? `${round0(entry.grams)}g` : '');
-  return `<div class="meal-entry"><div class="ico">${icon}</div>
+  const isChecked = selectedEntries.has(entry.id);
+  return `<div class="meal-entry ${isChecked?'picked':''}" data-entry-id="${entry.id}">
+    <label class="meal-entry-check"><input type="checkbox" data-check-entry="${entry.id}" ${isChecked?'checked':''}><span class="box">✓</span></label>
+    <div class="ico">${icon}</div>
     <div class="info"><div class="name">${esc(name)}${brand?' · '+esc(brand):''}${dishBadge}</div>
     <div class="meta">${unit} · P${round0(entry.protein_g)} F${round0(entry.fat_g)} C${round0(entry.carbs_g)} · ${round0(entry.kcal)} kcal</div></div>
     <button class="del" data-del-entry="${entry.id}" title="Remove">✕</button></div>`;
@@ -3970,7 +4044,17 @@ document.getElementById('mc-close-btn').addEventListener('click',()=>{
 
 function renderMealComposer() {
   const slot = SLOT_MAP[mealDraft.slot];
-  document.getElementById('mc-top-sub').textContent = `${fmtDate()} · ${slot.label}`;
+  // Show the date this draft is logging TO (defaults to today; set when Food's day
+  // switcher opened the composer on a past day).
+  const draftDateISO = mealDraft.date || todayISO();
+  const draftD = new Date(draftDateISO);
+  const todayVal = todayISO();
+  const yesterdayVal = (()=>{ const x = new Date(); x.setDate(x.getDate()-1); return x.toISOString().slice(0,10); })();
+  let dateLbl;
+  if (draftDateISO === todayVal) dateLbl = fmtDate();
+  else if (draftDateISO === yesterdayVal) dateLbl = `Yesterday · ${draftD.toLocaleDateString('en-GB',{day:'numeric',month:'long'})}`;
+  else dateLbl = draftD.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
+  document.getElementById('mc-top-sub').textContent = `${dateLbl} · ${slot.label}`;
   document.getElementById('mc-bucket-row').innerHTML = MEAL_SLOTS.map(s=>`<button class="mc-bucket ${s.id===mealDraft.slot?'active':''}" data-slot="${s.id}"><span class="ico">${s.icon}</span><span>${s.label}</span></button>`).join('');
   document.querySelectorAll('.mc-bucket').forEach(b=>b.addEventListener('click',()=>{mealDraft.slot=b.dataset.slot; renderMealComposer();}));
 
@@ -4566,9 +4650,17 @@ async function logMeal() {
   }
 
   const slotLbl = SLOT_MAP[mealDraft.slot].label;
-  toast(`Logged ${mealDraft.items.length} to ${slotLbl}`);
+  const loggedToDate = date;
+  toast(`Logged ${mealDraft.items.length} to ${slotLbl}${loggedToDate !== todayISO() ? ` · ${new Date(loggedToDate).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}` : ''}`);
   closeMealComposer();
-  await renderToday();
+  // Return to the tab the user was on. If Food, stay on the day they logged to.
+  if (currentTab === 'food') {
+    if (loggedToDate !== todayISO()) foodViewDate = loggedToDate;
+    else foodViewDate = null;
+    await renderFood();
+  } else {
+    await renderToday();
+  }
 }
 
 // Wire meal composer search once
