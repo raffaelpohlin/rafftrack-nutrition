@@ -651,6 +651,59 @@ code { font-family:var(--mono); font-size:13.5px; }
 .wp-luca iconify-icon { color:var(--primary); }
 .wp-save-banner { display:flex; align-items:center; justify-content:center; gap:8px; padding:12px; font-size:12px; color:var(--muted); background:var(--surface-2); border:1px solid var(--line); border-radius:var(--r-box); margin-top:12px; }
 
+/* Recipe book — dish form extensions */
+.prep-step-list { display:flex; flex-direction:column; gap:6px; margin-bottom:8px; }
+.prep-step { display:grid; grid-template-columns:28px 1fr; gap:10px; align-items:start; padding:8px 10px; background:var(--surface); border:1px solid var(--line); border-radius:var(--r-box); }
+.prep-step-n { width:28px; height:28px; border-radius:50%; background:var(--primary); color:var(--primary-ink); font-family:var(--mono); font-weight:800; font-size:12px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.prep-step-body { display:flex; flex-direction:column; gap:4px; }
+.prep-step-body textarea { width:100%; background:var(--surface-2); border:1px solid var(--line); border-radius:6px; padding:6px 8px; font-family:var(--font); font-size:13px; color:var(--text); resize:vertical; min-height:36px; outline:none; }
+.prep-step-body textarea:focus { border-color:var(--primary); }
+.prep-step-foot { display:flex; align-items:center; gap:6px; font-size:11px; color:var(--muted); }
+.prep-dur { background:var(--primary-soft); color:var(--primary); padding:2px 6px; border-radius:999px; font-weight:700; }
+.prep-step-foot button { background:transparent; border:0; color:var(--muted); font-size:12px; font-weight:700; padding:2px 6px; cursor:pointer; margin-left:auto; }
+.prep-step-foot button:hover:not(:disabled) { color:var(--primary); }
+.prep-step-foot button:disabled { opacity:0.3; cursor:not-allowed; }
+.prep-up, .prep-dn, .prep-rm { margin-left:0 !important; }
+
+/* Luca suggestions (chip row in dish form) */
+.prep-suggestions { background:var(--primary-soft); border:1px dashed var(--primary); border-radius:var(--r-box); padding:10px 12px; margin-bottom:14px; }
+.prep-sug-head { font-size:11px; font-weight:800; color:var(--primary); letter-spacing:0.1em; text-transform:uppercase; margin-bottom:6px; }
+.prep-sug { display:grid; grid-template-columns:1fr auto auto; gap:8px; align-items:center; padding:6px 0; border-top:1px dashed rgba(20,70,216,0.3); }
+.prep-sug:first-of-type { border-top:0; }
+.prep-sug-info { min-width:0; }
+.prep-sug-name { font-size:12px; font-weight:700; color:var(--text); }
+.prep-sug-reason { font-size:11px; color:var(--muted); line-height:1.3; margin-top:2px; }
+.prep-sug-x { background:transparent; border:0; color:var(--muted); font-size:13px; cursor:pointer; padding:4px 6px; }
+
+/* Dish prep badge + button on dish rows */
+.dish-prep-badge { background:var(--primary-soft); color:var(--primary); font-size:10px; font-weight:700; padding:2px 6px; border-radius:999px; margin-left:6px; letter-spacing:0.02em; }
+.dish-prep-btn { background:var(--surface-2); border:1px solid var(--line); border-radius:var(--r-control); width:36px; height:36px; font-size:18px; cursor:pointer; margin-right:6px; display:flex; align-items:center; justify-content:center; }
+.dish-prep-btn:hover { background:var(--primary-soft); border-color:var(--primary); }
+
+/* Prep view (cooking mode overlay) */
+.prep-servings { display:flex; align-items:center; justify-content:center; gap:10px; margin:14px 0 10px; }
+.prep-sv-btn { width:36px; height:36px; border-radius:50%; background:var(--surface); border:1px solid var(--line); color:var(--text); font-size:18px; font-weight:800; cursor:pointer; }
+.prep-sv-btn:hover { border-color:var(--primary); color:var(--primary); }
+.prep-sv-val { display:flex; align-items:baseline; gap:6px; font-family:var(--font); }
+.prep-sv-val input { width:54px; background:transparent; border:0; border-bottom:2px solid var(--primary); font-size:22px; font-weight:800; color:var(--text); text-align:center; outline:none; font-family:var(--font); padding:2px 0; }
+.prep-sv-val span { font-size:12px; color:var(--muted); font-weight:700; letter-spacing:0.02em; }
+.prep-weight-chip { display:inline-flex; margin:4px auto 16px; padding:6px 12px; background:var(--surface-2); border:1px solid var(--line); border-radius:999px; font-size:11px; font-weight:700; color:var(--muted); font-family:var(--mono); text-align:center; align-self:center; }
+.scan-body > .prep-weight-chip { display:flex; justify-content:center; width:max-content; margin-left:auto; margin-right:auto; }
+.prep-section-head { font-size:11px; letter-spacing:0.14em; text-transform:uppercase; font-weight:800; color:var(--primary); margin:14px 0 8px; }
+.prep-ing-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:10px; }
+.prep-ing { display:flex; align-items:center; gap:10px; background:var(--surface); border:1px solid var(--line); border-radius:var(--r-box); padding:10px 12px; }
+.prep-ing-ic { font-size:22px; flex-shrink:0; }
+.prep-ing-info { min-width:0; }
+.prep-ing-nm { font-size:12px; font-weight:700; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.prep-ing-g { font-size:11px; color:var(--muted); font-family:var(--mono); margin-top:1px; }
+.prep-steps { display:flex; flex-direction:column; gap:10px; margin-bottom:12px; }
+.prep-step-view { display:grid; grid-template-columns:32px 1fr; gap:12px; align-items:start; background:var(--surface); border:1px solid var(--line); border-radius:var(--r-box); padding:12px 14px; }
+.prep-step-n2 { width:28px; height:28px; border-radius:50%; background:var(--primary); color:var(--primary-ink); font-weight:800; font-family:var(--mono); font-size:13px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.prep-step-text { font-size:14px; line-height:1.5; color:var(--text); }
+.prep-step-dur { margin-top:6px; font-size:11px; color:var(--primary); font-weight:700; font-family:var(--mono); }
+.prep-notes { background:var(--surface-2); border-left:3px solid var(--primary); padding:10px 14px; border-radius:0 var(--r-box) var(--r-box) 0; font-size:12px; color:var(--text); line-height:1.5; margin-top:14px; }
+.prep-notes strong { color:var(--primary); font-weight:800; }
+
 /* Food day switcher */
 .food-day-switch { display:grid; grid-template-columns:36px 1fr 36px; gap:8px; align-items:center; margin-bottom:16px; }
 .fd-arrow { background:var(--surface); border:1px solid var(--line); border-radius:var(--r-control); font-size:18px; color:var(--text); cursor:pointer; height:36px; display:flex; align-items:center; justify-content:center; padding:0; font-weight:700; }
@@ -3433,9 +3486,17 @@ function renderDishList(q='') {
   content.innerHTML=`<div class="food-list">${filtered.map(d=>{
     const per=dishPerServing(d);
     const icon=iconForDish(d);
-    return `<div class="dish-row" data-id="${d.id}"><div class="cat">${icon}</div><div class="info"><div class="name">${esc(d.name)}</div><div class="brand">${(d.items||[]).length} ingredients · ${d.servings||1} serving${d.servings==1?'':'s'}</div><div class="macros">per serving: P${round0(per.protein_g)} · F${round0(per.fat_g)} · C${round0(per.carbs_g)} · ${round0(per.kcal)} kcal</div></div><div class="fav ${d.favorite?'':'star-off'}">★</div></div>`;
+    const hasSteps = Array.isArray(d.preparation_steps) && d.preparation_steps.length > 0;
+    return `<div class="dish-row" data-id="${d.id}"><div class="cat">${icon}</div><div class="info"><div class="name">${esc(d.name)}${hasSteps?' <span class="dish-prep-badge">📖 recipe</span>':''}</div><div class="brand">${(d.items||[]).length} ingredients · ${d.servings||1} serving${d.servings==1?'':'s'}</div><div class="macros">per serving: P${round0(per.protein_g)} · F${round0(per.fat_g)} · C${round0(per.carbs_g)} · ${round0(per.kcal)} kcal</div></div>${hasSteps?`<button class="dish-prep-btn" data-prepare-id="${d.id}" title="View recipe" aria-label="Prepare">👨‍🍳</button>`:''}<div class="fav ${d.favorite?'':'star-off'}">★</div></div>`;
   }).join('')}</div>`;
-  document.querySelectorAll('.dish-row').forEach(r=>r.addEventListener('click',()=>{const d=dishesCache.find(x=>x.id===r.dataset.id); if (d) openDishForm(d);}));
+  document.querySelectorAll('.dish-row').forEach(r=>r.addEventListener('click',(e)=>{
+    if (e.target.closest('[data-prepare-id]')) return;
+    const d=dishesCache.find(x=>x.id===r.dataset.id); if (d) openDishForm(d);
+  }));
+  document.querySelectorAll('[data-prepare-id]').forEach(b=>b.addEventListener('click',(e)=>{
+    e.stopPropagation();
+    const dish=dishesCache.find(x=>x.id===b.dataset.prepareId); if (dish) openDishPreparation(dish);
+  }));
 }
 
 function openDishForm(dish, opts={}) {
@@ -3446,16 +3507,24 @@ function openDishForm(dish, opts={}) {
     servings: dish.servings || 1, category: dish.category||'mixed',
     suggested_meals: dish.suggested_meals || [], favorite: !!dish.favorite,
     items: (dish.items||[]).map(it => ({...it})),
+    total_weight_g: dish.total_weight_g || null,
+    preparation_steps: Array.isArray(dish.preparation_steps) ? dish.preparation_steps.map(s => ({...s})) : [],
+    preparation_notes: dish.preparation_notes || '',
     fromMealComposer: !!opts.fromMealComposer,
   } : {
     name: opts.prefillName || '', icon: '', description: '', servings: 1, category: 'mixed',
     suggested_meals: opts.suggestedMeals || [], favorite: false,
     items: opts.prefillItems || [],
+    total_weight_g: null,
+    preparation_steps: [],
+    preparation_notes: '',
     fromMealComposer: !!opts.fromMealComposer,
   };
   dishIngPicker = null;
+  dishStepSuggestions = []; // transient AI-suggested additions
   renderDishForm(isEdit);
 }
+let dishStepSuggestions = [];
 
 // Called from meal composer draft when user taps "Save as dish"
 function openDishFromDraft() {
@@ -3488,7 +3557,10 @@ function renderDishForm(isEdit) {
   openSheet(`<div class="sheet-handle"></div>
     <div class="sheet-header"><div class="sheet-title">${isEdit?'Edit dish':'Add dish'}</div><button class="sheet-close" id="sheet-close">✕</button></div>
     <div class="field" style="margin-bottom:16px"><label>Name</label><div class="input"><input type="text" id="d-name" placeholder="e.g. Chicken bowl" value="${esc(d.name)}"></div></div>
-    <div class="field" style="margin-bottom:16px"><label>Servings this makes <span style="color:var(--muted); font-weight:400">· how many portions this recipe yields</span></label><div class="input"><input type="number" inputmode="decimal" step="0.5" min="1" id="d-servings" value="${d.servings}"></div></div>
+    <div class="row-2" style="margin-bottom:16px; align-items:start">
+      <div class="field"><label>Servings this makes</label><div class="input"><input type="number" inputmode="decimal" step="0.5" min="1" id="d-servings" value="${d.servings}"></div><span class="hint">Portions yielded</span></div>
+      <div class="field"><label>Total prepared weight</label><div class="input"><input type="number" inputmode="numeric" step="1" min="0" id="d-total-weight" value="${d.total_weight_g ?? ''}" placeholder="optional"><div class="unit">g</div></div><span class="hint">After cooking · optional</span></div>
+    </div>
 
     <div class="section-header" style="margin-top:8px; margin-bottom:10px"><div class="section-title">Ingredients</div><button class="btn btn-ghost btn-small" id="d-add-ing">+ Add ingredient</button></div>
 
@@ -3522,6 +3594,51 @@ function renderDishForm(isEdit) {
     `}
 
     ${dishIngPicker ? renderIngPicker() : ''}
+
+    <!-- Preparation steps -->
+    <div class="section-header" style="margin-top:18px; margin-bottom:10px">
+      <div class="section-title">Preparation</div>
+      <button class="btn btn-ghost btn-small" id="d-ai-steps" ${d.items.length ? '' : 'disabled title="Add ingredients first"'}>🤖 Generate with Luca</button>
+    </div>
+    ${d.preparation_steps.length ? `
+      <div class="prep-step-list" id="d-step-list">
+        ${d.preparation_steps.map((s, i) => `
+          <div class="prep-step" data-step-idx="${i}">
+            <div class="prep-step-n">${i+1}</div>
+            <div class="prep-step-body">
+              <textarea rows="2" data-step-text="${i}" placeholder="Step text">${esc(s.text || '')}</textarea>
+              <div class="prep-step-foot">
+                ${s.duration_min ? `<span class="prep-dur">${s.duration_min} min</span>` : ''}
+                <button class="prep-up" data-step-up="${i}" title="Move up" ${i===0?'disabled':''}>↑</button>
+                <button class="prep-dn" data-step-dn="${i}" title="Move down" ${i===d.preparation_steps.length-1?'disabled':''}>↓</button>
+                <button class="prep-rm" data-step-rm="${i}" title="Remove">✕</button>
+              </div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    ` : `
+      <div class="empty-state" style="padding:16px 14px; margin-bottom:10px; font-size:12px">No steps yet. Tap <strong>🤖 Generate with Luca</strong> or add manually below.</div>
+    `}
+    <button class="btn btn-ghost btn-small btn-block" id="d-add-step" style="margin-bottom:12px">+ Add step</button>
+
+    ${dishStepSuggestions.length ? `
+      <div class="prep-suggestions">
+        <div class="prep-sug-head">Luca also suggests</div>
+        ${dishStepSuggestions.map((s, i) => `
+          <div class="prep-sug" data-sug-idx="${i}">
+            <div class="prep-sug-info">
+              <div class="prep-sug-name">${esc(s.name)} · <strong>${s.grams} g</strong></div>
+              <div class="prep-sug-reason">${esc(s.reason || '')}</div>
+            </div>
+            <button class="btn btn-secondary btn-small" data-sug-add="${i}">+ Add</button>
+            <button class="prep-sug-x" data-sug-x="${i}" aria-label="Dismiss">✕</button>
+          </div>
+        `).join('')}
+      </div>
+    ` : ''}
+
+    <div class="field" style="margin-bottom:14px"><label>Prep note <span style="color:var(--muted); font-weight:400">· optional</span></label><div class="input"><input type="text" id="d-prep-notes" placeholder="e.g. Rest in fridge 1h before cutting" value="${esc(d.preparation_notes||'')}"></div></div>
 
     <div class="field" style="margin-top:14px"><label>Suggested meal buckets</label><div class="chips" id="d-meals">${MEAL_SLOTS.map(m=>`<button type="button" class="chip ${(d.suggested_meals||[]).includes(m.id)?'active':''}" data-meal="${m.id}">${m.label}</button>`).join('')}</div></div>
     <div class="toggle-row"><div class="label-group"><div class="label">Favorite</div><div class="hint">Surface at top of dishes list</div></div><button type="button" class="toggle ${d.favorite?'on':''}" id="d-fav"></button></div>
@@ -3564,6 +3681,87 @@ function renderDishForm(isEdit) {
     d.servings = (v > 0) ? v : 1;
     updateDishTotals();
   });
+  const twEl = document.getElementById('d-total-weight');
+  if (twEl) twEl.addEventListener('input', e => { d.total_weight_g = e.target.value === '' ? null : Number(e.target.value) || 0; });
+  const pnEl = document.getElementById('d-prep-notes');
+  if (pnEl) pnEl.addEventListener('input', e => { d.preparation_notes = e.target.value; });
+
+  // Preparation step handlers
+  document.querySelectorAll('[data-step-text]').forEach(ta => ta.addEventListener('input', e => {
+    d.preparation_steps[Number(ta.dataset.stepText)].text = e.target.value;
+  }));
+  document.querySelectorAll('[data-step-up]').forEach(b => b.addEventListener('click', () => {
+    const i = Number(b.dataset.stepUp); if (i === 0) return;
+    [d.preparation_steps[i-1], d.preparation_steps[i]] = [d.preparation_steps[i], d.preparation_steps[i-1]];
+    renderDishForm(isEdit);
+  }));
+  document.querySelectorAll('[data-step-dn]').forEach(b => b.addEventListener('click', () => {
+    const i = Number(b.dataset.stepDn); if (i >= d.preparation_steps.length - 1) return;
+    [d.preparation_steps[i+1], d.preparation_steps[i]] = [d.preparation_steps[i], d.preparation_steps[i+1]];
+    renderDishForm(isEdit);
+  }));
+  document.querySelectorAll('[data-step-rm]').forEach(b => b.addEventListener('click', () => {
+    d.preparation_steps.splice(Number(b.dataset.stepRm), 1);
+    renderDishForm(isEdit);
+  }));
+  document.getElementById('d-add-step').addEventListener('click', () => {
+    d.preparation_steps.push({ text: '', duration_min: null });
+    renderDishForm(isEdit);
+    setTimeout(() => {
+      const lst = document.querySelectorAll('[data-step-text]');
+      if (lst.length) lst[lst.length - 1].focus();
+    }, 50);
+  });
+
+  // AI step generation
+  const aiBtn = document.getElementById('d-ai-steps');
+  if (aiBtn) aiBtn.addEventListener('click', async () => {
+    if (!d.items.length) { toast('Add ingredients first'); return; }
+    if (!d.name.trim()) { toast('Name the recipe first'); return; }
+    aiBtn.disabled = true; aiBtn.textContent = 'Luca is writing…';
+    try {
+      const ingredients = d.items.map(it => {
+        const food = foodsCache.find(f => f.id === it.food_id);
+        return { name: food?.name || 'Unknown', grams: Number(it.grams) || 0 };
+      });
+      const { data, error } = await sb.functions.invoke('ai-recipe-steps', {
+        body: { name: d.name.trim(), ingredients, servings: d.servings, total_weight_g: d.total_weight_g || undefined },
+      });
+      if (error) { toast('Failed: ' + error.message); return; }
+      if (data?.error) { toast('Luca said: ' + (data.error + (data.detail ? ' — ' + data.detail : ''))); return; }
+      d.preparation_steps = Array.isArray(data.steps) ? data.steps : [];
+      dishStepSuggestions = Array.isArray(data.suggested_additions) ? data.suggested_additions : [];
+      if (data.notes && !d.preparation_notes) d.preparation_notes = data.notes;
+      toast(`Luca wrote ${d.preparation_steps.length} step${d.preparation_steps.length===1?'':'s'}`);
+      renderDishForm(isEdit);
+    } catch (e) {
+      toast('Failed: ' + (e.message || e));
+    } finally {
+      const b2 = document.getElementById('d-ai-steps');
+      if (b2) { b2.disabled = false; b2.textContent = '🤖 Generate with Luca'; }
+    }
+  });
+
+  // Suggested additions
+  document.querySelectorAll('[data-sug-add]').forEach(b => b.addEventListener('click', () => {
+    const i = Number(b.dataset.sugAdd);
+    const sug = dishStepSuggestions[i]; if (!sug) return;
+    // Try to find an existing food by name (case-insensitive)
+    const match = foodsCache.find(f => (f.name || '').toLowerCase() === sug.name.toLowerCase());
+    if (match) {
+      d.items.push({ food_id: match.id, grams: sug.grams || 0, sort_order: d.items.length });
+      dishStepSuggestions.splice(i, 1);
+      renderDishForm(isEdit);
+      toast(`Added ${match.name}`);
+    } else {
+      // Not in the food library yet — flag it so user knows to add it in Foods tab first
+      toast(`"${sug.name}" isn't in your Foods library yet — add it there first, then re-generate`);
+    }
+  }));
+  document.querySelectorAll('[data-sug-x]').forEach(b => b.addEventListener('click', () => {
+    dishStepSuggestions.splice(Number(b.dataset.sugX), 1);
+    renderDishForm(isEdit);
+  }));
   document.querySelectorAll('#d-meals .chip').forEach(c=>c.addEventListener('click',()=>{c.classList.toggle('active'); d.suggested_meals = Array.from(document.querySelectorAll('#d-meals .chip.active')).map(c=>c.dataset.meal);}));
   document.getElementById('d-fav').addEventListener('click',()=>{const b=document.getElementById('d-fav'); b.classList.toggle('on'); d.favorite=b.classList.contains('on');});
 
@@ -3589,10 +3787,17 @@ function renderDishForm(isEdit) {
   async function saveDish() {
     if (!d.name.trim()) { toast('Name required'); return null; }
     if (!d.items.length) { toast('Add at least one ingredient'); return null; }
+    // Only keep steps that actually have text
+    const cleanedSteps = (d.preparation_steps || [])
+      .filter(s => s && typeof s.text === 'string' && s.text.trim())
+      .map(s => ({ text: s.text.trim(), duration_min: s.duration_min ?? null }));
     const payload = {
       user_id: currentUser.id, name: d.name.trim(),
       description: d.description || null, servings: d.servings,
       category: 'mixed', suggested_meals: d.suggested_meals, favorite: d.favorite,
+      total_weight_g: d.total_weight_g || null,
+      preparation_steps: cleanedSteps,
+      preparation_notes: d.preparation_notes || null,
       updated_at: new Date().toISOString(),
     };
     let dishId;
@@ -6583,6 +6788,118 @@ function trRelTime(iso) {
   if (diff < 86400) return Math.floor(diff / 3600) + 'h ago';
   if (diff < 86400 * 7) return Math.floor(diff / 86400) + 'd ago';
   return then.toLocaleDateString('en-GB', { day:'numeric', month:'short' });
+}
+
+/* ============================================================
+   DISH PREPARATION VIEW — cooking mode
+   Shows scaled ingredients + numbered steps for the chosen
+   portion count. No DB writes — pure display.
+   ============================================================ */
+let prepServings = null;
+
+function openDishPreparation(dish) {
+  prepServings = Number(dish.servings) || 1;
+  let overlay = document.getElementById('prep-overlay');
+  if (!overlay) {
+    overlay = document.createElement('div');
+    overlay.id = 'prep-overlay';
+    overlay.className = 'scan-overlay open';
+    document.body.appendChild(overlay);
+    document.body.classList.add('no-scroll');
+  }
+  renderDishPreparation(dish);
+}
+function closeDishPreparation() {
+  const el = document.getElementById('prep-overlay');
+  if (el) el.remove();
+  document.body.classList.remove('no-scroll');
+  prepServings = null;
+}
+
+function renderDishPreparation(dish) {
+  const el = document.getElementById('prep-overlay');
+  if (!el) return;
+  const baseServings = Number(dish.servings) || 1;
+  const scale = (prepServings || baseServings) / baseServings;
+  const steps = Array.isArray(dish.preparation_steps) ? dish.preparation_steps : [];
+  const items = Array.isArray(dish.items) ? dish.items : [];
+
+  const scaledItems = items.map(it => {
+    const food = foodsCache.find(f => f.id === it.food_id);
+    return {
+      name: food?.name || 'Unknown',
+      icon: food?.icon || inferFoodEmoji(food?.name || ''),
+      grams: Math.round((Number(it.grams) || 0) * scale),
+    };
+  });
+  const scaledTotalWeight = dish.total_weight_g ? Math.round(dish.total_weight_g * scale) : null;
+
+  el.innerHTML = `
+    <div class="scan-modal">
+      <div class="scan-head">
+        <button class="back" id="prep-close" aria-label="Close">‹</button>
+        <div class="title">${esc(dish.name)}</div>
+        <div class="right"></div>
+      </div>
+      <div class="scan-body">
+        <div class="prep-servings">
+          <button class="prep-sv-btn" id="prep-dec" aria-label="Less">−</button>
+          <div class="prep-sv-val"><input type="number" inputmode="decimal" step="0.5" min="0.5" id="prep-sv-input" value="${prepServings}"> <span>serving${prepServings===1?'':'s'}</span></div>
+          <button class="prep-sv-btn" id="prep-inc" aria-label="More">+</button>
+        </div>
+        ${scaledTotalWeight ? `<div class="prep-weight-chip">≈ ${scaledTotalWeight.toLocaleString('en-GB')} g total after prep</div>` : ''}
+
+        <div class="prep-section-head">Ingredients</div>
+        <div class="prep-ing-grid">
+          ${scaledItems.map(it => `
+            <div class="prep-ing">
+              <div class="prep-ing-ic">${it.icon}</div>
+              <div class="prep-ing-info">
+                <div class="prep-ing-nm">${esc(it.name)}</div>
+                <div class="prep-ing-g">${it.grams} g</div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="prep-section-head">Steps</div>
+        ${steps.length ? `
+          <div class="prep-steps">
+            ${steps.map((s, i) => `
+              <div class="prep-step-view">
+                <div class="prep-step-n2">${i+1}</div>
+                <div class="prep-step-text">${esc(s.text || '')}${s.duration_min ? `<div class="prep-step-dur">⏱ ${s.duration_min} min</div>` : ''}</div>
+              </div>
+            `).join('')}
+          </div>
+        ` : `<div class="empty-state" style="padding:16px 14px; font-size:12px">No steps saved yet — open the dish and tap <strong>🤖 Generate with Luca</strong>.</div>`}
+
+        ${dish.preparation_notes ? `<div class="prep-notes"><strong>Note.</strong> ${esc(dish.preparation_notes)}</div>` : ''}
+      </div>
+      <div class="scan-foot">
+        <button class="btn btn-secondary" id="prep-log">Log this as a meal</button>
+        <button class="btn btn-primary" id="prep-done">Done</button>
+      </div>
+    </div>`;
+
+  document.getElementById('prep-close').addEventListener('click', closeDishPreparation);
+  document.getElementById('prep-done').addEventListener('click', closeDishPreparation);
+  document.getElementById('prep-log').addEventListener('click', async () => {
+    closeDishPreparation();
+    await openMealComposer();
+    setTimeout(() => {
+      mcSource = 'dishes';
+      renderMealComposer();
+      setTimeout(() => pickDish(dish.id), 100);
+    }, 150);
+  });
+  const svInp = document.getElementById('prep-sv-input');
+  svInp.addEventListener('input', () => {
+    const v = Number(svInp.value); if (!v || v <= 0) return;
+    prepServings = v; renderDishPreparation(dish);
+  });
+  document.getElementById('prep-dec').addEventListener('click', () => { prepServings = Math.max(0.5, (prepServings || baseServings) - 0.5); renderDishPreparation(dish); });
+  document.getElementById('prep-inc').addEventListener('click', () => { prepServings = (prepServings || baseServings) + 0.5; renderDishPreparation(dish); });
 }
 
 /* ============================================================
