@@ -4166,69 +4166,102 @@ function renderDishForm(isEdit) {
 
 function renderIngPicker() {
   const p = dishIngPicker; if (!p) return '';
-  const q = (p.search||'').toLowerCase();
-  const filtered = foodsCache.filter(f => (f.name||'').toLowerCase().includes(q) || (f.brand||'').toLowerCase().includes(q)).slice(0, 10);
-  const selected = p.selectedFood;
   return `<div class="ing-picker">
     <div class="ip-search">
-      <input type="search" id="ing-search" placeholder="Search a food…" value="${esc(p.search||'')}">
+      <input type="search" id="ing-search" placeholder="Search a food…" value="${esc(p.search||'')}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
       <button class="sheet-close" id="ing-cancel" style="font-size:18px">✕</button>
     </div>
-    ${!selected ? `
-      <div class="ing-picker-list">
-        ${filtered.length ? filtered.map(f => {
-          const icon = f.icon || CAT_MAP[f.category]?.icon || '🔹';
-          return `<div class="ip-row" data-pick="${f.id}">
-            <div class="ico">${icon}</div>
-            <div class="nm">${esc(f.name)}${f.brand?' · '+esc(f.brand):''}</div>
-            <div class="mac">P${round0(f.protein_g)} F${round0(f.fat_g)} C${round0(f.carbs_g)}</div>
-          </div>`;
-        }).join('') : '<div style="padding:10px; color:var(--muted); font-size:12px">No matches.</div>'}
-      </div>
-    ` : (() => {
-      const icon = selected.icon || CAT_MAP[selected.category]?.icon || '🔹';
-      const r = p.grams / 100;
-      const k = kcalFromMacros((selected.protein_g||0)*r,(selected.fat_g||0)*r,(selected.carbs_g||0)*r,(selected.alcohol_g||0)*r);
-      return `
-        <div class="ing-picker-portion">
-          <span class="ico-line">${icon}</span>
-          <span class="name">${esc(selected.name)}</span>
-          <div class="amount"><input type="number" inputmode="decimal" step="1" min="0" id="ing-grams" value="${p.grams}"><span class="u">g</span></div>
-        </div>
-        <div style="font-size:11px; color:var(--muted); font-family:var(--mono); margin-top:6px; text-align:right">= P${round1((selected.protein_g||0)*r)} · F${round1((selected.fat_g||0)*r)} · C${round1((selected.carbs_g||0)*r)} · ${round0(k)} kcal</div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px">
-          <button class="btn btn-secondary btn-small" id="ing-back">← Back</button>
-          <button class="btn btn-primary btn-small" id="ing-add">+ Add to dish</button>
-        </div>
-      `;
-    })()}
+    <div id="ip-body">${renderIngPickerBody()}</div>
   </div>`;
+}
+function renderIngPickerBody() {
+  const p = dishIngPicker; if (!p) return '';
+  const q = (p.search||'').toLowerCase().trim();
+  const selected = p.selectedFood;
+  if (!selected) {
+    const filtered = q
+      ? foodsCache.filter(f => (f.name||'').toLowerCase().includes(q) || (f.brand||'').toLowerCase().includes(q)).slice(0, 10)
+      : foodsCache.slice(0, 10);
+    return `<div class="ing-picker-list">
+      ${filtered.length ? filtered.map(f => {
+        const icon = f.icon || CAT_MAP[f.category]?.icon || '🔹';
+        return `<div class="ip-row" data-pick="${f.id}">
+          <div class="ico">${icon}</div>
+          <div class="nm">${esc(f.name)}${f.brand?' · '+esc(f.brand):''}</div>
+          <div class="mac">P${round0(f.protein_g)} F${round0(f.fat_g)} C${round0(f.carbs_g)}</div>
+        </div>`;
+      }).join('') : '<div style="padding:10px; color:var(--muted); font-size:12px">No matches.</div>'}
+    </div>`;
+  }
+  const icon = selected.icon || CAT_MAP[selected.category]?.icon || '🔹';
+  const r = p.grams / 100;
+  const k = kcalFromMacros((selected.protein_g||0)*r,(selected.fat_g||0)*r,(selected.carbs_g||0)*r,(selected.alcohol_g||0)*r);
+  return `
+    <div class="ing-picker-portion">
+      <span class="ico-line">${icon}</span>
+      <span class="name">${esc(selected.name)}</span>
+      <div class="amount"><input type="number" inputmode="decimal" step="1" min="0" id="ing-grams" value="${p.grams}"><span class="u">g</span></div>
+    </div>
+    <div style="font-size:11px; color:var(--muted); font-family:var(--mono); margin-top:6px; text-align:right" id="ing-mac-preview">= P${round1((selected.protein_g||0)*r)} · F${round1((selected.fat_g||0)*r)} · C${round1((selected.carbs_g||0)*r)} · ${round0(k)} kcal</div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px">
+      <button class="btn btn-secondary btn-small" id="ing-back">← Back</button>
+      <button class="btn btn-primary btn-small" id="ing-add">+ Add to dish</button>
+    </div>
+  `;
+}
+// Re-render ONLY the picker body (keeps the search input element alive so the iOS keyboard stays put)
+function refreshIngPickerBody(isEdit) {
+  const bodyEl = document.getElementById('ip-body');
+  if (!bodyEl) { renderDishForm(isEdit); return; }
+  bodyEl.innerHTML = renderIngPickerBody();
+  wireIngPickerBody(isEdit);
 }
 function wireIngPicker(isEdit) {
   if (!dishIngPicker) return;
   const cancel = document.getElementById('ing-cancel');
   if (cancel) cancel.addEventListener('click', () => { dishIngPicker = null; renderDishForm(isEdit); });
   const sEl = document.getElementById('ing-search');
-  if (sEl) sEl.addEventListener('input', e => { dishIngPicker.search = e.target.value; renderDishForm(isEdit); setTimeout(()=>document.getElementById('ing-search')?.focus(),30); });
+  if (sEl) {
+    // Only replace the body list, NEVER the input itself — this is what kept the keyboard jumping on iOS.
+    sEl.addEventListener('input', e => {
+      dishIngPicker.search = e.target.value;
+      refreshIngPickerBody(isEdit);
+    });
+  }
+  wireIngPickerBody(isEdit);
+}
+// Handlers for elements inside #ip-body only. Called after every body rerender.
+function wireIngPickerBody(isEdit) {
+  if (!dishIngPicker) return;
   document.querySelectorAll('[data-pick]').forEach(r => r.addEventListener('click', () => {
     const f = foodsCache.find(x => x.id === r.dataset.pick); if (!f) return;
     dishIngPicker.selectedFood = f;
     dishIngPicker.grams = f.default_serving_g || 100;
-    renderDishForm(isEdit);
-    setTimeout(()=>{ const i=document.getElementById('ing-grams'); if (i) { i.focus(); i.select(); } },50);
+    refreshIngPickerBody(isEdit);
+    requestAnimationFrame(()=>{ const i=document.getElementById('ing-grams'); if (i) { i.focus(); try { i.select(); } catch {} } });
   }));
   const gEl = document.getElementById('ing-grams');
-  if (gEl) gEl.addEventListener('input', e => { dishIngPicker.grams = Number(e.target.value) || 0; });
+  if (gEl) gEl.addEventListener('input', e => {
+    dishIngPicker.grams = Number(e.target.value) || 0;
+    // Live macro preview update — no rerender
+    const prev = document.getElementById('ing-mac-preview');
+    const sel = dishIngPicker.selectedFood;
+    if (prev && sel) {
+      const r = dishIngPicker.grams / 100;
+      const k = kcalFromMacros((sel.protein_g||0)*r,(sel.fat_g||0)*r,(sel.carbs_g||0)*r,(sel.alcohol_g||0)*r);
+      prev.textContent = `= P${round1((sel.protein_g||0)*r)} · F${round1((sel.fat_g||0)*r)} · C${round1((sel.carbs_g||0)*r)} · ${round0(k)} kcal`;
+    }
+  });
   const back = document.getElementById('ing-back');
-  if (back) back.addEventListener('click', () => { dishIngPicker.selectedFood = null; renderDishForm(isEdit); });
+  if (back) back.addEventListener('click', () => { dishIngPicker.selectedFood = null; refreshIngPickerBody(isEdit); });
   const add = document.getElementById('ing-add');
   if (add) add.addEventListener('click', () => {
     if (!dishIngPicker.selectedFood || !dishIngPicker.grams || dishIngPicker.grams <= 0) { toast('Enter grams'); return; }
     dishDraft.items.push({ food_id: dishIngPicker.selectedFood.id, grams: dishIngPicker.grams, sort_order: dishDraft.items.length });
-    // Reset picker to search state so you can add another
+    // Reset picker to search state so you can add another — full redraw here is fine, no input is focused.
     dishIngPicker = { search: '', selectedFood: null, grams: 100 };
     renderDishForm(isEdit);
-    setTimeout(()=>document.getElementById('ing-search')?.focus(), 50);
+    requestAnimationFrame(()=>document.getElementById('ing-search')?.focus());
   });
 }
 
