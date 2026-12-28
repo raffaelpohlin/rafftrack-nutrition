@@ -130,23 +130,36 @@ code { font-family:var(--mono); font-size:13.5px; }
 .kpi.expenditure { border-top-color:var(--caution); }
 .kpi .value.pos { color:var(--go); } .kpi .value.neg { color:var(--caution); } .kpi .value.heavy { color:var(--stop); }
 
-/* Active kcal input */
-.active-kcal-row {
-  background:var(--surface); border:1px solid var(--line);
-  border-radius:var(--r-box); padding:10px 14px; margin-bottom:20px;
-  display:flex; align-items:center; gap:10px;
-}
-.active-kcal-row .ico { font-size:18px; }
-.active-kcal-row .lbl { flex:1; font-size:13px; font-weight:700; letter-spacing:0.04em; color:var(--muted); text-transform:uppercase; }
-.active-kcal-row input {
-  background:var(--surface-2); border:1.5px solid var(--line); border-radius:var(--r-control);
-  color:var(--text); font:inherit; font-size:15px; font-weight:700;
-  padding:6px 10px; width:90px; text-align:right;
-  font-variant-numeric:tabular-nums; outline:none;
-  min-height:36px;
-}
-.active-kcal-row input:focus { border-color:var(--primary); }
-.active-kcal-row .unit { font-size:12px; color:var(--muted); font-weight:700; }
+/* Food-tab Activity panel (steps + active kcal + per-day workouts) */
+.food-activity-panel { background:var(--surface); border:1px solid var(--line); border-radius:var(--r-box); padding:12px 14px; margin-bottom:20px; }
+.fa-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+.fa-title { font-size:11px; font-weight:800; color:var(--muted); letter-spacing:0.1em; text-transform:uppercase; }
+.fa-add { background:transparent; border:0; color:var(--primary); font:inherit; font-size:12px; font-weight:800; cursor:pointer; padding:2px 4px; }
+.fa-add:hover { text-decoration:underline; }
+.fa-row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.fa-field { display:flex; flex-direction:column; gap:4px; }
+.fa-lbl { font-size:11px; font-weight:700; color:var(--muted); letter-spacing:0.04em; text-transform:uppercase; display:flex; align-items:center; gap:4px; }
+.fa-input { position:relative; display:flex; align-items:center; gap:4px; background:var(--surface-2); border:1.5px solid var(--line); border-radius:var(--r-control); padding:0 12px; min-height:40px; transition:border-color 120ms; }
+.fa-input:focus-within { border-color:var(--primary); }
+.fa-input input { flex:1; min-width:0; background:transparent; border:0; color:var(--text); font:inherit; font-size:16px; font-weight:800; font-variant-numeric:tabular-nums; outline:none; font-family:var(--mono); }
+.fa-input .u { font-size:11px; color:var(--muted); font-weight:700; }
+.fa-workouts { display:flex; flex-direction:column; gap:6px; margin-top:12px; }
+.fa-workout { display:grid; grid-template-columns:auto 1fr auto; gap:10px; align-items:center; background:var(--surface-2); border:1px solid var(--line); border-radius:var(--r-control); padding:8px 10px; }
+.fa-wk-icon { font-size:20px; }
+.fa-wk-info { min-width:0; }
+.fa-wk-name { font-size:13px; font-weight:800; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.fa-wk-meta { font-size:11px; color:var(--muted); font-family:var(--mono); }
+.fa-wk-del { background:transparent; border:0; color:var(--muted); font-size:14px; cursor:pointer; padding:4px 6px; }
+.fa-wk-del:hover { color:var(--stop); }
+
+/* Quick-activity sheet */
+.qa-section-lbl { font-size:11px; font-weight:800; color:var(--muted); letter-spacing:0.08em; text-transform:uppercase; margin-bottom:8px; }
+.qa-type-grid { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; }
+.qa-type { display:flex; flex-direction:column; align-items:center; gap:3px; background:var(--surface); border:1.5px solid var(--line); border-radius:var(--r-box); padding:10px 4px; cursor:pointer; font-family:var(--font); color:var(--text); transition:all 120ms; }
+.qa-type:hover { border-color:var(--primary); }
+.qa-type.active { background:var(--primary-soft); border-color:var(--primary); }
+.qa-type .em { font-size:20px; }
+.qa-type .lb { font-size:10px; font-weight:800; text-align:center; letter-spacing:0.02em; }
 
 /* Section */
 .section { margin-bottom:28px; }
@@ -428,6 +441,11 @@ body.has-bulk-selection .tab-content { padding-bottom:160px; }
 .meals-bulk-btn:active { background:rgba(255,255,255,0.35); }
 .meals-bulk-btn.danger { background:#FFFFFF; color:var(--stop); }
 .meals-bulk-btn.danger:hover { background:#F5F5F5; }
+
+/* Dish ingredient picker — Luca fallback empty state */
+.ing-empty-ai { padding:14px 12px 10px; display:flex; flex-direction:column; gap:4px; }
+.ing-empty-title { font-size:13px; font-weight:800; color:var(--text); }
+.ing-empty-sub { font-size:11px; color:var(--muted); line-height:1.4; margin-bottom:10px; }
 
 /* Copy / Move destination picker (date + slot) */
 .dp-section-lbl { font-size:11px; font-weight:800; color:var(--muted); letter-spacing:0.08em; text-transform:uppercase; margin-bottom:8px; }
@@ -1765,12 +1783,15 @@ let dishesCache = [];         // recipes + recipe_items
 let foodSearch = '';
 let todayMealsCache = [];
 let foodViewDate = null;             // ISO; null means "today". Reset on tab change below.
+let foodViewSteps = 0;               // steps for the viewed date (so past-day logging works)
+let foodViewActivities = [];         // activities logged for the viewed date
 function foodDate() { return foodViewDate || todayISO(); }
 function isTodayViewed() { return foodDate() === todayISO(); }
 let userSettings = null;
 let todayActiveKcal = 0;
 let mealDraft = null;
 let pendingComposerReturn = null; // { slot, items, autoSelectName } — set when leaving composer for a side flow so we can resume it.
+let pendingDishReturn = null;     // { isEdit, draft, autoSelectName } — same, but for the dish ingredient picker.
 
 // Per-food last-portion memory (so picking the same food again prefills the portion they used last time).
 const LAST_PORTION_KEY = id => `rt-last-portion-${id}`;
@@ -2032,10 +2053,22 @@ async function fetchActiveKcalForDate(date) {
   const {data}=await sb.from('daily_activity').select('active_kcal').eq('date',date).maybeSingle();
   return data ? Number(data.active_kcal) || 0 : 0;
 }
-async function saveActiveKcal(val) {
-  const payload={ user_id: currentUser.id, date: todayISO(), active_kcal: val, updated_at: new Date().toISOString() };
+async function saveActiveKcal(val, date) {
+  const d = date || todayISO();
+  const payload={ user_id: currentUser.id, date: d, active_kcal: val, updated_at: new Date().toISOString() };
   const {error}=await sb.from('daily_activity').upsert(payload, { onConflict: 'user_id,date' });
   if (error) { console.error(error); toast('Save failed'); }
+}
+async function fetchStepsForDate(date) {
+  const { data } = await sb.from('daily_activity').select('steps').eq('date', date).maybeSingle();
+  return data?.steps ? Number(data.steps) : 0;
+}
+async function fetchActivitiesForDate(date) {
+  const { data, error } = await sb.from('activities')
+    .select('id, date, activity_type, duration_min, active_kcal, notes')
+    .eq('user_id', currentUser.id).eq('date', date).order('created_at', { ascending: true });
+  if (error) { console.error('[activities] fetch', error); return []; }
+  return data || [];
 }
 
 // Compute per-serving macros for a dish from its items (sum items / dish.servings)
@@ -3263,10 +3296,28 @@ function openFoodForm(food, opts={}) {
     if (!v.protein_g&&!v.fat_g&&!v.carbs_g&&!v.alcohol_g) {toast('Enter at least one macro');return;}
     const payload={...v, brand:v.brand||null, icon:v.icon||null, user_id:currentUser.id, updated_at:new Date().toISOString()};
     if (f.micronutrients && Object.keys(f.micronutrients).length) payload.micronutrients = f.micronutrients;
-    const r = isEdit ? await sb.from('foods').update(payload).eq('id',food.id) : await sb.from('foods').insert(payload);
+    const r = isEdit ? await sb.from('foods').update(payload).eq('id',food.id) : await sb.from('foods').insert(payload).select().single();
     if (r.error) {toast('Save failed'); console.error(r.error); return;}
     toast(isEdit?'Updated':'Added');
     closeSheet();
+    // Resume dish form if we got here mid-recipe-editing (via the ingredient picker's Luca lookup)
+    if (pendingDishReturn) {
+      const resume = pendingDishReturn;
+      pendingDishReturn = null;
+      foodsCache = await fetchFoods();
+      // Find the freshly-saved food by name match (case-insensitive) — it was just inserted
+      const newFood = foodsCache.find(f => (f.name||'').toLowerCase() === (resume.autoSelectName||'').toLowerCase());
+      // Restore dish draft wholesale, then reopen picker with the new food preselected
+      dishDraft = resume.draft;
+      dishStepSuggestions = [];
+      if (newFood) {
+        dishIngPicker = { search: '', selectedFood: newFood, grams: newFood.default_serving_g || 100 };
+      } else {
+        dishIngPicker = { search: resume.autoSelectName || '', selectedFood: null, grams: 100 };
+      }
+      renderDishForm(resume.isEdit);
+      return;
+    }
     // Resume meal composer if we got here mid-meal-tracking
     if (pendingComposerReturn) {
       const resume = pendingComposerReturn;
@@ -4261,16 +4312,28 @@ function renderIngPickerBody() {
     const filtered = q
       ? foodsCache.filter(f => (f.name||'').toLowerCase().includes(q) || (f.brand||'').toLowerCase().includes(q)).slice(0, 10)
       : foodsCache.slice(0, 10);
-    return `<div class="ing-picker-list">
-      ${filtered.length ? filtered.map(f => {
-        const icon = f.icon || CAT_MAP[f.category]?.icon || '🔹';
-        return `<div class="ip-row" data-pick="${f.id}">
-          <div class="ico">${icon}</div>
-          <div class="nm">${esc(f.name)}${f.brand?' · '+esc(f.brand):''}</div>
-          <div class="mac">P${round0(f.protein_g)} F${round0(f.fat_g)} C${round0(f.carbs_g)}</div>
-        </div>`;
-      }).join('') : '<div style="padding:10px; color:var(--muted); font-size:12px">No matches.</div>'}
-    </div>`;
+    if (filtered.length) {
+      return `<div class="ing-picker-list">
+        ${filtered.map(f => {
+          const icon = f.icon || CAT_MAP[f.category]?.icon || '🔹';
+          return `<div class="ip-row" data-pick="${f.id}">
+            <div class="ico">${icon}</div>
+            <div class="nm">${esc(f.name)}${f.brand?' · '+esc(f.brand):''}</div>
+            <div class="mac">P${round0(f.protein_g)} F${round0(f.fat_g)} C${round0(f.carbs_g)}</div>
+          </div>`;
+        }).join('')}
+      </div>`;
+    }
+    // Empty state — if the user typed something, offer Luca lookup like the meal composer does
+    if (q) {
+      return `<div class="ing-empty-ai">
+        <div class="ing-empty-title">No match for "${esc(p.search)}"</div>
+        <div class="ing-empty-sub">Not in your food library yet. Let Luca look it up — he'll fill in macros, you confirm.</div>
+        <button class="btn btn-primary btn-small btn-block" id="ing-ai-lookup">🤖 Ask Luca for macros</button>
+        <button class="btn btn-secondary btn-small btn-block" id="ing-fallback-scan" style="margin-top:6px">📷 Scan barcode instead</button>
+      </div>`;
+    }
+    return '<div style="padding:10px; color:var(--muted); font-size:12px">Type to search your foods.</div>';
   }
   const icon = selected.icon || CAT_MAP[selected.category]?.icon || '🔹';
   const r = p.grams / 100;
@@ -4312,6 +4375,51 @@ function wireIngPicker(isEdit) {
 // Handlers for elements inside #ip-body only. Called after every body rerender.
 function wireIngPickerBody(isEdit) {
   if (!dishIngPicker) return;
+  // Luca fallback — no match in the local library, ask the AI
+  const aiBtn = document.getElementById('ing-ai-lookup');
+  if (aiBtn) aiBtn.addEventListener('click', async () => {
+    const query = (dishIngPicker.search || '').trim();
+    if (!query) return;
+    aiBtn.disabled = true;
+    aiBtn.innerHTML = '<span style="opacity:0.7">Looking it up…</span>';
+    try {
+      const { data, error } = await sb.functions.invoke('ai-food-lookup', { body: { query } });
+      if (error) { toast('Lookup failed: ' + error.message); aiBtn.disabled=false; aiBtn.textContent='🤖 Ask Luca for macros'; return; }
+      if (data?.error) { toast(data.suggestion ? `Try "${data.suggestion}"?` : 'Lookup failed: ' + data.error); aiBtn.disabled=false; aiBtn.textContent='🤖 Ask Luca for macros'; return; }
+      // Stash the dish state so we can resume once the user saves the new food.
+      const resumeName = data.name || query;
+      pendingDishReturn = {
+        isEdit,
+        draft: JSON.parse(JSON.stringify(dishDraft)),
+        autoSelectName: resumeName,
+      };
+      dishIngPicker = null;
+      closeSheet();
+      setTimeout(() => openFoodForm({
+        name: resumeName,
+        brand: data.brand || '',
+        category: data.category || 'other',
+        protein_g: data.protein_g || 0, fat_g: data.fat_g || 0,
+        carbs_g: data.carbs_g || 0, fiber_g: data.fiber_g || 0,
+        sodium_mg: data.sodium_mg || 0, alcohol_g: data.alcohol_g || 0,
+        default_serving_g: data.default_serving_g || null,
+        default_serving_label: data.default_serving_label || '',
+        micronutrients: data.micronutrients || {},
+        suggested_meals: [], favorite: false, icon: '',
+      }, { aiSource: data.source || 'Luca', aiConfidence: data.confidence }), 120);
+    } catch (e) {
+      toast('Lookup failed: ' + (e.message || e));
+      aiBtn.disabled=false; aiBtn.textContent='🤖 Ask Luca for macros';
+    }
+  });
+  const scanBtn = document.getElementById('ing-fallback-scan');
+  if (scanBtn) scanBtn.addEventListener('click', () => {
+    // Close the dish form, open the scanner, resume after
+    pendingDishReturn = { isEdit, draft: JSON.parse(JSON.stringify(dishDraft)), autoSelectName: null };
+    dishIngPicker = null;
+    closeSheet();
+    setTimeout(() => openBarcodeScanner(), 120);
+  });
   document.querySelectorAll('[data-pick]').forEach(r => r.addEventListener('click', () => {
     const f = foodsCache.find(x => x.id === r.dataset.pick); if (!f) return;
     dishIngPicker.selectedFood = f;
@@ -5179,6 +5287,8 @@ async function renderFood() {
   todayActiveKcal = await fetchActiveKcalForDate(viewDate);
   todayMealsCache = await fetchMealsForDate(viewDate);
   todayMetricsCache = await fetchTodayMetrics();
+  foodViewSteps = await fetchStepsForDate(viewDate);
+  foodViewActivities = await fetchActivitiesForDate(viewDate);
 
   // Day-switcher: previous / current / next. Future days are disabled.
   const d = new Date(viewDate);
@@ -5205,11 +5315,33 @@ async function renderFood() {
       <div class="kpi"><div class="label">Calories in</div><div class="value">0<small>kcal</small></div><div class="delta">—</div></div>
     </div>
 
-    <div class="active-kcal-row">
-      <iconify-icon icon="fluent:flash-20-filled" style="font-size:18px; color:var(--caution)"></iconify-icon>
-      <span class="lbl">Active kcal today</span>
-      <input type="number" inputmode="numeric" id="active-kcal-input" value="${todayActiveKcal}" min="0" step="10">
-      <span class="unit">kcal</span>
+    <div class="food-activity-panel">
+      <div class="fa-head">
+        <span class="fa-title">Activity · ${esc(dayLabel)}</span>
+        <button class="fa-add" id="food-add-activity">+ Add workout</button>
+      </div>
+      <div class="fa-row">
+        <div class="fa-field">
+          <span class="fa-lbl"><iconify-icon icon="fluent:footprints-20-filled" style="font-size:14px; color:var(--muted)"></iconify-icon> Steps</span>
+          <div class="fa-input"><input type="number" inputmode="numeric" id="food-steps-input" value="${foodViewSteps || ''}" min="0" step="100" placeholder="0"></div>
+        </div>
+        <div class="fa-field">
+          <span class="fa-lbl"><iconify-icon icon="fluent:flash-20-filled" style="font-size:14px; color:var(--caution)"></iconify-icon> Active kcal</span>
+          <div class="fa-input"><input type="number" inputmode="numeric" id="active-kcal-input" value="${todayActiveKcal}" min="0" step="10"><span class="u">kcal</span></div>
+        </div>
+      </div>
+      ${foodViewActivities.length ? `<div class="fa-workouts">
+        ${foodViewActivities.map(a => `
+          <div class="fa-workout">
+            <div class="fa-wk-icon">${activityIcon(a.activity_type)}</div>
+            <div class="fa-wk-info">
+              <div class="fa-wk-name">${esc(a.notes || a.activity_type || 'Workout')}</div>
+              <div class="fa-wk-meta">${a.duration_min ? `${a.duration_min} min · ` : ''}${a.active_kcal || 0} kcal</div>
+            </div>
+            <button class="fa-wk-del" data-del-activity="${a.id}" aria-label="Delete">✕</button>
+          </div>
+        `).join('')}
+      </div>` : ''}
     </div>
 
     <div class="kpis" id="kpis-balance">
@@ -5261,15 +5393,35 @@ async function renderFood() {
     foodViewDate = null; renderFood();
   });
 
-  // Active kcal input
+  // Active kcal input — now scoped to the viewed date
   const akEl = document.getElementById('active-kcal-input');
   let akTimer;
   akEl.addEventListener('input', () => {
     todayActiveKcal = Number(akEl.value) || 0;
     clearTimeout(akTimer);
-    akTimer = setTimeout(() => { saveActiveKcal(todayActiveKcal); recomputeFoodKPIs(); }, 400);
+    akTimer = setTimeout(() => { saveActiveKcal(todayActiveKcal, viewDate); recomputeFoodKPIs(); }, 400);
     recomputeFoodKPIs();
   });
+
+  // Steps input — scoped to the viewed date
+  const stEl = document.getElementById('food-steps-input');
+  let stTimer;
+  if (stEl) stEl.addEventListener('input', () => {
+    foodViewSteps = Math.max(0, parseInt(stEl.value) || 0);
+    clearTimeout(stTimer);
+    stTimer = setTimeout(() => saveSteps(foodViewSteps, viewDate), 500);
+  });
+
+  // + Add workout — opens a quick-log sheet that writes to activities for viewDate
+  document.getElementById('food-add-activity').addEventListener('click', () => openQuickActivityForm(viewDate));
+  // Delete workout
+  document.querySelectorAll('[data-del-activity]').forEach(b => b.addEventListener('click', async () => {
+    const id = b.dataset.delActivity;
+    const { error } = await sb.from('activities').delete().eq('id', id);
+    if (error) { toast('Delete failed: ' + error.message); return; }
+    toast('Removed');
+    await renderFood();
+  }));
 
   renderMealsList();
   recomputeFoodKPIs();
@@ -5277,6 +5429,99 @@ async function renderFood() {
 
 // Legacy alias
 async function renderNutritionDetail() { return renderFood(); }
+
+// Quick workout types for the Food-tab inline logger
+const QUICK_ACTIVITY_TYPES = [
+  { id:'Gym Push',  icon:'💪' }, { id:'Gym Pull',  icon:'✋' },
+  { id:'Gym Legs',  icon:'🦵' }, { id:'Running',   icon:'🏃' },
+  { id:'Cycling',   icon:'🚴' }, { id:'Golf',      icon:'⛳' },
+  { id:'Padel',     icon:'🎾' }, { id:'Tennis',    icon:'🎾' },
+  { id:'Hockey',    icon:'🏒' }, { id:'Skiing',    icon:'⛷️' },
+  { id:'Walk',      icon:'🚶' }, { id:'Swim',      icon:'🏊' },
+  { id:'Other',     icon:'🏋️' },
+];
+function activityIcon(type) {
+  const t = (type || '').toLowerCase();
+  const hit = QUICK_ACTIVITY_TYPES.find(x => x.id.toLowerCase() === t);
+  if (hit) return hit.icon;
+  if (t.includes('run'))     return '🏃';
+  if (t.includes('bike') || t.includes('cycl')) return '🚴';
+  if (t.includes('swim'))    return '🏊';
+  if (t.includes('ski'))     return '⛷️';
+  if (t.includes('golf'))    return '⛳';
+  if (t.includes('walk'))    return '🚶';
+  if (t.includes('hockey'))  return '🏒';
+  if (t.includes('gym') || t.includes('strength') || t.includes('lift')) return '💪';
+  return '🏋️';
+}
+
+// Quick activity logger — for the Food tab's "+ Add workout", including past-day logging.
+// Writes directly to activities(user_id, date, activity_type, duration_min, active_kcal, notes).
+function openQuickActivityForm(forDate) {
+  let picked = null;
+  let name = '';
+  let duration = '';
+  let kcal = '';
+  const render = () => `<div class="sheet-handle"></div>
+    <div class="sheet-header"><div class="sheet-title">Log workout</div><button class="sheet-close" id="sheet-close">✕</button></div>
+    <div style="font-size:12px; color:var(--muted); margin-bottom:12px">For ${esc(prettyDateShort(forDate))}</div>
+    <div class="qa-section-lbl">Type</div>
+    <div class="qa-type-grid">
+      ${QUICK_ACTIVITY_TYPES.map(t => `<button class="qa-type ${picked===t.id?'active':''}" data-qa-type="${t.id}"><span class="em">${t.icon}</span><span class="lb">${esc(t.id)}</span></button>`).join('')}
+    </div>
+    <div class="field" style="margin-top:14px"><label>Name <span style="color:var(--muted); font-weight:400">· optional</span></label><div class="input"><input type="text" id="qa-name" placeholder="${picked ? esc(picked) : 'e.g. Morning run'}" value="${esc(name)}"></div></div>
+    <div class="row-2" style="margin-top:10px">
+      <div class="field"><label>Duration</label><div class="input"><input type="number" inputmode="numeric" id="qa-dur" min="0" step="5" value="${esc(String(duration))}" placeholder="min"><div class="unit">min</div></div></div>
+      <div class="field"><label>Active kcal</label><div class="input"><input type="number" inputmode="numeric" id="qa-kcal" min="0" step="10" value="${esc(String(kcal))}" placeholder="kcal"><div class="unit">kcal</div></div></div>
+    </div>
+    <button class="btn btn-primary btn-block btn-lg" id="qa-save" style="margin-top:20px" disabled>Save workout</button>`;
+  openSheet(render());
+  const bind = () => {
+    document.getElementById('sheet-close').addEventListener('click', closeSheet);
+    document.querySelectorAll('[data-qa-type]').forEach(b => b.addEventListener('click', () => {
+      picked = b.dataset.qaType;
+      // Re-render preserves inputs since we captured them in state
+      openSheet(render()); bind();
+      refreshSaveState();
+      // Autofocus duration for quick entry
+      const dur = document.getElementById('qa-dur');
+      if (dur) requestAnimationFrame(() => dur.focus());
+    }));
+    const nmEl = document.getElementById('qa-name');
+    const durEl = document.getElementById('qa-dur');
+    const kcalEl = document.getElementById('qa-kcal');
+    if (nmEl) nmEl.addEventListener('input', () => { name = nmEl.value; refreshSaveState(); });
+    if (durEl) durEl.addEventListener('input', () => { duration = durEl.value; refreshSaveState(); });
+    if (kcalEl) kcalEl.addEventListener('input', () => { kcal = kcalEl.value; refreshSaveState(); });
+    document.getElementById('qa-save').addEventListener('click', async () => {
+      const payload = {
+        user_id: currentUser.id,
+        date: forDate,
+        activity_type: picked,
+        duration_min: Number(duration) || null,
+        active_kcal: Number(kcal) || null,
+        kcal_source: 'manual',
+        logged_via: 'food_tab',
+        notes: (name || '').trim() || picked,
+      };
+      const btn = document.getElementById('qa-save');
+      btn.disabled = true; btn.textContent = 'Saving…';
+      const { error } = await sb.from('activities').insert(payload);
+      if (error) { toast('Save failed: ' + error.message); btn.disabled=false; btn.textContent='Save workout'; return; }
+      toast(`${picked} logged`);
+      closeSheet();
+      await renderFood();
+    });
+  };
+  const refreshSaveState = () => {
+    const btn = document.getElementById('qa-save');
+    if (!btn) return;
+    btn.disabled = !(picked && (Number(duration) > 0 || Number(kcal) > 0));
+    btn.textContent = picked ? `Save ${picked}` : 'Save workout';
+  };
+  bind();
+  refreshSaveState();
+}
 
 function recomputeFoodKPIs() {
   const entries = todayMealsCache.flatMap(m => m.entries || []);
@@ -7499,8 +7744,9 @@ async function fetchTodaySteps() {
   const { data } = await sb.from('daily_activity').select('steps').eq('date', todayISO()).maybeSingle();
   return data?.steps ? Number(data.steps) : 0;
 }
-async function saveSteps(val) {
-  const payload = { user_id: currentUser.id, date: todayISO(), steps: val, updated_at: new Date().toISOString() };
+async function saveSteps(val, date) {
+  const d = date || todayISO();
+  const payload = { user_id: currentUser.id, date: d, steps: val, updated_at: new Date().toISOString() };
   const { error } = await sb.from('daily_activity').upsert(payload, { onConflict: 'user_id,date' });
   if (error) { console.error('[steps] save', error); toast('Steps save failed: ' + error.message); return false; }
   return true;
