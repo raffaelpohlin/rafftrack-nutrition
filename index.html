@@ -1678,7 +1678,7 @@ body.coach-open .tab-bar { display:none !important; }
     <!-- Search FIRST so results are visible immediately below -->
     <div class="mc-search-box">
       <iconify-icon icon="fluent:search-20-filled" style="color:var(--muted); font-size:18px; margin-right:6px"></iconify-icon>
-      <input type="search" id="mc-search" placeholder="Search foods, dishes…" autocomplete="off" />
+      <input type="search" id="mc-search" placeholder="Search foods, dishes…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" />
     </div>
     <div class="mc-source-toggle" id="mc-source-toggle">
       <button data-src="foods" class="on">🥦 Foods</button>
@@ -4437,6 +4437,11 @@ function renderMcList() {
   const q = foodSearch.toLowerCase();
   const slot = mealDraft.slot;
   const searchBox = document.querySelector('.mc-search-box');
+  // Preserve the scroll position of the scrollable body so the viewport under
+  // the sticky search doesn't jump each keystroke (which iOS reads as a
+  // content shift and reflows the keyboard area).
+  const bodyEl = document.getElementById('mc-body');
+  const savedScroll = bodyEl ? bodyEl.scrollTop : 0;
 
   if (mcSource === 'snap') {
     if (searchBox) searchBox.style.display = 'none';
@@ -4514,6 +4519,12 @@ function renderMcList() {
     el.querySelectorAll('[data-food-id]').forEach(r => r.addEventListener('click', () => pickFood(r.dataset.foodId)));
     const scanBtn = document.getElementById('mc-barcode-btn');
     if (scanBtn) scanBtn.addEventListener('click', () => { closeMealComposer(); setTimeout(() => openBarcodeScanner(), 100); });
+    // Re-apply the currently-selected food highlight if any (the footer stepper is still bound to it)
+    if (mcSelected && mcSelected.type === 'food') {
+      const row = el.querySelector(`[data-food-id="${mcSelected.data.id}"]`);
+      if (row) row.classList.add('selected');
+    }
+    if (bodyEl) bodyEl.scrollTop = savedScroll;
   } else {
     // Dishes
     if (!dishesCache.length) { el.innerHTML = `<div class="empty-state" style="margin-top:14px">No dishes yet. Create some in the <strong>Dishes</strong> tab.</div>`; return; }
@@ -4536,6 +4547,11 @@ function renderMcList() {
       ${others.length ? `<div class="mc-group-head">${suggested.length ? 'All other dishes' : 'All dishes'}</div>${others.map(row).join('')}` : ''}
     `;
     el.querySelectorAll('[data-dish-id]').forEach(r => r.addEventListener('click', () => pickDish(r.dataset.dishId)));
+    if (mcSelected && mcSelected.type === 'dish') {
+      const row = el.querySelector(`[data-dish-id="${mcSelected.data.id}"]`);
+      if (row) row.classList.add('selected');
+    }
+    if (bodyEl) bodyEl.scrollTop = savedScroll;
   }
 }
 
