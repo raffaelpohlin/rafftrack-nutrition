@@ -301,8 +301,8 @@ code { font-family:var(--mono); font-size:13.5px; }
 
 .mc { position:fixed; inset:0; background:var(--bg); z-index:200; display:none; flex-direction:column; overflow:hidden; }
 .mc.show { display:flex; }
-.mc-top { flex-shrink:0; padding:max(55px, calc(env(safe-area-inset-top, 0px) + 35px)) 22px 14px; background:var(--bg); border-bottom:1px solid var(--line); }
-.mc-top-row { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:14px; }
+.mc-top { flex-shrink:0; padding:max(45px, calc(env(safe-area-inset-top, 0px) + 20px)) 18px 10px; background:var(--bg); border-bottom:1px solid var(--line); }
+.mc-top-row { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:10px; }
 .mc-close-btn { background:none; border:0; color:var(--muted); font-size:22px; cursor:pointer; padding:0; width:36px; height:36px; display:grid; place-items:center; line-height:1; }
 .mc-close-btn:hover { color:var(--text); }
 .mc-top-title { font-size:24px; font-weight:800; font-stretch:var(--headline-wdth); letter-spacing:-0.02em; line-height:1; }
@@ -412,13 +412,38 @@ code { font-family:var(--mono); font-size:13.5px; }
 .hidden-file { position:absolute; left:-9999px; opacity:0; width:1px; height:1px; }
 
 /* Meal feedback chips */
-/* Multi-select bulk-delete bar for logged meal entries */
-.meals-bulk-bar { position:sticky; top:0; z-index:20; display:flex; align-items:center; gap:8px; background:var(--primary); color:var(--primary-ink); padding:10px 14px; border-radius:var(--r-box); margin-bottom:10px; box-shadow:0 2px 8px rgba(20,70,216,0.25); }
-.meals-bulk-count { flex:1; font-size:13px; font-weight:700; }
-.meals-bulk-count strong { font-family:var(--mono); font-size:15px; margin-right:2px; }
-.meals-bulk-bar .btn.btn-ghost { color:var(--primary-ink); border-color:rgba(255,255,255,0.4); background:transparent; }
-.meals-bulk-bar .btn.btn-ghost:hover { background:rgba(255,255,255,0.1); border-color:#FFFFFF; }
-.meals-bulk-bar .btn.btn-danger { background:#FFFFFF; color:var(--stop); border:0; font-weight:800; }
+/* Multi-select bulk-action bar for logged meal entries */
+.meals-bulk-bar { position:sticky; top:0; z-index:20; background:var(--primary); color:var(--primary-ink); padding:10px 12px; border-radius:var(--r-box); margin-bottom:10px; box-shadow:0 2px 8px rgba(20,70,216,0.25); }
+.meals-bulk-head { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+.meals-bulk-count { flex:1; font-size:12px; font-weight:700; letter-spacing:0.02em; }
+.meals-bulk-count strong { font-family:var(--mono); font-size:15px; margin-right:3px; }
+.meals-bulk-close { background:transparent; border:0; color:rgba(255,255,255,0.8); font-size:16px; cursor:pointer; padding:2px 6px; }
+.meals-bulk-row { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:4px; }
+.meals-bulk-btn { background:rgba(255,255,255,0.12); border:0; color:var(--primary-ink); font-family:var(--font); font-size:11px; font-weight:800; padding:8px 4px; border-radius:var(--r-control); cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; letter-spacing:0.02em; transition:background 120ms; }
+.meals-bulk-btn iconify-icon { font-size:16px; }
+.meals-bulk-btn:hover { background:rgba(255,255,255,0.22); }
+.meals-bulk-btn:active { background:rgba(255,255,255,0.35); }
+.meals-bulk-btn.danger { background:#FFFFFF; color:var(--stop); }
+.meals-bulk-btn.danger:hover { background:#F5F5F5; }
+
+/* Move-to-slot picker */
+.move-slot-list { display:flex; flex-direction:column; gap:6px; margin-bottom:16px; }
+.move-slot-opt { display:grid; grid-template-columns:auto 1fr auto; gap:12px; align-items:center; background:var(--surface); border:1px solid var(--line); border-radius:var(--r-box); padding:12px 14px; cursor:pointer; font-family:var(--font); color:var(--text); text-align:left; }
+.move-slot-opt:hover { border-color:var(--primary); background:var(--primary-soft); }
+.move-slot-opt .ic { font-size:22px; }
+.move-slot-opt .lb { font-size:14px; font-weight:800; }
+.move-slot-opt .chev { color:var(--muted); font-size:14px; }
+
+/* Entry edit sheet */
+.entry-edit-head { display:flex; align-items:center; gap:10px; background:var(--surface-2); border:1px solid var(--line); border-radius:var(--r-box); padding:10px 14px; margin-bottom:14px; }
+.entry-edit-head .ico { font-size:24px; }
+.entry-edit-head .nm { font-size:15px; font-weight:800; color:var(--text); }
+.entry-edit-preview { background:var(--surface-2); border:1px solid var(--line); border-radius:var(--r-box); padding:10px 14px; display:flex; flex-direction:column; gap:4px; }
+.ee-prev-row { display:flex; justify-content:space-between; align-items:baseline; font-size:13px; }
+.ee-prev-row .k { color:var(--muted); font-weight:700; letter-spacing:0.02em; }
+.ee-prev-row .v { font-family:var(--mono); font-weight:800; color:var(--text); }
+.ee-prev-row .v small { font-size:10px; font-family:var(--font); font-weight:600; color:var(--muted); margin-left:2px; }
+.ee-prev-row .v.primary { color:var(--primary); font-size:16px; }
 
 /* Entry row checkbox */
 .meal-entry.picked { background:var(--primary-soft); border-left:3px solid var(--primary); }
@@ -1282,7 +1307,7 @@ iconify-icon { display:inline-block; vertical-align:-0.15em; }
 .mc-draft-item .rm { background:none; border:0; color:var(--muted); font-size:14px; cursor:pointer; padding:4px 8px; line-height:1; }
 .mc-draft-item .rm:hover { color:var(--stop); }
 
-.mc-search-box { background:var(--surface); border:1.5px solid var(--line); border-radius:var(--r-control); min-height:44px; display:flex; align-items:center; padding:0 12px; margin-bottom:14px; }
+.mc-search-box { background:var(--surface); border:1.5px solid var(--line); border-radius:var(--r-control); min-height:40px; display:flex; align-items:center; padding:0 12px; margin-bottom:10px; }
 .mc-search-box:focus-within { border-color:var(--primary); }
 .mc-search-box input { background:transparent; border:0; color:var(--text); font:inherit; font-size:15px; outline:none; flex:1; min-width:0; }
 .mc-search-box input::placeholder { color:var(--muted); opacity:0.6; }
@@ -1637,20 +1662,22 @@ body.coach-open .tab-bar { display:none !important; }
       </div>
       <button class="mc-close-btn" id="mc-close-btn" aria-label="Close">✕</button>
     </div>
-    <div class="mc-bucket-row" id="mc-bucket-row"></div>
-  </div>
-  <div class="mc-body" id="mc-body">
-    <div class="mc-draft" id="mc-draft" style="display:none"></div>
+    <!-- Search FIRST so results are visible immediately below -->
+    <div class="mc-search-box">
+      <iconify-icon icon="fluent:search-20-filled" style="color:var(--muted); font-size:18px; margin-right:6px"></iconify-icon>
+      <input type="search" id="mc-search" placeholder="Search foods, dishes…" autocomplete="off" />
+    </div>
     <div class="mc-source-toggle" id="mc-source-toggle">
       <button data-src="foods" class="on">🥦 Foods</button>
       <button data-src="dishes">🍲 Dishes</button>
       <button data-src="snap">📸 Snap AI</button>
     </div>
+    <div class="mc-bucket-row" id="mc-bucket-row"></div>
+  </div>
+  <div class="mc-body" id="mc-body">
+    <div class="mc-draft" id="mc-draft" style="display:none"></div>
     <input type="file" id="mc-snap-file" class="hidden-file" accept="image/*" capture="environment">
     <input type="file" id="mc-snap-gallery" class="hidden-file" accept="image/*">
-    <div class="mc-search-box">
-      <input type="search" id="mc-search" placeholder="Search…" autocomplete="off" />
-    </div>
     <div id="mc-food-list"></div>
   </div>
   <div class="mc-foot"><div class="mc-foot-inner" id="mc-foot-inner"></div></div>
@@ -2345,10 +2372,19 @@ function renderMealsList() {
   for (const id of [...selectedEntries]) if (!allIds.has(id)) selectedEntries.delete(id);
 
   const selectionActive = selectedEntries.size > 0;
+  const n = selectedEntries.size;
   const bulkBar = selectionActive ? `<div class="meals-bulk-bar">
-    <span class="meals-bulk-count"><strong>${selectedEntries.size}</strong> selected</span>
-    <button class="btn btn-ghost btn-small" id="meals-bulk-clear">Clear</button>
-    <button class="btn btn-danger btn-small" id="meals-bulk-del">🗑 Delete ${selectedEntries.size}</button>
+    <div class="meals-bulk-head">
+      <span class="meals-bulk-count"><strong>${n}</strong> selected</span>
+      <button class="meals-bulk-close" id="meals-bulk-clear" aria-label="Clear">✕</button>
+    </div>
+    <div class="meals-bulk-row">
+      ${n === 1 ? `<button class="meals-bulk-btn" id="meals-bulk-edit"><iconify-icon icon="fluent:edit-20-filled"></iconify-icon><span>Edit</span></button>` : ''}
+      <button class="meals-bulk-btn" id="meals-bulk-copy"><iconify-icon icon="fluent:copy-20-filled"></iconify-icon><span>Copy</span></button>
+      <button class="meals-bulk-btn" id="meals-bulk-move"><iconify-icon icon="fluent:arrow-move-20-filled"></iconify-icon><span>Move</span></button>
+      ${n >= 2 ? `<button class="meals-bulk-btn" id="meals-bulk-recipe"><iconify-icon icon="fluent:notebook-20-filled"></iconify-icon><span>Recipe</span></button>` : ''}
+      <button class="meals-bulk-btn danger" id="meals-bulk-del"><iconify-icon icon="fluent:delete-20-filled"></iconify-icon><span>Delete</span></button>
+    </div>
   </div>` : '';
 
   el.innerHTML = bulkBar + todayMealsCache.map(m => {
@@ -2397,8 +2433,198 @@ function renderMealsList() {
   // Bulk bar
   const clearBtn = document.getElementById('meals-bulk-clear');
   if (clearBtn) clearBtn.addEventListener('click', () => { selectedEntries.clear(); renderMealsList(); });
+  const editBtn = document.getElementById('meals-bulk-edit');
+  if (editBtn) editBtn.addEventListener('click', () => {
+    const id = Array.from(selectedEntries)[0];
+    if (id) openEntryEdit(id);
+  });
+  const copyBtn = document.getElementById('meals-bulk-copy');
+  if (copyBtn) copyBtn.addEventListener('click', bulkCopyEntries);
+  const moveBtn = document.getElementById('meals-bulk-move');
+  if (moveBtn) moveBtn.addEventListener('click', bulkMoveEntries);
+  const recipeBtn = document.getElementById('meals-bulk-recipe');
+  if (recipeBtn) recipeBtn.addEventListener('click', bulkSaveAsRecipe);
   const delBtn = document.getElementById('meals-bulk-del');
   if (delBtn) delBtn.addEventListener('click', bulkDeleteEntries);
+}
+
+async function refreshCurrentMeals() {
+  if (currentTab === 'food') {
+    todayMealsCache = await fetchMealsForDate(foodDate());
+    renderFood();
+  } else {
+    await renderToday();
+  }
+}
+
+function getSelectedEntryObjects() {
+  const ids = [...selectedEntries];
+  const all = todayMealsCache.flatMap(m => (m.entries||[]).map(e => ({...e, meal_slot: m.slot, meal_date: m.date})));
+  return ids.map(id => all.find(e => e.id === id)).filter(Boolean);
+}
+
+async function bulkCopyEntries() {
+  const items = getSelectedEntryObjects();
+  if (!items.length) return;
+  const rows = items.map(e => {
+    const { id, created_at, updated_at, meal_slot, meal_date, ...rest } = e;
+    return rest;
+  });
+  const { error } = await sb.from('entries').insert(rows);
+  if (error) { toast('Copy failed: ' + error.message); return; }
+  toast(`Copied ${rows.length} item${rows.length===1?'':'s'}`);
+  selectedEntries.clear();
+  await refreshCurrentMeals();
+}
+
+async function bulkMoveEntries() {
+  const items = getSelectedEntryObjects();
+  if (!items.length) return;
+  // Slot picker sheet — shows all 6 slots
+  openSheet(`<div class="sheet-handle"></div>
+    <div class="sheet-header"><div class="sheet-title">Move to slot</div><button class="sheet-close" id="sheet-close">✕</button></div>
+    <div style="font-size:12px; color:var(--muted); margin-bottom:14px">Move ${items.length} item${items.length===1?'':'s'} to:</div>
+    <div class="move-slot-list">
+      ${MEAL_SLOTS.map(s => `
+        <button class="move-slot-opt" data-slot="${s.id}">
+          <span class="ic">${s.icon}</span>
+          <span class="lb">${esc(s.label)}</span>
+          <span class="chev">→</span>
+        </button>
+      `).join('')}
+    </div>`);
+  document.getElementById('sheet-close').addEventListener('click', closeSheet);
+  document.querySelectorAll('[data-slot]').forEach(b => b.addEventListener('click', async () => {
+    const targetSlot = b.dataset.slot;
+    closeSheet();
+    await moveSelectedTo(targetSlot, items);
+  }));
+}
+
+async function moveSelectedTo(targetSlot, items) {
+  // Group items by their current date. Each distinct date needs a target meal.
+  const byDate = {};
+  for (const it of items) (byDate[it.meal_date] ||= []).push(it);
+
+  for (const [date, group] of Object.entries(byDate)) {
+    // Find existing target meal for this date + slot; if none, create it
+    let targetMealId = null;
+    const existing = todayMealsCache.find(m => m.slot === targetSlot && m.date === date);
+    if (existing) {
+      targetMealId = existing.id;
+    } else {
+      const timeNow = new Date().toTimeString().slice(0, 8);
+      const { data, error } = await sb.from('meals').insert({
+        user_id: currentUser.id, date, slot: targetSlot, time: timeNow,
+      }).select().single();
+      if (error) { toast('Move failed: ' + error.message); return; }
+      targetMealId = data.id;
+    }
+    const ids = group.map(g => g.id);
+    const { error } = await sb.from('entries').update({ meal_id: targetMealId, slot: targetSlot }).in('id', ids);
+    if (error) { toast('Move failed: ' + error.message); return; }
+  }
+  toast(`Moved ${items.length} to ${SLOT_MAP[targetSlot].label}`);
+  selectedEntries.clear();
+  await refreshCurrentMeals();
+}
+
+async function bulkSaveAsRecipe() {
+  const items = getSelectedEntryObjects().filter(e => e.food_id && (e.grams || 0) > 0);
+  if (items.length < 2) { toast('Need at least 2 food items to save as a recipe'); return; }
+  const prefillItems = items.map((e, i) => ({
+    food_id: e.food_id, grams: Number(e.grams) || 0, sort_order: i,
+  }));
+  const slot = items[0].meal_slot;
+  selectedEntries.clear();
+  openDishForm(null, { prefillItems, suggestedMeals: slot ? [slot] : [], fromMealComposer: false });
+}
+
+// Single-entry portion editor
+async function openEntryEdit(entryId) {
+  const items = getSelectedEntryObjects();
+  const entry = items.find(e => e.id === entryId);
+  if (!entry) { toast('Entry not found'); return; }
+
+  let name = 'Item', icon = '🔹', isDish = false, perServing = null, food = null;
+  if (entry.food_id) {
+    food = foodsCache.find(f => f.id === entry.food_id);
+    name = food?.name || 'Unknown'; icon = food?.icon || inferFoodEmoji(name);
+  } else if (entry.recipe_id) {
+    const dish = dishesCache.find(d => d.id === entry.recipe_id);
+    name = dish?.name || 'Dish'; icon = dish ? iconForDish(dish) : '🍲'; isDish = true;
+    perServing = dish ? dishPerServing(dish) : null;
+  } else {
+    toast("Can't edit this item (no food/dish link)"); return;
+  }
+
+  const isServings = isDish || !!entry.servings;
+  const currentValue = isServings ? (Number(entry.servings) || 1) : (Number(entry.grams) || 0);
+  const unit = isServings ? 'servings' : 'g';
+  const sep = getDecimalSep();
+
+  openSheet(`<div class="sheet-handle"></div>
+    <div class="sheet-header"><div class="sheet-title">Edit portion</div><button class="sheet-close" id="sheet-close">✕</button></div>
+    <div class="entry-edit-head"><div class="ico">${icon}</div><div class="nm">${esc(name)}</div></div>
+    <div class="field" style="margin-bottom:16px">
+      <label>Amount</label>
+      <div class="input">
+        <input type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" autocorrect="off" spellcheck="false" id="ee-amt" value="${String(currentValue).replace('.', sep)}">
+        <div class="unit">${unit}</div>
+      </div>
+    </div>
+    <div class="entry-edit-preview" id="ee-preview"></div>
+    <button class="btn btn-primary btn-block" id="ee-save" style="margin-top:20px">Save</button>`);
+
+  document.getElementById('sheet-close').addEventListener('click', closeSheet);
+  const inp = document.getElementById('ee-amt');
+  const prev = document.getElementById('ee-preview');
+  const compute = (v) => {
+    if (isDish) {
+      const dish = dishesCache.find(d => d.id === entry.recipe_id);
+      if (!dish) return { p:0,f:0,c:0,k:0 };
+      const m = computeDishMacros(dish, v);
+      return { p:m.protein_g, f:m.fat_g, c:m.carbs_g, k:kcalFromMacros(m.protein_g,m.fat_g,m.carbs_g,m.alcohol_g) };
+    } else {
+      const g = isServings && food?.default_serving_g ? v * food.default_serving_g : v;
+      const m = computeEntryMacros(food, g);
+      return { p:m.protein_g, f:m.fat_g, c:m.carbs_g, k:kcalFromMacros(m.protein_g,m.fat_g,m.carbs_g,m.alcohol_g) };
+    }
+  };
+  const renderPrev = () => {
+    const v = parseDecimal(inp.value);
+    const m = compute(v);
+    prev.innerHTML = `<div class="ee-prev-row"><span class="k">Protein</span><span class="v">${round0(m.p)}<small>g</small></span></div>
+      <div class="ee-prev-row"><span class="k">Fat</span><span class="v">${round0(m.f)}<small>g</small></span></div>
+      <div class="ee-prev-row"><span class="k">Carbs</span><span class="v">${round0(m.c)}<small>g</small></span></div>
+      <div class="ee-prev-row"><span class="k">Calories</span><span class="v primary">${round0(m.k)}<small>kcal</small></span></div>`;
+  };
+  renderPrev();
+  inp.addEventListener('input', () => {
+    const cleaned = inp.value.replace(/[^0-9.,]/g, '').replace(/[.,].*?([.,])/g, '$1');
+    if (cleaned !== inp.value) inp.value = cleaned;
+    renderPrev();
+  });
+  requestAnimationFrame(() => { inp.focus(); try { inp.setSelectionRange(0, inp.value.length); } catch {} });
+
+  document.getElementById('ee-save').addEventListener('click', async () => {
+    const v = parseDecimal(inp.value);
+    if (v <= 0) { toast('Enter a value'); return; }
+    const m = compute(v);
+    const payload = {
+      protein_g: round1(m.p), fat_g: round1(m.f), carbs_g: round1(m.c),
+      kcal: Math.round(m.k),
+    };
+    if (isDish) payload.servings = round1(v);
+    else if (isServings) { payload.servings = round1(v); payload.grams = round1(v * (food?.default_serving_g || 0)); }
+    else payload.grams = round1(v);
+    const { error } = await sb.from('entries').update(payload).eq('id', entryId);
+    if (error) { toast('Save failed: ' + error.message); return; }
+    toast('Updated');
+    selectedEntries.clear();
+    closeSheet();
+    await refreshCurrentMeals();
+  });
 }
 
 async function bulkDeleteEntries() {
@@ -4201,6 +4427,18 @@ function renderMcList() {
   }
 }
 
+// Locale-aware decimal separator (',' in DE/IT, '.' in EN).
+function getDecimalSep() {
+  try { return (1.1).toLocaleString().charAt(1) || '.'; } catch { return '.'; }
+}
+// Parse a user-typed number string that may use ',' as the decimal separator.
+function parseDecimal(s) {
+  if (s == null) return 0;
+  const cleaned = String(s).replace(/\s/g, '').replace(',', '.');
+  const n = parseFloat(cleaned);
+  return isNaN(n) ? 0 : n;
+}
+
 function pickFood(id) {
   const food = foodsCache.find(f=>f.id===id); if (!food) return;
   mcSelected = { type:'food', data:food };
@@ -4217,7 +4455,7 @@ function pickFood(id) {
   renderMcFoot();
   document.querySelectorAll('.mc-food-row').forEach(r=>r.classList.remove('selected'));
   const row = document.querySelector(`[data-food-id="${id}"]`); if (row) row.classList.add('selected');
-  setTimeout(()=>{ const i=document.getElementById('mc-portion-input'); if (i) { i.focus(); i.select(); } }, 50);
+  focusPortionInput();
 }
 function pickDish(id) {
   const dish = dishesCache.find(d=>d.id===id); if (!dish) return;
@@ -4228,7 +4466,18 @@ function pickDish(id) {
   renderMcFoot();
   document.querySelectorAll('.mc-food-row').forEach(r=>r.classList.remove('selected'));
   const row = document.querySelector(`[data-dish-id="${id}"]`); if (row) row.classList.add('selected');
-  setTimeout(()=>{ const i=document.getElementById('mc-portion-input'); if (i) { i.focus(); i.select(); } }, 50);
+  focusPortionInput();
+}
+// iOS Safari only brings up the keyboard when focus() runs INSIDE the user gesture.
+// renderMcFoot replaces the DOM so the input doesn't exist yet when pickFood is called.
+// We do a dummy click on the fresh input in the same tick, then focus it.
+function focusPortionInput() {
+  requestAnimationFrame(() => {
+    const i = document.getElementById('mc-portion-input');
+    if (!i) return;
+    i.focus();
+    try { i.setSelectionRange(0, i.value.length); } catch {}
+  });
 }
 
 function portionToGrams(food, mode, value) {
@@ -4504,7 +4753,7 @@ function renderMcFoot() {
     const macros = computeEntryMacros(food, grams);
     const k = kcalFromMacros(macros.protein_g, macros.fat_g, macros.carbs_g, macros.alcohol_g);
     el.innerHTML = `<div class="mc-portion-head"><div class="ico">${icon}</div><div class="info"><div class="name">${esc(food.name)}</div><div class="per100">P${round1(food.protein_g)} · F${round1(food.fat_g)} · C${round1(food.carbs_g)} per 100g</div></div><button class="cancel" id="mc-cancel-portion">✕</button></div>
-      <div class="mc-portion-ctl"><div class="mc-stepper"><button id="mc-dec">−</button><input type="number" inputmode="decimal" step="${mcPortionMode==='serving'?'0.25':'1'}" min="0" id="mc-portion-input" value="${mcPortionValue}"><button id="mc-inc">+</button></div>
+      <div class="mc-portion-ctl"><div class="mc-stepper"><button id="mc-dec" type="button">−</button><input type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" autocorrect="off" spellcheck="false" id="mc-portion-input" value="${String(mcPortionValue).replace('.', getDecimalSep())}"><button id="mc-inc" type="button">+</button></div>
       ${hasServing?`<div class="mc-unit-switch"><button class="${mcPortionMode==='serving'?'on':''}" data-mode="serving">${esc(food.default_serving_label||'serving')}</button><button class="${mcPortionMode==='g'?'on':''}" data-mode="g">grams</button></div>`:`<div class="mc-unit-switch"><button class="on">grams</button></div>`}</div>
       <div class="mc-portion-preview"><span class="lab">${round0(grams)}g = </span><span class="val">P${round1(macros.protein_g)} · F${round1(macros.fat_g)} · C${round1(macros.carbs_g)}<span class="kcal">· ${round0(k)} kcal</span></span></div>
       <div class="mc-action-row"><button class="btn btn-secondary" id="mc-add-another">+ Add to meal</button><button class="btn btn-primary" id="mc-add-and-log">Add & Log</button></div>`;
@@ -4517,7 +4766,7 @@ function renderMcFoot() {
     const macros = computeDishMacros(dish, servings);
     const k = kcalFromMacros(macros.protein_g, macros.fat_g, macros.carbs_g, macros.alcohol_g);
     el.innerHTML = `<div class="mc-portion-head"><div class="ico">${icon}</div><div class="info"><div class="name">${esc(dish.name)}</div><div class="per100">per serving: P${round0(per.protein_g)} · F${round0(per.fat_g)} · C${round0(per.carbs_g)} · ${round0(per.kcal)} kcal</div></div><button class="cancel" id="mc-cancel-portion">✕</button></div>
-      <div class="mc-portion-ctl"><div class="mc-stepper"><button id="mc-dec">−</button><input type="number" inputmode="decimal" step="0.25" min="0" id="mc-portion-input" value="${mcPortionValue}"><button id="mc-inc">+</button></div>
+      <div class="mc-portion-ctl"><div class="mc-stepper"><button id="mc-dec" type="button">−</button><input type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" autocorrect="off" spellcheck="false" id="mc-portion-input" value="${String(mcPortionValue).replace('.', getDecimalSep())}"><button id="mc-inc" type="button">+</button></div>
       <div class="mc-unit-switch"><button class="on">serving${servings==1?'':'s'}</button></div></div>
       <div class="mc-portion-preview"><span class="lab">${servings} × serving = </span><span class="val">P${round0(macros.protein_g)} · F${round0(macros.fat_g)} · C${round0(macros.carbs_g)}<span class="kcal">· ${round0(k)} kcal</span></span></div>
       <div class="mc-action-row"><button class="btn btn-secondary" id="mc-add-another">+ Add to meal</button><button class="btn btn-primary" id="mc-add-and-log">Add & Log</button></div>`;
@@ -4525,9 +4774,8 @@ function renderMcFoot() {
 
   // Wire
   const inp = document.getElementById('mc-portion-input');
-  inp.addEventListener('input', () => {
-    mcPortionValue = Number(inp.value) || 0;
-    // Recompute inline
+  const sep = getDecimalSep();
+  const renderPreview = () => {
     if (mcSelected.type === 'food') {
       const food = mcSelected.data;
       const g = portionToGrams(food, mcPortionMode, mcPortionValue);
@@ -4540,15 +4788,27 @@ function renderMcFoot() {
       const kk = kcalFromMacros(m.protein_g, m.fat_g, m.carbs_g, m.alcohol_g);
       document.querySelector('.mc-portion-preview').innerHTML = `<span class="lab">${mcPortionValue} × serving = </span><span class="val">P${round0(m.protein_g)} · F${round0(m.fat_g)} · C${round0(m.carbs_g)}<span class="kcal">· ${round0(kk)} kcal</span></span>`;
     }
+  };
+  // Accept either ',' or '.' as decimal separator. Keep whatever the user typed in the field.
+  inp.addEventListener('input', () => {
+    // Strip anything that isn't a digit or a decimal separator
+    const raw = inp.value;
+    const cleaned = raw.replace(/[^0-9.,]/g, '').replace(/[.,].*?([.,])/g, '$1'); // one sep max
+    if (raw !== cleaned) inp.value = cleaned;
+    mcPortionValue = parseDecimal(inp.value);
+    renderPreview();
   });
   document.getElementById('mc-dec').addEventListener('click', () => {
     const step = (mcSelected.type==='dish' || mcPortionMode==='serving') ? 0.25 : (mcPortionValue > 20 ? 10 : 1);
     mcPortionValue = Math.max(0, mcPortionValue - step);
-    inp.value = mcPortionValue; inp.dispatchEvent(new Event('input'));
+    inp.value = String(mcPortionValue).replace('.', sep);
+    renderPreview();
   });
   document.getElementById('mc-inc').addEventListener('click', () => {
     const step = (mcSelected.type==='dish' || mcPortionMode==='serving') ? 0.25 : (mcPortionValue >= 20 ? 10 : 1);
-    mcPortionValue += step; inp.value = mcPortionValue; inp.dispatchEvent(new Event('input'));
+    mcPortionValue += step;
+    inp.value = String(mcPortionValue).replace('.', sep);
+    renderPreview();
   });
   document.querySelectorAll('.mc-unit-switch [data-mode]').forEach(b => b.addEventListener('click', () => {
     const newMode = b.dataset.mode; if (newMode === mcPortionMode) return;
@@ -4831,10 +5091,13 @@ async function renderFood() {
 
     <div class="quick-actions" style="display:grid; grid-template-columns:1fr 1fr; gap:8px">
       <button class="btn btn-primary" id="food-add-meal"><iconify-icon icon="fluent:food-20-filled"></iconify-icon> Log meal</button>
-      <button class="btn btn-secondary" id="food-open-balance"><iconify-icon icon="fluent:scales-20-filled"></iconify-icon> Balance</button>
+      <button class="btn btn-secondary" id="food-open-recipes"><iconify-icon icon="fluent:notebook-20-filled"></iconify-icon> Recipes</button>
     </div>
     <div class="quick-actions" style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px">
+      <button class="btn btn-secondary" id="food-open-balance"><iconify-icon icon="fluent:scales-20-filled"></iconify-icon> Balance</button>
       <button class="btn btn-secondary" id="food-open-groceries"><iconify-icon icon="fluent:cart-20-filled"></iconify-icon> Groceries</button>
+    </div>
+    <div class="quick-actions" style="display:grid; grid-template-columns:1fr; gap:8px; margin-top:8px">
       <button class="btn btn-secondary" id="food-open-pantry-2"><iconify-icon icon="fluent:box-20-filled"></iconify-icon> Kitchen</button>
     </div>
 
@@ -4850,6 +5113,7 @@ async function renderFood() {
   document.getElementById('food-open-pantry-2').addEventListener('click', () => { currentTab = 'pantry'; renderCurrentTab(); });
   document.getElementById('food-open-groceries').addEventListener('click', () => { currentTab = 'groceries'; renderCurrentTab(); });
   document.getElementById('food-open-balance').addEventListener('click', () => { currentTab = 'balance'; renderCurrentTab(); });
+  document.getElementById('food-open-recipes').addEventListener('click', () => { currentTab = 'dishes'; renderCurrentTab(); });
 
   // Day switcher wires
   document.getElementById('fd-prev').addEventListener('click', () => {
