@@ -412,12 +412,15 @@ code { font-family:var(--mono); font-size:13.5px; }
 .hidden-file { position:absolute; left:-9999px; opacity:0; width:1px; height:1px; }
 
 /* Meal feedback chips */
-/* Multi-select bulk-action bar for logged meal entries */
-.meals-bulk-bar { position:sticky; top:0; z-index:20; background:var(--primary); color:var(--primary-ink); padding:10px 12px; border-radius:var(--r-box); margin-bottom:10px; box-shadow:0 2px 8px rgba(20,70,216,0.25); }
+/* Multi-select bulk-action bar — floats above the tab bar (WhatsApp / iOS Mail style) */
+.meals-bulk-bar { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(var(--tab-height) + env(safe-area-inset-bottom, 0px) + 10px); width:min(540px, calc(100vw - 20px)); z-index:95; background:var(--primary); color:var(--primary-ink); padding:10px 12px; border-radius:16px; box-shadow:0 8px 24px rgba(20,70,216,0.35), 0 2px 6px rgba(0,0,0,0.12); animation:bulkBarIn 160ms var(--ease-out); }
+@keyframes bulkBarIn { from { opacity:0; transform:translateX(-50%) translateY(8px); } to { opacity:1; transform:translateX(-50%) translateY(0); } }
 .meals-bulk-head { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
 .meals-bulk-count { flex:1; font-size:12px; font-weight:700; letter-spacing:0.02em; }
 .meals-bulk-count strong { font-family:var(--mono); font-size:15px; margin-right:3px; }
 .meals-bulk-close { background:transparent; border:0; color:rgba(255,255,255,0.8); font-size:16px; cursor:pointer; padding:2px 6px; }
+/* When a selection is active, push the last meal content up so the floating bar never covers it */
+body.has-bulk-selection .tab-content { padding-bottom:160px; }
 .meals-bulk-row { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:4px; }
 .meals-bulk-btn { background:rgba(255,255,255,0.12); border:0; color:var(--primary-ink); font-family:var(--font); font-size:11px; font-weight:800; padding:8px 4px; border-radius:var(--r-control); cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; letter-spacing:0.02em; transition:background 120ms; }
 .meals-bulk-btn iconify-icon { font-size:16px; }
@@ -426,13 +429,23 @@ code { font-family:var(--mono); font-size:13.5px; }
 .meals-bulk-btn.danger { background:#FFFFFF; color:var(--stop); }
 .meals-bulk-btn.danger:hover { background:#F5F5F5; }
 
-/* Move-to-slot picker */
-.move-slot-list { display:flex; flex-direction:column; gap:6px; margin-bottom:16px; }
-.move-slot-opt { display:grid; grid-template-columns:auto 1fr auto; gap:12px; align-items:center; background:var(--surface); border:1px solid var(--line); border-radius:var(--r-box); padding:12px 14px; cursor:pointer; font-family:var(--font); color:var(--text); text-align:left; }
-.move-slot-opt:hover { border-color:var(--primary); background:var(--primary-soft); }
-.move-slot-opt .ic { font-size:22px; }
-.move-slot-opt .lb { font-size:14px; font-weight:800; }
-.move-slot-opt .chev { color:var(--muted); font-size:14px; }
+/* Copy / Move destination picker (date + slot) */
+.dp-section-lbl { font-size:11px; font-weight:800; color:var(--muted); letter-spacing:0.08em; text-transform:uppercase; margin-bottom:8px; }
+.dp-date-strip { display:flex; gap:6px; overflow-x:auto; margin:0 -14px; padding:2px 14px 8px; scrollbar-width:none; }
+.dp-date-strip::-webkit-scrollbar { display:none; }
+.dp-date { flex:0 0 auto; width:52px; background:var(--surface); border:1.5px solid var(--line); border-radius:var(--r-box); padding:8px 4px; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:2px; font-family:var(--font); color:var(--text); transition:all 120ms; }
+.dp-date:hover { border-color:var(--primary); }
+.dp-date .wk { font-size:10px; font-weight:700; color:var(--muted); letter-spacing:0.04em; text-transform:uppercase; }
+.dp-date .dn { font-size:17px; font-weight:800; font-family:var(--mono); }
+.dp-date.today .dn { color:var(--primary); }
+.dp-date.active { background:var(--primary); border-color:var(--primary); }
+.dp-date.active .wk, .dp-date.active .dn { color:var(--primary-ink); }
+.dp-slot-list { display:grid; grid-template-columns:repeat(2, 1fr); gap:6px; }
+.dp-slot-opt { display:flex; align-items:center; gap:10px; background:var(--surface); border:1.5px solid var(--line); border-radius:var(--r-box); padding:12px 14px; cursor:pointer; font-family:var(--font); color:var(--text); text-align:left; transition:all 120ms; }
+.dp-slot-opt:hover { border-color:var(--primary); }
+.dp-slot-opt.active { background:var(--primary-soft); border-color:var(--primary); }
+.dp-slot-opt .ic { font-size:20px; }
+.dp-slot-opt .lb { font-size:13px; font-weight:800; }
 
 /* Entry edit sheet */
 .entry-edit-head { display:flex; align-items:center; gap:10px; background:var(--surface-2); border:1px solid var(--line); border-radius:var(--r-box); padding:10px 14px; margin-bottom:14px; }
@@ -1940,7 +1953,7 @@ function tabBarHTML() {
     </button>
   </div></nav>`;
 }
-function wireTabBar() { document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{if (t.dataset.tab===currentTab) return; if (typeof trCleanupCoachViewport === 'function') trCleanupCoachViewport(); if (t.dataset.tab!=='food') foodViewDate=null; currentTab=t.dataset.tab; foodSubTab = foodSubTab || 'foods'; renderCurrentTab();})); }
+function wireTabBar() { document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{if (t.dataset.tab===currentTab) return; if (typeof trCleanupCoachViewport === 'function') trCleanupCoachViewport(); if (t.dataset.tab!=='food') { foodViewDate=null; selectedEntries.clear(); document.getElementById('meals-bulk-portal')?.remove(); document.body.classList.remove('has-bulk-selection'); } currentTab=t.dataset.tab; foodSubTab = foodSubTab || 'foods'; renderCurrentTab();})); }
 function renderCurrentTab() {
   if (currentTab==='today') renderToday();
   else if (currentTab==='food') renderFood();
@@ -2365,29 +2378,14 @@ function renderMealsList() {
   if (!todayMealsCache || !todayMealsCache.length) {
     el.innerHTML = `<div class="empty-state"><div class="big">Nothing logged yet</div>Tap <strong>+ Add meal</strong> to log your first meal.</div>`;
     selectedEntries.clear();
+    renderBulkBar();
     return;
   }
   // Prune any stale IDs (entries that were deleted in a previous pass)
   const allIds = new Set(todayMealsCache.flatMap(m => (m.entries||[]).map(e => e.id)));
   for (const id of [...selectedEntries]) if (!allIds.has(id)) selectedEntries.delete(id);
 
-  const selectionActive = selectedEntries.size > 0;
-  const n = selectedEntries.size;
-  const bulkBar = selectionActive ? `<div class="meals-bulk-bar">
-    <div class="meals-bulk-head">
-      <span class="meals-bulk-count"><strong>${n}</strong> selected</span>
-      <button class="meals-bulk-close" id="meals-bulk-clear" aria-label="Clear">✕</button>
-    </div>
-    <div class="meals-bulk-row">
-      ${n === 1 ? `<button class="meals-bulk-btn" id="meals-bulk-edit"><iconify-icon icon="fluent:edit-20-filled"></iconify-icon><span>Edit</span></button>` : ''}
-      <button class="meals-bulk-btn" id="meals-bulk-copy"><iconify-icon icon="fluent:copy-20-filled"></iconify-icon><span>Copy</span></button>
-      <button class="meals-bulk-btn" id="meals-bulk-move"><iconify-icon icon="fluent:arrow-move-20-filled"></iconify-icon><span>Move</span></button>
-      ${n >= 2 ? `<button class="meals-bulk-btn" id="meals-bulk-recipe"><iconify-icon icon="fluent:notebook-20-filled"></iconify-icon><span>Recipe</span></button>` : ''}
-      <button class="meals-bulk-btn danger" id="meals-bulk-del"><iconify-icon icon="fluent:delete-20-filled"></iconify-icon><span>Delete</span></button>
-    </div>
-  </div>` : '';
-
-  el.innerHTML = bulkBar + todayMealsCache.map(m => {
+  el.innerHTML = todayMealsCache.map(m => {
     const slot = SLOT_MAP[m.slot] || { label:m.slot, icon:'🍽' };
     const entries = m.entries || [];
     const totP=entries.reduce((s,e)=>s+(e.protein_g||0),0);
@@ -2400,22 +2398,19 @@ function renderMealsList() {
         <span class="emo">${f.emo}</span>${active?`<span class="lbl">${f.lbl}</span>`:''}
       </button>`;
     }).join('');
-    const foodEntryCount = entries.filter(e => e.food_id && (e.grams || 0) > 0).length;
-    const canSaveAsDish = foodEntryCount >= 2;
     return `<div class="meal-slot-group">
       <div class="meal-slot-head"><div class="left"><span class="slot-icon">${slot.icon}</span><span class="slot-name">${slot.label}</span></div>
         <div class="slot-total">P${round0(totP)} F${round0(totF)} C${round0(totC)} · ${round0(totK)} kcal</div></div>
       ${entries.map(e=>renderEntryRow(e)).join('')}
-      ${canSaveAsDish ? `<button class="meal-save-dish" data-save-dish="${m.id}" title="Save these ${foodEntryCount} ingredients as a reusable dish">💾 Save as dish</button>` : ''}
       <div class="meal-feel-row">
         <span class="lab">How it felt</span>
         <div class="meal-feel-chips">${feelChips}</div>
       </div>
     </div>`;
   }).join('');
+  renderBulkBar();
   document.querySelectorAll('[data-del-entry]').forEach(b=>b.addEventListener('click',(e)=>{ e.stopPropagation(); deleteEntry(b.dataset.delEntry); }));
   document.querySelectorAll('.feel-chip[data-feel]').forEach(b=>b.addEventListener('click',()=>setMealFeel(b.dataset.mealId, b.dataset.feel)));
-  document.querySelectorAll('[data-save-dish]').forEach(b=>b.addEventListener('click',()=>openDishFromMeal(b.dataset.saveDish)));
   // Selection checkboxes
   document.querySelectorAll('[data-check-entry]').forEach(cb => cb.addEventListener('change', (e) => {
     e.stopPropagation();
@@ -2430,22 +2425,45 @@ function renderMealsList() {
     if (selectedEntries.has(id)) selectedEntries.delete(id); else selectedEntries.add(id);
     renderMealsList();
   }));
-  // Bulk bar
-  const clearBtn = document.getElementById('meals-bulk-clear');
-  if (clearBtn) clearBtn.addEventListener('click', () => { selectedEntries.clear(); renderMealsList(); });
-  const editBtn = document.getElementById('meals-bulk-edit');
-  if (editBtn) editBtn.addEventListener('click', () => {
-    const id = Array.from(selectedEntries)[0];
-    if (id) openEntryEdit(id);
+}
+
+// Render the floating bulk-action bar as a body-level portal so it stays visible
+// regardless of how the meals list scrolls. Called by renderMealsList.
+function renderBulkBar() {
+  let bar = document.getElementById('meals-bulk-portal');
+  const n = selectedEntries.size;
+  if (!n) {
+    if (bar) bar.remove();
+    document.body.classList.remove('has-bulk-selection');
+    return;
+  }
+  document.body.classList.add('has-bulk-selection');
+  const html = `<div class="meals-bulk-head">
+      <span class="meals-bulk-count"><strong>${n}</strong> selected</span>
+      <button class="meals-bulk-close" id="meals-bulk-clear" aria-label="Clear">✕</button>
+    </div>
+    <div class="meals-bulk-row">
+      ${n === 1 ? `<button class="meals-bulk-btn" id="meals-bulk-edit"><iconify-icon icon="fluent:edit-20-filled"></iconify-icon><span>Edit</span></button>` : ''}
+      <button class="meals-bulk-btn" id="meals-bulk-copy"><iconify-icon icon="fluent:copy-20-filled"></iconify-icon><span>Copy</span></button>
+      <button class="meals-bulk-btn" id="meals-bulk-move"><iconify-icon icon="fluent:arrow-move-20-filled"></iconify-icon><span>Move</span></button>
+      ${n >= 2 ? `<button class="meals-bulk-btn" id="meals-bulk-recipe"><iconify-icon icon="fluent:notebook-20-filled"></iconify-icon><span>Recipe</span></button>` : ''}
+      <button class="meals-bulk-btn danger" id="meals-bulk-del"><iconify-icon icon="fluent:delete-20-filled"></iconify-icon><span>Delete</span></button>
+    </div>`;
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'meals-bulk-portal';
+    bar.className = 'meals-bulk-bar';
+    document.body.appendChild(bar);
+  }
+  bar.innerHTML = html;
+  bar.querySelector('#meals-bulk-clear')?.addEventListener('click', () => { selectedEntries.clear(); renderMealsList(); });
+  bar.querySelector('#meals-bulk-edit')?.addEventListener('click', () => {
+    const id = Array.from(selectedEntries)[0]; if (id) openEntryEdit(id);
   });
-  const copyBtn = document.getElementById('meals-bulk-copy');
-  if (copyBtn) copyBtn.addEventListener('click', bulkCopyEntries);
-  const moveBtn = document.getElementById('meals-bulk-move');
-  if (moveBtn) moveBtn.addEventListener('click', bulkMoveEntries);
-  const recipeBtn = document.getElementById('meals-bulk-recipe');
-  if (recipeBtn) recipeBtn.addEventListener('click', bulkSaveAsRecipe);
-  const delBtn = document.getElementById('meals-bulk-del');
-  if (delBtn) delBtn.addEventListener('click', bulkDeleteEntries);
+  bar.querySelector('#meals-bulk-copy')?.addEventListener('click', bulkCopyEntries);
+  bar.querySelector('#meals-bulk-move')?.addEventListener('click', bulkMoveEntries);
+  bar.querySelector('#meals-bulk-recipe')?.addEventListener('click', bulkSaveAsRecipe);
+  bar.querySelector('#meals-bulk-del')?.addEventListener('click', bulkDeleteEntries);
 }
 
 async function refreshCurrentMeals() {
@@ -2463,70 +2481,131 @@ function getSelectedEntryObjects() {
   return ids.map(id => all.find(e => e.id === id)).filter(Boolean);
 }
 
+// Columns safe to insert into `entries` — matches the normal meal-composer save path.
+// kcal is a generated column in Supabase, so it must NOT be included in inserts.
+const ENTRY_INSERT_COLS = ['food_id', 'recipe_id', 'manual_name', 'grams', 'servings',
+  'protein_g', 'fat_g', 'carbs_g', 'alcohol_g', 'fiber_g', 'sodium_mg'];
+function entryToInsertRow(e, overrides = {}) {
+  const row = {};
+  for (const k of ENTRY_INSERT_COLS) if (e[k] !== undefined && e[k] !== null) row[k] = e[k];
+  return { user_id: currentUser.id, ...row, ...overrides };
+}
+
 async function bulkCopyEntries() {
   const items = getSelectedEntryObjects();
   if (!items.length) return;
-  const rows = items.map(e => {
-    const { id, created_at, updated_at, meal_slot, meal_date, ...rest } = e;
-    return rest;
+  openDestinationPicker('Copy', items.length, async ({ date, slot }) => {
+    const targetMealId = await getOrCreateMeal(date, slot);
+    if (!targetMealId) return;
+    const rows = items.map(e => entryToInsertRow(e, { meal_id: targetMealId, date, slot }));
+    const { error } = await sb.from('entries').insert(rows);
+    if (error) { toast('Copy failed: ' + error.message); return; }
+    toast(`Copied ${rows.length} to ${SLOT_MAP[slot].label} · ${prettyDateShort(date)}`);
+    selectedEntries.clear();
+    await refreshCurrentMeals();
   });
-  const { error } = await sb.from('entries').insert(rows);
-  if (error) { toast('Copy failed: ' + error.message); return; }
-  toast(`Copied ${rows.length} item${rows.length===1?'':'s'}`);
-  selectedEntries.clear();
-  await refreshCurrentMeals();
 }
 
 async function bulkMoveEntries() {
   const items = getSelectedEntryObjects();
   if (!items.length) return;
-  // Slot picker sheet — shows all 6 slots
-  openSheet(`<div class="sheet-handle"></div>
-    <div class="sheet-header"><div class="sheet-title">Move to slot</div><button class="sheet-close" id="sheet-close">✕</button></div>
-    <div style="font-size:12px; color:var(--muted); margin-bottom:14px">Move ${items.length} item${items.length===1?'':'s'} to:</div>
-    <div class="move-slot-list">
-      ${MEAL_SLOTS.map(s => `
-        <button class="move-slot-opt" data-slot="${s.id}">
-          <span class="ic">${s.icon}</span>
-          <span class="lb">${esc(s.label)}</span>
-          <span class="chev">→</span>
-        </button>
-      `).join('')}
-    </div>`);
-  document.getElementById('sheet-close').addEventListener('click', closeSheet);
-  document.querySelectorAll('[data-slot]').forEach(b => b.addEventListener('click', async () => {
-    const targetSlot = b.dataset.slot;
-    closeSheet();
-    await moveSelectedTo(targetSlot, items);
-  }));
+  openDestinationPicker('Move', items.length, async ({ date, slot }) => {
+    const targetMealId = await getOrCreateMeal(date, slot);
+    if (!targetMealId) return;
+    const ids = items.map(g => g.id);
+    const { error } = await sb.from('entries').update({ meal_id: targetMealId, slot, date }).in('id', ids);
+    if (error) { toast('Move failed: ' + error.message); return; }
+    toast(`Moved ${ids.length} to ${SLOT_MAP[slot].label} · ${prettyDateShort(date)}`);
+    selectedEntries.clear();
+    await refreshCurrentMeals();
+  });
 }
 
-async function moveSelectedTo(targetSlot, items) {
-  // Group items by their current date. Each distinct date needs a target meal.
-  const byDate = {};
-  for (const it of items) (byDate[it.meal_date] ||= []).push(it);
+async function getOrCreateMeal(date, slot) {
+  // Try to find the existing meal for that date+slot — need to consult the DB, not just cache,
+  // since the cache only holds the currently-viewed day.
+  const { data: existing, error: selErr } = await sb.from('meals')
+    .select('id').eq('user_id', currentUser.id).eq('date', date).eq('slot', slot).limit(1).maybeSingle();
+  if (selErr) { toast('Lookup failed: ' + selErr.message); return null; }
+  if (existing?.id) return existing.id;
+  const timeNow = new Date().toTimeString().slice(0, 8);
+  const { data, error } = await sb.from('meals').insert({
+    user_id: currentUser.id, date, slot, time: timeNow,
+  }).select().single();
+  if (error) { toast('Meal create failed: ' + error.message); return null; }
+  return data.id;
+}
 
-  for (const [date, group] of Object.entries(byDate)) {
-    // Find existing target meal for this date + slot; if none, create it
-    let targetMealId = null;
-    const existing = todayMealsCache.find(m => m.slot === targetSlot && m.date === date);
-    if (existing) {
-      targetMealId = existing.id;
-    } else {
-      const timeNow = new Date().toTimeString().slice(0, 8);
-      const { data, error } = await sb.from('meals').insert({
-        user_id: currentUser.id, date, slot: targetSlot, time: timeNow,
-      }).select().single();
-      if (error) { toast('Move failed: ' + error.message); return; }
-      targetMealId = data.id;
-    }
-    const ids = group.map(g => g.id);
-    const { error } = await sb.from('entries').update({ meal_id: targetMealId, slot: targetSlot }).in('id', ids);
-    if (error) { toast('Move failed: ' + error.message); return; }
+function prettyDateShort(iso) {
+  const t = todayISO();
+  const yest = new Date(Date.now() - 86400000).toISOString().slice(0,10);
+  if (iso === t) return 'Today';
+  if (iso === yest) return 'Yesterday';
+  const d = new Date(iso + 'T00:00:00');
+  return d.toLocaleDateString(undefined, { weekday:'short', day:'numeric', month:'short' });
+}
+
+// Date + slot picker sheet used by Copy and Move
+function openDestinationPicker(verb, count, onPick) {
+  const viewing = foodDate();
+  const todayStr = todayISO();
+  const days = [];
+  for (let i = -3; i <= 3; i++) {
+    const d = new Date(Date.now() + i * 86400000).toISOString().slice(0,10);
+    days.push(d);
   }
-  toast(`Moved ${items.length} to ${SLOT_MAP[targetSlot].label}`);
-  selectedEntries.clear();
-  await refreshCurrentMeals();
+  let pickedDate = viewing;
+  let pickedSlot = null;
+  openSheet(`<div class="sheet-handle"></div>
+    <div class="sheet-header"><div class="sheet-title">${verb} to…</div><button class="sheet-close" id="sheet-close">✕</button></div>
+    <div style="font-size:12px; color:var(--muted); margin-bottom:10px">${verb} ${count} item${count===1?'':'s'} to:</div>
+    <div class="dp-section-lbl">Date</div>
+    <div class="dp-date-strip" id="dp-dates">
+      ${days.map(d => {
+        const isToday = d === todayStr;
+        const dObj = new Date(d + 'T00:00:00');
+        const wk = dObj.toLocaleDateString(undefined, { weekday:'short' });
+        const dayN = dObj.getDate();
+        const active = d === pickedDate ? ' active' : '';
+        return `<button class="dp-date${active}${isToday?' today':''}" data-date="${d}">
+          <span class="wk">${wk}</span>
+          <span class="dn">${dayN}</span>
+        </button>`;
+      }).join('')}
+    </div>
+    <div class="dp-section-lbl" style="margin-top:14px">Meal slot</div>
+    <div class="dp-slot-list">
+      ${MEAL_SLOTS.map(s => `
+        <button class="dp-slot-opt" data-slot="${s.id}">
+          <span class="ic">${s.icon}</span>
+          <span class="lb">${esc(s.label)}</span>
+        </button>
+      `).join('')}
+    </div>
+    <button class="btn btn-primary btn-block btn-lg" id="dp-confirm" style="margin-top:20px" disabled>${verb}</button>`);
+  document.getElementById('sheet-close').addEventListener('click', closeSheet);
+  const confirmBtn = document.getElementById('dp-confirm');
+  const updateBtn = () => {
+    confirmBtn.disabled = !(pickedDate && pickedSlot);
+    confirmBtn.textContent = pickedSlot
+      ? `${verb} to ${SLOT_MAP[pickedSlot].label} · ${prettyDateShort(pickedDate)}`
+      : verb;
+  };
+  document.querySelectorAll('.dp-date').forEach(b => b.addEventListener('click', () => {
+    pickedDate = b.dataset.date;
+    document.querySelectorAll('.dp-date').forEach(x => x.classList.toggle('active', x.dataset.date === pickedDate));
+    updateBtn();
+  }));
+  document.querySelectorAll('.dp-slot-opt').forEach(b => b.addEventListener('click', () => {
+    pickedSlot = b.dataset.slot;
+    document.querySelectorAll('.dp-slot-opt').forEach(x => x.classList.toggle('active', x.dataset.slot === pickedSlot));
+    updateBtn();
+  }));
+  confirmBtn.addEventListener('click', async () => {
+    if (!pickedDate || !pickedSlot) return;
+    closeSheet();
+    await onPick({ date: pickedDate, slot: pickedSlot });
+  });
 }
 
 async function bulkSaveAsRecipe() {
