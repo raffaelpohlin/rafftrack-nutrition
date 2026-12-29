@@ -2105,14 +2105,14 @@ async function saveActiveKcal(val, date) {
   const {error}=await sb.from('daily_activity').upsert(payload, { onConflict: 'user_id,date' });
   if (error) { console.error(error); toast('Save failed'); }
 }
-// Resilient activities insert — handles two kinds of per-deployment variance:
-//   (a) the workout-type column is 'type' on some deployments, 'activity_type'
-//       on others.
+// Resilient activities insert — handles three kinds of per-deployment variance:
+//   (a) the type column is 'type' on some deployments, 'activity_type' on others.
 //   (b) activities.logged_via has a CHECK constraint whose allowed set we don't
-//       control; whatever value the caller passed might fail. Fall back
-//       through the full set of values the rest of the app writes before
-//       giving up — ('live', 'chat', 'manual', omitted). The last of these
-//       drops the field entirely so the DB can use its own default.
+//       control; we try all the values the app already writes, then drop it.
+//   (c) the type column has its own CHECK constraint. Display labels like
+//       'Gym Push' or 'Skiing' fail; the DB wants a canonical form. We try
+//       the value as-is, lowercased, snake_cased (space→_), first word
+//       lowercased ('gym push' → 'gym'), and finally 'other' as a catch-all.
 // Returns { row, error }.
 async function insertActivityWithFallback(payload, typeValue, extraCols = {}) {
   const columnAttempts = ['type', 'activity_type'];
@@ -2120,32 +2120,50 @@ async function insertActivityWithFallback(payload, typeValue, extraCols = {}) {
   const loggedViaAttempts = Array.from(new Set([
     originalLoggedVia, 'live', 'chat', 'manual', '__omit__',
   ].filter(v => v !== undefined)));
+  // Canonicalise the type for the CHECK constraint fallback chain
+  const t = String(typeValue || '').trim();
+  const typeAttempts = Array.from(new Set([
+    t,                                // 'Gym Push'
+    t.toLowerCase(),                  // 'gym push'
+    t.toLowerCase().replace(/\s+/g, '_'), // 'gym_push'
+    t.toLowerCase().split(/\s+/)[0],  // 'gym'
+    'other',
+  ].filter(Boolean)));
   let lastError = null;
+  columnLoop:
   for (const col of columnAttempts) {
-    for (const lv of loggedViaAttempts) {
-      const body = { ...payload, [col]: typeValue, ...extraCols };
-      if (lv === '__omit__') delete body.logged_via;
-      else body.logged_via = lv;
-      const { data, error } = await sb.from('activities').insert(body).select().single();
-      if (!error) {
-        if (originalLoggedVia !== lv) console.warn(`[activity-save] succeeded with logged_via=${lv === '__omit__' ? '(omitted)' : lv}`);
-        return { row: data, error: null };
+    for (const tv of typeAttempts) {
+      for (const lv of loggedViaAttempts) {
+        const body = { ...payload, [col]: tv, ...extraCols };
+        if (lv === '__omit__') delete body.logged_via;
+        else body.logged_via = lv;
+        const { data, error } = await sb.from('activities').insert(body).select().single();
+        if (!error) {
+          if (tv !== t || originalLoggedVia !== lv) {
+            console.warn(`[activity-save] succeeded with ${col}='${tv}' logged_via=${lv === '__omit__' ? '(omitted)' : lv}`);
+          }
+          return { row: data, error: null };
+        }
+        lastError = error;
+        const msg = (error.message || '').toLowerCase();
+        // logged_via CHECK violation → next logged_via value
+        if (msg.includes('logged_via') || msg.includes('activities_logged_via_check')) {
+          console.warn(`[activity-save] logged_via='${lv}' rejected, trying next`, error.message);
+          continue;
+        }
+        // type CHECK violation → next type value (abandon remaining logged_via values)
+        if (msg.includes('activities_type_check') || (msg.includes('type') && msg.includes('check constraint'))) {
+          console.warn(`[activity-save] ${col}='${tv}' rejected by type CHECK, trying next`, error.message);
+          break; // exits the lv loop → next tv iteration
+        }
+        // type column missing → switch to the other column name
+        if (msg.includes(col) && (msg.includes('column') || msg.includes('schema cache'))) {
+          console.warn(`[activity-save] column '${col}' not found, trying next`, error.message);
+          continue columnLoop;
+        }
+        // Other error: not recoverable
+        return { row: null, error };
       }
-      lastError = error;
-      const msg = (error.message || '').toLowerCase();
-      // If it's a logged_via CHECK violation, try the next value in the list
-      if (msg.includes('logged_via') || msg.includes('activities_logged_via_check')) {
-        console.warn(`[activity-save] logged_via='${lv}' rejected by CHECK, trying next`, error.message);
-        continue;
-      }
-      // If PostgREST says the type column is wrong, break the inner loop so
-      // we try the next column name on a fresh outer iteration
-      if (msg.includes(col) && (msg.includes('column') || msg.includes('schema cache'))) {
-        console.warn(`[activity-save] column '${col}' not found, trying next`, error.message);
-        break;
-      }
-      // Any other error: give up — it's not something we can recover from by shuffling values
-      return { row: null, error };
     }
   }
   return { row: null, error: lastError };
