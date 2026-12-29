@@ -7,6 +7,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="RaffTrack">
+<!-- Force iOS Safari to always re-check the HTML so new builds roll out on next launch
+     instead of being served stale from the Safari disk cache. -->
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <title>RaffTrack</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2100,22 +2105,48 @@ async function saveActiveKcal(val, date) {
   const {error}=await sb.from('daily_activity').upsert(payload, { onConflict: 'user_id,date' });
   if (error) { console.error(error); toast('Save failed'); }
 }
-// Resilient activities insert — the column holding the workout type varies by
-// deployment ('type' vs 'activity_type'). Try the first, fall back to the other
-// if PostgREST says the column doesn't exist. Returns { row, error } — error
-// is null on success, otherwise the final PostgREST error object.
+// Resilient activities insert — handles two kinds of per-deployment variance:
+//   (a) the workout-type column is 'type' on some deployments, 'activity_type'
+//       on others.
+//   (b) activities.logged_via has a CHECK constraint whose allowed set we don't
+//       control; whatever value the caller passed might fail. Fall back
+//       through the full set of values the rest of the app writes before
+//       giving up — ('live', 'chat', 'manual', omitted). The last of these
+//       drops the field entirely so the DB can use its own default.
+// Returns { row, error }.
 async function insertActivityWithFallback(payload, typeValue, extraCols = {}) {
-  const attempts = ['type', 'activity_type'];
+  const columnAttempts = ['type', 'activity_type'];
+  const originalLoggedVia = payload.logged_via;
+  const loggedViaAttempts = Array.from(new Set([
+    originalLoggedVia, 'live', 'chat', 'manual', '__omit__',
+  ].filter(v => v !== undefined)));
   let lastError = null;
-  for (const col of attempts) {
-    const body = { ...payload, [col]: typeValue, ...extraCols };
-    const { data, error } = await sb.from('activities').insert(body).select().single();
-    if (!error) return { row: data, error: null };
-    lastError = error;
-    const msg = (error.message || '').toLowerCase();
-    // Keep trying only when PostgREST tells us *this specific* column was missing
-    if (!msg.includes(col) || !(msg.includes('column') || msg.includes('schema cache'))) break;
-    console.warn(`[activity-save] column '${col}' not found, trying next`, error.message);
+  for (const col of columnAttempts) {
+    for (const lv of loggedViaAttempts) {
+      const body = { ...payload, [col]: typeValue, ...extraCols };
+      if (lv === '__omit__') delete body.logged_via;
+      else body.logged_via = lv;
+      const { data, error } = await sb.from('activities').insert(body).select().single();
+      if (!error) {
+        if (originalLoggedVia !== lv) console.warn(`[activity-save] succeeded with logged_via=${lv === '__omit__' ? '(omitted)' : lv}`);
+        return { row: data, error: null };
+      }
+      lastError = error;
+      const msg = (error.message || '').toLowerCase();
+      // If it's a logged_via CHECK violation, try the next value in the list
+      if (msg.includes('logged_via') || msg.includes('activities_logged_via_check')) {
+        console.warn(`[activity-save] logged_via='${lv}' rejected by CHECK, trying next`, error.message);
+        continue;
+      }
+      // If PostgREST says the type column is wrong, break the inner loop so
+      // we try the next column name on a fresh outer iteration
+      if (msg.includes(col) && (msg.includes('column') || msg.includes('schema cache'))) {
+        console.warn(`[activity-save] column '${col}' not found, trying next`, error.message);
+        break;
+      }
+      // Any other error: give up — it's not something we can recover from by shuffling values
+      return { row: null, error };
+    }
   }
   return { row: null, error: lastError };
 }
