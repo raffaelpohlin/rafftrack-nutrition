@@ -1328,7 +1328,7 @@ iconify-icon { display:inline-block; vertical-align:-0.15em; }
 }
 .readiness-bar .fill { height:100%; background:linear-gradient(90deg, var(--stop), var(--caution), var(--go)); border-radius:3px; }
 
-.mc-draft { background:var(--surface); border:1px solid var(--primary); border-radius:var(--r-box); margin-bottom:20px; overflow:hidden; }
+.mc-draft { background:var(--surface); border:1px solid var(--primary); border-radius:var(--r-box); margin-top:20px; overflow:hidden; }
 .mc-draft-head { padding:10px 14px; background:linear-gradient(135deg, rgba(110,155,255,0.15), rgba(110,155,255,0.05)); display:flex; justify-content:space-between; align-items:center; }
 .mc-draft-label { font-size:11px; font-weight:800; letter-spacing:0.12em; text-transform:uppercase; color:var(--primary); }
 .mc-draft-total { font-size:12px; color:var(--text); font-family:var(--mono); font-weight:700; }
@@ -1574,7 +1574,7 @@ body.coach-open .tab-bar { display:none !important; }
 .tr-msg.coach { background:var(--surface); border:1px solid var(--line); align-self:flex-start; border-bottom-left-radius:4px; }
 .tr-msg.user { background:var(--primary); color:var(--primary-ink); align-self:flex-end; border-bottom-right-radius:4px; font-weight:500; }
 .tr-msg.user.with-img { padding:4px; overflow:hidden; max-width:85%; }
-.tr-msg-img { display:block; width:100%; max-width:260px; max-height:360px; object-fit:cover; border-radius:10px; }
+.tr-msg-img { display:block; width:100%; max-width:260px; max-height:360px; object-fit:contain; background:rgba(0,0,0,0.04); border-radius:10px; }
 .tr-msg-caption { padding:6px 8px 2px; color:var(--primary-ink); font-size:13px; }
 .tr-msg.attach { background:var(--primary-soft); align-self:flex-end; color:var(--primary); font-size:12px; padding:6px 12px; }
 
@@ -1585,7 +1585,7 @@ body.coach-open .tab-bar { display:none !important; }
 .tr-msg-grid.g3 { grid-template-columns:1fr 1fr; grid-template-rows:auto auto; }
 .tr-msg-grid.g3 .tr-msg-img-grid:first-child { grid-column:1 / span 2; }
 .tr-msg-grid.g4 { grid-template-columns:1fr 1fr; }
-.tr-msg-img-grid { width:100%; height:120px; object-fit:cover; display:block; }
+.tr-msg-img-grid { width:100%; height:160px; object-fit:cover; display:block; cursor:pointer; }
 .tr-msg-more { position:absolute; right:6px; bottom:6px; background:rgba(0,0,0,0.55); color:#FFFFFF; font-size:11px; font-weight:800; padding:3px 8px; border-radius:999px; }
 
 /* Staged screenshots tray (sits above the input bar) */
@@ -1709,10 +1709,10 @@ body.coach-open .tab-bar { display:none !important; }
     <div class="mc-bucket-row" id="mc-bucket-row"></div>
   </div>
   <div class="mc-body" id="mc-body">
-    <div class="mc-draft" id="mc-draft" style="display:none"></div>
     <input type="file" id="mc-snap-file" class="hidden-file" accept="image/*" capture="environment">
     <input type="file" id="mc-snap-gallery" class="hidden-file" accept="image/*">
     <div id="mc-food-list"></div>
+    <div class="mc-draft" id="mc-draft" style="display:none"></div>
   </div>
   <div class="mc-foot"><div class="mc-foot-inner" id="mc-foot-inner"></div></div>
 </div>
@@ -1779,7 +1779,19 @@ let trCoachView = 'chat';  // chat | reports (future)
 
 // State
 let currentUser = null;
-let currentTab = 'today';
+// Persist the last tab so reopening the PWA lands you where you left off, not back on Home.
+const LAST_TAB_KEY = 'rt-last-tab';
+const PERSISTABLE_TABS = new Set(['today', 'food', 'train', 'coach', 'me']);
+function loadLastTab() {
+  try {
+    const t = localStorage.getItem(LAST_TAB_KEY);
+    return (t && PERSISTABLE_TABS.has(t)) ? t : 'today';
+  } catch { return 'today'; }
+}
+function saveLastTab(t) {
+  try { if (PERSISTABLE_TABS.has(t)) localStorage.setItem(LAST_TAB_KEY, t); } catch {}
+}
+let currentTab = loadLastTab();
 let loginMode = 'signin';
 let foodsCache = [];
 let dishesCache = [];         // recipes + recipe_items
@@ -1977,7 +1989,7 @@ function tabBarHTML() {
     </button>
   </div></nav>`;
 }
-function wireTabBar() { document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{if (t.dataset.tab===currentTab) return; if (typeof trCleanupCoachViewport === 'function') trCleanupCoachViewport(); if (t.dataset.tab!=='food') { foodViewDate=null; selectedEntries.clear(); document.getElementById('meals-bulk-portal')?.remove(); document.body.classList.remove('has-bulk-selection'); } currentTab=t.dataset.tab; foodSubTab = foodSubTab || 'foods'; renderCurrentTab();})); }
+function wireTabBar() { document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{if (t.dataset.tab===currentTab) return; if (typeof trCleanupCoachViewport === 'function') trCleanupCoachViewport(); if (t.dataset.tab!=='food') { foodViewDate=null; selectedEntries.clear(); document.getElementById('meals-bulk-portal')?.remove(); document.body.classList.remove('has-bulk-selection'); } currentTab=t.dataset.tab; saveLastTab(currentTab); foodSubTab = foodSubTab || 'foods'; renderCurrentTab();})); }
 function renderCurrentTab() {
   if (currentTab==='today') renderToday();
   else if (currentTab==='food') renderFood();
@@ -2068,7 +2080,7 @@ async function fetchStepsForDate(date) {
 }
 async function fetchActivitiesForDate(date) {
   const { data, error } = await sb.from('activities')
-    .select('id, date, activity_type, duration_min, active_kcal, notes')
+    .select('id, date, type, duration_min, active_kcal, notes')
     .eq('user_id', currentUser.id).eq('date', date).order('created_at', { ascending: true });
   if (error) { console.error('[activities] fetch', error); return []; }
   return data || [];
@@ -5370,9 +5382,9 @@ async function renderFood() {
       ${foodViewActivities.length ? `<div class="fa-workouts">
         ${foodViewActivities.map(a => `
           <div class="fa-workout">
-            <div class="fa-wk-icon">${activityIcon(a.activity_type)}</div>
+            <div class="fa-wk-icon">${activityIcon(a.type)}</div>
             <div class="fa-wk-info">
-              <div class="fa-wk-name">${esc(a.notes || a.activity_type || 'Workout')}</div>
+              <div class="fa-wk-name">${esc(a.notes || a.type || 'Workout')}</div>
               <div class="fa-wk-meta">${a.duration_min ? `${a.duration_min} min · ` : ''}${a.active_kcal || 0} kcal</div>
             </div>
             <button class="fa-wk-del" data-del-activity="${a.id}" aria-label="Delete">✕</button>
@@ -5534,7 +5546,7 @@ function openQuickActivityForm(forDate) {
       const payload = {
         user_id: currentUser.id,
         date: forDate,
-        activity_type: picked,
+        type: picked,
         duration_min: Number(duration) || null,
         active_kcal: Number(kcal) || null,
         kcal_source: 'manual',
@@ -6630,7 +6642,7 @@ async function trFinishSession() {
   const payload = {
     user_id: currentUser.id,
     date: s.date,
-    activity_type: s.type,
+    type: s.type,
     duration_min: s.duration_min,
     active_kcal: s.active_kcal,
     kcal_source: 'manual',
@@ -6642,7 +6654,7 @@ async function trFinishSession() {
   const { data: row, error } = await sb.from('activities').insert(payload).select().single();
   if (error) { toast('Save failed: ' + error.message); return; }
   s.id = row.id;
-  trSessions.unshift({ ...row, type: row.activity_type, name: row.notes, exercises: s.exercises });
+  trSessions.unshift({ ...row, name: row.notes, exercises: s.exercises });
 
   // Preset handling
   if (s.exercises.length > 0 && !s.preset_id) {
@@ -7363,6 +7375,20 @@ async function trSendChatMsg() {
     date: s.date, type: s.type, duration_min: s.duration_min, active_kcal: s.active_kcal,
     exercises_count: (s.exercises || []).length,
   }));
+  // Split a data URL into its real MIME + base64 payload. Claude Vision rejects
+  // payloads whose declared mime doesn't match the bytes (e.g. 'image/jpeg' for
+  // PNG bytes), so we read the actual type straight from the dataURL prefix
+  // instead of guessing. Also normalises jpg → jpeg which Vision requires.
+  const splitDataUrl = (d) => {
+    if (!d || typeof d !== 'string') return null;
+    const m = /^data:([^;,]+);base64,(.+)$/i.exec(d);
+    if (!m) return null;
+    let mime = (m[1] || 'image/jpeg').toLowerCase();
+    if (mime === 'image/jpg') mime = 'image/jpeg';
+    // Claude Vision supports jpeg, png, gif, webp. Anything else (heic, heif, tiff, bmp) is dropped.
+    if (!['image/jpeg','image/png','image/gif','image/webp'].includes(mime)) return null;
+    return { data: m[2], mime };
+  };
   const messagesForApi = trChatMessages
     .filter(m => m.role === 'user' || m.role === 'coach' || m.role === 'attach')
     .map(m => {
@@ -7371,14 +7397,14 @@ async function trSendChatMsg() {
       const imgs = [];
       if (Array.isArray(m.images)) {
         for (const d of m.images) {
-          const b64 = (d || '').split(',')[1];
-          if (b64) imgs.push({ data: b64, mime: 'image/jpeg' });
+          const parsed = splitDataUrl(d);
+          if (parsed) imgs.push(parsed);
         }
       }
       // Legacy single-image shape (keeps old chat history working if anything's cached).
       if (m.imageDataUrl) {
-        const b64 = m.imageDataUrl.split(',')[1];
-        if (b64) imgs.push({ data: b64, mime: 'image/jpeg' });
+        const parsed = splitDataUrl(m.imageDataUrl);
+        if (parsed) imgs.push(parsed);
       }
       if (imgs.length) out.images = imgs;
       return out;
@@ -7444,7 +7470,7 @@ async function trSaveFromConfirm() {
   const payload = {
     user_id: currentUser.id,
     date: c.date,
-    activity_type: c.type,
+    type: c.type,
     duration_min: Number(c.duration) || null,
     active_kcal: Number(c.kcal) || null,
     kcal_source: 'manual',
@@ -7455,7 +7481,7 @@ async function trSaveFromConfirm() {
   };
   const { data: row, error } = await sb.from('activities').insert(payload).select().single();
   if (error) { toast('Save failed: ' + error.message); return; }
-  trSessions.unshift({ ...row, type: row.activity_type, name: row.notes, exercises: [] });
+  trSessions.unshift({ ...row, name: row.notes, exercises: [] });
   trChatMessages.push({ role:'action', text: `✓ Saved — ${c.type} · ${c.duration} min · ${c.kcal} kcal` });
   trChatConfirm = null; toast('Logged'); renderCoach();
 }
@@ -7479,7 +7505,6 @@ function trEnsureTrainLoaded() {
 
       trSessions = (sessionsRes.data || []).map(r => ({
         ...r,
-        type: r.activity_type,
         name: r.notes,
         exercises: (r.coach_context && r.coach_context.exercises) || [],
       }));
