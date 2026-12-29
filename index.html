@@ -137,12 +137,15 @@ code { font-family:var(--mono); font-size:13.5px; }
 .fa-add { background:transparent; border:0; color:var(--primary); font:inherit; font-size:12px; font-weight:800; cursor:pointer; padding:2px 4px; }
 .fa-add:hover { text-decoration:underline; }
 .fa-row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-.fa-field { display:flex; flex-direction:column; gap:4px; }
+/* min-width:0 is required so the grid tracks can actually shrink to 1fr —
+   without it, iOS gives <input type='number'> an intrinsic min-width that
+   pushes the second column off the right edge of the panel. */
+.fa-field { display:flex; flex-direction:column; gap:4px; min-width:0; }
 .fa-lbl { font-size:11px; font-weight:700; color:var(--muted); letter-spacing:0.04em; text-transform:uppercase; display:flex; align-items:center; gap:4px; }
-.fa-input { position:relative; display:flex; align-items:center; gap:4px; background:var(--surface-2); border:1.5px solid var(--line); border-radius:var(--r-control); padding:0 12px; min-height:40px; transition:border-color 120ms; }
+.fa-input { position:relative; display:flex; align-items:center; gap:4px; background:var(--surface-2); border:1.5px solid var(--line); border-radius:var(--r-control); padding:0 12px; min-height:40px; min-width:0; transition:border-color 120ms; overflow:hidden; }
 .fa-input:focus-within { border-color:var(--primary); }
-.fa-input input { flex:1; min-width:0; background:transparent; border:0; color:var(--text); font:inherit; font-size:16px; font-weight:800; font-variant-numeric:tabular-nums; outline:none; font-family:var(--mono); }
-.fa-input .u { font-size:11px; color:var(--muted); font-weight:700; }
+.fa-input input { flex:1; min-width:0; width:100%; background:transparent; border:0; color:var(--text); font:inherit; font-size:16px; font-weight:800; font-variant-numeric:tabular-nums; outline:none; font-family:var(--mono); }
+.fa-input .u { font-size:11px; color:var(--muted); font-weight:700; flex-shrink:0; }
 .fa-workouts { display:flex; flex-direction:column; gap:6px; margin-top:12px; }
 .fa-workout { display:grid; grid-template-columns:auto 1fr auto; gap:10px; align-items:center; background:var(--surface-2); border:1px solid var(--line); border-radius:var(--r-control); padding:8px 10px; }
 .fa-wk-icon { font-size:20px; }
@@ -3266,28 +3269,47 @@ function openFoodForm(food, opts={}) {
     <div class="field"><label>Brand <span style="color:var(--muted); font-weight:400">· optional</span></label><div class="input"><input type="text" id="f-brand" value="${esc(f.brand||'')}"></div></div>
     <div class="section-header" style="margin-top:8px; margin-bottom:8px"><div class="section-title">Per 100g</div></div>
     <div class="row-3" style="margin-bottom:16px">
-      <div class="field"><label>Protein</label><div class="input"><input type="number" inputmode="decimal" step="0.1" min="0" id="f-p" value="${f.protein_g??''}"><div class="unit">g</div></div></div>
-      <div class="field"><label>Fat</label><div class="input"><input type="number" inputmode="decimal" step="0.1" min="0" id="f-f" value="${f.fat_g??''}"><div class="unit">g</div></div></div>
-      <div class="field"><label>Carbs</label><div class="input"><input type="number" inputmode="decimal" step="0.1" min="0" id="f-c" value="${f.carbs_g??''}"><div class="unit">g</div></div></div>
+      <div class="field"><label>Protein</label><div class="input"><input type="text" inputmode="decimal" autocomplete="off" autocorrect="off" spellcheck="false" id="f-p" value="${esc(String(f.protein_g??'').replace('.', getDecimalSep()))}"><div class="unit">g</div></div></div>
+      <div class="field"><label>Fat</label><div class="input"><input type="text" inputmode="decimal" autocomplete="off" autocorrect="off" spellcheck="false" id="f-f" value="${esc(String(f.fat_g??'').replace('.', getDecimalSep()))}"><div class="unit">g</div></div></div>
+      <div class="field"><label>Carbs</label><div class="input"><input type="text" inputmode="decimal" autocomplete="off" autocorrect="off" spellcheck="false" id="f-c" value="${esc(String(f.carbs_g??'').replace('.', getDecimalSep()))}"><div class="unit">g</div></div></div>
     </div>
     <div class="kcal-preview"><span class="lab">Calculated kcal /100g</span><span class="val"><span id="f-kcal">0</span><small>kcal</small></span></div>
     <div class="row-3" style="margin-bottom:16px">
-      <div class="field"><label>Fiber</label><div class="input"><input type="number" step="0.1" min="0" id="f-fiber" value="${f.fiber_g??''}"><div class="unit">g</div></div></div>
-      <div class="field"><label>Sodium</label><div class="input"><input type="number" step="1" min="0" id="f-sodium" value="${f.sodium_mg??''}"><div class="unit">mg</div></div></div>
-      <div class="field"><label>Alcohol</label><div class="input"><input type="number" step="0.1" min="0" id="f-alc" value="${f.alcohol_g??''}"><div class="unit">g</div></div></div>
+      <div class="field"><label>Fiber</label><div class="input"><input type="text" inputmode="decimal" autocomplete="off" autocorrect="off" spellcheck="false" id="f-fiber" value="${esc(String(f.fiber_g??'').replace('.', getDecimalSep()))}"><div class="unit">g</div></div></div>
+      <div class="field"><label>Sodium</label><div class="input"><input type="text" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" id="f-sodium" value="${esc(String(f.sodium_mg??''))}"><div class="unit">mg</div></div></div>
+      <div class="field"><label>Alcohol</label><div class="input"><input type="text" inputmode="decimal" autocomplete="off" autocorrect="off" spellcheck="false" id="f-alc" value="${esc(String(f.alcohol_g??'').replace('.', getDecimalSep()))}"><div class="unit">g</div></div></div>
     </div>
     <div class="section-header" style="margin-top:12px; margin-bottom:8px"><div class="section-title">Default serving <span style="text-transform:none; letter-spacing:0; font-weight:400; color:var(--muted)">· optional</span></div></div>
     <div class="row-2" style="margin-bottom:16px">
-      <div class="field"><label>Size</label><div class="input"><input type="number" step="1" min="0" id="f-serving-g" value="${f.default_serving_g??''}"><div class="unit">g</div></div></div>
+      <div class="field"><label>Size</label><div class="input"><input type="text" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" id="f-serving-g" value="${esc(String(f.default_serving_g??''))}"><div class="unit">g</div></div></div>
       <div class="field"><label>Label</label><div class="input"><input type="text" id="f-serving-label" placeholder="e.g. 1 scoop" value="${esc(f.default_serving_label||'')}"></div></div>
     </div>
     <div class="field"><label>Category</label><div class="input"><select id="f-category">${CATEGORIES.map(c=>`<option value="${c.id}" ${f.category===c.id?'selected':''}>${c.icon} ${c.label}</option>`).join('')}</select></div></div>
     <div class="field"><label>Suggested meal buckets</label><div class="chips" id="f-meals">${MEAL_SLOTS.map(m=>`<button type="button" class="chip ${(f.suggested_meals||[]).includes(m.id)?'active':''}" data-meal="${m.id}">${m.label}</button>`).join('')}</div></div>
     <div class="toggle-row"><div class="label-group"><div class="label">Favorite</div><div class="hint">Surface at top of list</div></div><button type="button" class="toggle ${f.favorite?'on':''}" id="f-fav"></button></div>
     <div style="display:flex; gap:12px; margin-top:24px">${isEdit?`<button class="btn btn-danger" id="f-delete">Delete</button>`:''}<button class="btn btn-primary btn-block" id="f-save" style="flex:1">${isEdit?'Save':'Add'}</button></div>`);
-  const getVals=()=>({name:document.getElementById('f-name').value.trim(),brand:document.getElementById('f-brand').value.trim(),icon:document.getElementById('f-icon').value.trim(),protein_g:Number(document.getElementById('f-p').value)||0,fat_g:Number(document.getElementById('f-f').value)||0,carbs_g:Number(document.getElementById('f-c').value)||0,fiber_g:Number(document.getElementById('f-fiber').value)||0,sodium_mg:Number(document.getElementById('f-sodium').value)||0,alcohol_g:Number(document.getElementById('f-alc').value)||0,default_serving_g:document.getElementById('f-serving-g').value?Number(document.getElementById('f-serving-g').value):null,default_serving_label:document.getElementById('f-serving-label').value.trim()||null,category:document.getElementById('f-category').value,suggested_meals:Array.from(document.querySelectorAll('#f-meals .chip.active')).map(c=>c.dataset.meal),favorite:document.getElementById('f-fav').classList.contains('on')});
+  const getVals=()=>({name:document.getElementById('f-name').value.trim(),brand:document.getElementById('f-brand').value.trim(),icon:document.getElementById('f-icon').value.trim(),protein_g:parseDecimal(document.getElementById('f-p').value),fat_g:parseDecimal(document.getElementById('f-f').value),carbs_g:parseDecimal(document.getElementById('f-c').value),fiber_g:parseDecimal(document.getElementById('f-fiber').value),sodium_mg:parseDecimal(document.getElementById('f-sodium').value),alcohol_g:parseDecimal(document.getElementById('f-alc').value),default_serving_g:document.getElementById('f-serving-g').value?parseDecimal(document.getElementById('f-serving-g').value):null,default_serving_label:document.getElementById('f-serving-label').value.trim()||null,category:document.getElementById('f-category').value,suggested_meals:Array.from(document.querySelectorAll('#f-meals .chip.active')).map(c=>c.dataset.meal),favorite:document.getElementById('f-fav').classList.contains('on')});
   const upd=()=>{const v=getVals(); document.getElementById('f-kcal').textContent=Math.round(kcalFromMacros(v.protein_g,v.fat_g,v.carbs_g,v.alcohol_g));};
-  ['f-p','f-f','f-c','f-alc'].forEach(id=>document.getElementById(id).addEventListener('input',upd)); upd();
+  // Clean non-numeric input + recompute kcal live. Allows both ',' and '.' as decimals.
+  const cleanDecimal = (el) => {
+    const raw = el.value;
+    const cleaned = raw.replace(/[^0-9.,]/g, '').replace(/[.,].*?([.,])/g, '$1'); // at most one separator
+    if (raw !== cleaned) el.value = cleaned;
+  };
+  const cleanInteger = (el) => {
+    const raw = el.value;
+    const cleaned = raw.replace(/[^0-9]/g, '');
+    if (raw !== cleaned) el.value = cleaned;
+  };
+  ['f-p','f-f','f-c','f-fiber','f-alc'].forEach(id => {
+    const el = document.getElementById(id);
+    el.addEventListener('input', () => { cleanDecimal(el); upd(); });
+  });
+  ['f-sodium','f-serving-g'].forEach(id => {
+    const el = document.getElementById(id);
+    el.addEventListener('input', () => { cleanInteger(el); });
+  });
+  upd();
   document.querySelectorAll('#f-meals .chip').forEach(c=>c.addEventListener('click',()=>c.classList.toggle('active')));
   document.getElementById('f-fav').addEventListener('click',()=>document.getElementById('f-fav').classList.toggle('on'));
   document.getElementById('sheet-close').addEventListener('click',closeSheet);
