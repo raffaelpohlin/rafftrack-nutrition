@@ -4010,8 +4010,8 @@ function renderDishForm(isEdit) {
     <div class="sheet-header"><div class="sheet-title">${isEdit?'Edit dish':'Add dish'}</div><button class="sheet-close" id="sheet-close">✕</button></div>
     <div class="field" style="margin-bottom:16px"><label>Name</label><div class="input"><input type="text" id="d-name" placeholder="e.g. Chicken bowl" value="${esc(d.name)}"></div></div>
     <div class="row-2" style="margin-bottom:16px; align-items:start">
-      <div class="field"><label>Servings this makes</label><div class="input"><input type="number" inputmode="decimal" step="0.5" min="1" id="d-servings" value="${d.servings}"></div><span class="hint">Portions yielded</span></div>
-      <div class="field"><label>Total prepared weight</label><div class="input"><input type="number" inputmode="numeric" step="1" min="0" id="d-total-weight" value="${d.total_weight_g ?? ''}" placeholder="optional"><div class="unit">g</div></div><span class="hint">After cooking · optional</span></div>
+      <div class="field"><label>Servings this makes</label><div class="input"><input type="text" inputmode="decimal" autocomplete="off" autocorrect="off" spellcheck="false" id="d-servings" value="${esc(String(d.servings).replace('.', getDecimalSep()))}"></div><span class="hint">Portions yielded</span></div>
+      <div class="field"><label>Total prepared weight</label><div class="input"><input type="text" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" id="d-total-weight" value="${esc(String(d.total_weight_g ?? ''))}" placeholder="optional"><div class="unit">g</div></div><span class="hint">After cooking · optional</span></div>
     </div>
 
     <div class="section-header" style="margin-top:8px; margin-bottom:10px"><div class="section-title">Ingredients</div><button class="btn btn-ghost btn-small" id="d-add-ing">+ Add ingredient</button></div>
@@ -4028,7 +4028,7 @@ function renderDishForm(isEdit) {
             <div class="ico">${icon}</div>
             <div class="info"><div class="nm">${esc(food.name)}</div>
               <div class="m">P${round1((food.protein_g||0)*r)} · F${round1((food.fat_g||0)*r)} · C${round1((food.carbs_g||0)*r)} · ${round0(k)} kcal</div></div>
-            <div class="g"><input type="number" inputmode="decimal" step="1" min="0" data-ing-idx="${i}" value="${round0(it.grams)}"><span>g</span></div>
+            <div class="g"><input type="text" inputmode="decimal" autocomplete="off" autocorrect="off" spellcheck="false" data-ing-idx="${i}" value="${esc(String(round1(it.grams)).replace('.', getDecimalSep()))}"><span>g</span></div>
             <button class="rm" data-rm-idx="${i}">✕</button>
           </div>`;
         }).join('')}
@@ -4128,13 +4128,22 @@ function renderDishForm(isEdit) {
   // Wire inputs
   document.getElementById('sheet-close').addEventListener('click',closeSheet);
   document.getElementById('d-name').addEventListener('input',e=>d.name=e.target.value);
+  // Allow ',' or '.' as decimal separator in all numeric dish fields
+  const cleanDecimalStr = (raw) => raw.replace(/[^0-9.,]/g, '').replace(/[.,].*?([.,])/g, '$1');
+  const cleanIntegerStr = (raw) => raw.replace(/[^0-9]/g, '');
   document.getElementById('d-servings').addEventListener('input', e => {
-    const v = Number(e.target.value);
+    const cleaned = cleanDecimalStr(e.target.value);
+    if (e.target.value !== cleaned) e.target.value = cleaned;
+    const v = parseDecimal(cleaned);
     d.servings = (v > 0) ? v : 1;
     updateDishTotals();
   });
   const twEl = document.getElementById('d-total-weight');
-  if (twEl) twEl.addEventListener('input', e => { d.total_weight_g = e.target.value === '' ? null : Number(e.target.value) || 0; });
+  if (twEl) twEl.addEventListener('input', e => {
+    const cleaned = cleanIntegerStr(e.target.value);
+    if (e.target.value !== cleaned) e.target.value = cleaned;
+    d.total_weight_g = cleaned === '' ? null : parseDecimal(cleaned);
+  });
   const pnEl = document.getElementById('d-prep-notes');
   if (pnEl) pnEl.addEventListener('input', e => { d.preparation_notes = e.target.value; });
 
@@ -4219,7 +4228,9 @@ function renderDishForm(isEdit) {
 
   // Ingredient grams editing — update totals only, don't re-render (focus must stay on input)
   document.querySelectorAll('[data-ing-idx]').forEach(inp => inp.addEventListener('input', e => {
-    d.items[Number(inp.dataset.ingIdx)].grams = Number(e.target.value) || 0;
+    const cleaned = cleanDecimalStr(e.target.value);
+    if (e.target.value !== cleaned) e.target.value = cleaned;
+    d.items[Number(inp.dataset.ingIdx)].grams = parseDecimal(cleaned);
     updateDishTotals();
   }));
   document.querySelectorAll('[data-rm-idx]').forEach(b => b.addEventListener('click', () => {
@@ -4364,7 +4375,7 @@ function renderIngPickerBody() {
     <div class="ing-picker-portion">
       <span class="ico-line">${icon}</span>
       <span class="name">${esc(selected.name)}</span>
-      <div class="amount"><input type="number" inputmode="decimal" step="1" min="0" id="ing-grams" value="${p.grams}"><span class="u">g</span></div>
+      <div class="amount"><input type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" autocorrect="off" spellcheck="false" id="ing-grams" value="${String(p.grams).replace('.', getDecimalSep())}"><span class="u">g</span></div>
     </div>
     <div style="font-size:11px; color:var(--muted); font-family:var(--mono); margin-top:6px; text-align:right" id="ing-mac-preview">= P${round1((selected.protein_g||0)*r)} · F${round1((selected.fat_g||0)*r)} · C${round1((selected.carbs_g||0)*r)} · ${round0(k)} kcal</div>
     <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px">
@@ -4451,7 +4462,11 @@ function wireIngPickerBody(isEdit) {
   }));
   const gEl = document.getElementById('ing-grams');
   if (gEl) gEl.addEventListener('input', e => {
-    dishIngPicker.grams = Number(e.target.value) || 0;
+    // Clean non-numeric chars + allow one ',' or '.' separator
+    const raw = e.target.value;
+    const cleaned = raw.replace(/[^0-9.,]/g, '').replace(/[.,].*?([.,])/g, '$1');
+    if (raw !== cleaned) e.target.value = cleaned;
+    dishIngPicker.grams = parseDecimal(e.target.value);
     // Live macro preview update — no rerender
     const prev = document.getElementById('ing-mac-preview');
     const sel = dishIngPicker.selectedFood;
