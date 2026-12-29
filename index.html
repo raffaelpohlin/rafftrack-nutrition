@@ -5608,13 +5608,17 @@ function openQuickActivityForm(forDate) {
     document.getElementById('qa-save').addEventListener('click', async () => {
       const btn = document.getElementById('qa-save');
       btn.disabled = true; btn.textContent = 'Saving…';
+      // logged_via is bound by a CHECK constraint on the activities table that
+      // only allows the values already used in-app ('live' and 'chat' at
+      // present). Our new Food-tab logger is a manual entry closest in intent
+      // to the live logger, so reuse 'live' rather than invent 'food_tab'.
       const basePayload = {
         user_id: currentUser.id,
         date: forDate,
         duration_min: Number(duration) || null,
         active_kcal: Number(kcal) || null,
         kcal_source: 'manual',
-        logged_via: 'food_tab',
+        logged_via: 'live',
         notes: (name || '').trim() || picked,
       };
       const { error } = await insertActivityWithFallback(basePayload, picked);
