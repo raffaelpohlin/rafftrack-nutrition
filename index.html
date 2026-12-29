@@ -1359,6 +1359,32 @@ iconify-icon { display:inline-block; vertical-align:-0.15em; }
 
 .mc-foot { flex-shrink:0; background:var(--surface); border-top:1px solid var(--line); padding:14px 22px calc(env(safe-area-inset-bottom, 0px) + 14px); }
 .mc-foot-inner { max-width:520px; margin:0 auto; }
+
+/* Full-screen portion picker — when a food is tapped, the foot lifts out of the
+   flex layout and covers the whole meal composer. Unit switches don't move the
+   input, so the iOS keyboard stays put. Add / Add&Log / ✕ dismiss the modal. */
+.mc.mc-portion-open .mc-foot {
+  position:fixed; inset:0; z-index:250;
+  background:var(--bg); border-top:0;
+  padding:max(45px, calc(env(safe-area-inset-top, 0px) + 20px)) 18px calc(env(safe-area-inset-bottom, 0px) + 18px);
+  display:flex; flex-direction:column;
+  animation:mcPortionIn 180ms var(--ease-out);
+}
+.mc.mc-portion-open .mc-foot-inner { max-width:560px; width:100%; margin:0 auto; display:flex; flex-direction:column; flex:1; gap:16px; }
+.mc.mc-portion-open .mc-portion-head { padding-bottom:14px; margin-bottom:0; }
+.mc.mc-portion-open .mc-portion-head .ico { font-size:28px; }
+.mc.mc-portion-open .mc-portion-head .name { font-size:18px; }
+.mc.mc-portion-open .mc-portion-head .per100 { font-size:11px; margin-top:3px; }
+.mc.mc-portion-open .mc-portion-ctl { margin-bottom:0; }
+.mc.mc-portion-open .mc-stepper input { font-size:22px; height:56px; }
+.mc.mc-portion-open .mc-stepper button { width:52px; height:56px; font-size:26px; }
+.mc.mc-portion-open .mc-unit-switch button { padding:0 16px; font-size:13px; min-height:56px; }
+.mc.mc-portion-open .mc-portion-preview { margin-bottom:0; padding:14px 16px; }
+.mc.mc-portion-open .mc-portion-preview .val { font-size:16px; }
+.mc.mc-portion-open .mc-portion-preview .kcal { font-size:16px; }
+.mc.mc-portion-open .mc-action-row { margin-top:auto; } /* buttons stick to bottom */
+.mc.mc-portion-open .mc-action-row .btn { min-height:52px; font-size:15px; }
+@keyframes mcPortionIn { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
 .mc-portion-head { display:flex; align-items:center; gap:10px; padding-bottom:10px; border-bottom:1px solid var(--line); margin-bottom:12px; }
 .mc-portion-head .ico { font-size:22px; }
 .mc-portion-head .info { flex:1; min-width:0; }
@@ -1884,7 +1910,7 @@ function iconForDish(d) {
 }
 
 // Utils
-function toast(msg) { const el=document.getElementById('toast'); el.textContent=msg; el.className='toast show'; setTimeout(()=>el.className='toast',2800); }
+function toast(msg, durationMs) { const el=document.getElementById('toast'); el.textContent=msg; el.className='toast show'; setTimeout(()=>el.className='toast', durationMs || 2800); }
 function todayISO() { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
 function fmtDate() { return new Date().toLocaleDateString('en-GB', {weekday:'long',day:'numeric',month:'long'}); }
 function esc(s) { return String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]); }
@@ -2074,14 +2100,34 @@ async function saveActiveKcal(val, date) {
   const {error}=await sb.from('daily_activity').upsert(payload, { onConflict: 'user_id,date' });
   if (error) { console.error(error); toast('Save failed'); }
 }
+// Resilient activities insert — the column holding the workout type varies by
+// deployment ('type' vs 'activity_type'). Try the first, fall back to the other
+// if PostgREST says the column doesn't exist. Returns { row, error } — error
+// is null on success, otherwise the final PostgREST error object.
+async function insertActivityWithFallback(payload, typeValue, extraCols = {}) {
+  const attempts = ['type', 'activity_type'];
+  let lastError = null;
+  for (const col of attempts) {
+    const body = { ...payload, [col]: typeValue, ...extraCols };
+    const { data, error } = await sb.from('activities').insert(body).select().single();
+    if (!error) return { row: data, error: null };
+    lastError = error;
+    const msg = (error.message || '').toLowerCase();
+    // Keep trying only when PostgREST tells us *this specific* column was missing
+    if (!msg.includes(col) || !(msg.includes('column') || msg.includes('schema cache'))) break;
+    console.warn(`[activity-save] column '${col}' not found, trying next`, error.message);
+  }
+  return { row: null, error: lastError };
+}
+
 async function fetchStepsForDate(date) {
   const { data } = await sb.from('daily_activity').select('steps').eq('date', date).maybeSingle();
   return data?.steps ? Number(data.steps) : 0;
 }
 async function fetchActivitiesForDate(date) {
+  // SELECT * so the display works no matter whether the type column is 'type' or 'activity_type'
   const { data, error } = await sb.from('activities')
-    .select('id, date, type, duration_min, active_kcal, notes')
-    .eq('user_id', currentUser.id).eq('date', date).order('created_at', { ascending: true });
+    .select('*').eq('user_id', currentUser.id).eq('date', date).order('created_at', { ascending: true });
   if (error) { console.error('[activities] fetch', error); return []; }
   return data || [];
 }
@@ -4527,7 +4573,9 @@ async function openMealComposer(presetSlot, opts = {}) {
   document.body.style.overflow='hidden';
 }
 function closeMealComposer() {
-  document.getElementById('mc').classList.remove('show');
+  const mcRoot = document.getElementById('mc');
+  mcRoot.classList.remove('show');
+  mcRoot.classList.remove('mc-portion-open');
   document.body.style.overflow='';
   mealDraft=null; mcSelected=null;
   resetSnap();
@@ -5020,7 +5068,9 @@ document.getElementById('mc-snap-gallery').addEventListener('change', e => proce
 
 function renderMcFoot() {
   const el = document.getElementById('mc-foot-inner');
+  const mcRoot = document.getElementById('mc');
   if (!mcSelected) {
+    if (mcRoot) mcRoot.classList.remove('mc-portion-open');
     const canLog = mealDraft.items.length > 0;
     const tot = mealDraft.items.reduce((a,it)=>({p:a.p+it.macros.protein_g,f:a.f+it.macros.fat_g,c:a.c+it.macros.carbs_g,k:a.k+kcalFromMacros(it.macros.protein_g,it.macros.fat_g,it.macros.carbs_g,it.macros.alcohol_g)}),{p:0,f:0,c:0,k:0});
     const emptyMsg = mcSource==='snap' ? 'Snap a photo to start' : (mcSource==='dishes' ? 'Pick a dish' : 'Pick a food or dish');
@@ -5028,6 +5078,8 @@ function renderMcFoot() {
     const b = document.getElementById('mc-log-btn'); if (b && canLog) b.addEventListener('click', logMeal);
     return;
   }
+  // A food or dish is selected → open the full-screen portion modal
+  if (mcRoot) mcRoot.classList.add('mc-portion-open');
 
   // Portion state
   if (mcSelected.type === 'food') {
@@ -5095,15 +5147,26 @@ function renderMcFoot() {
     inp.value = String(mcPortionValue).replace('.', sep);
     renderPreview();
   });
+  // Unit switch: convert the value and update the displays IN PLACE. Do NOT
+  // re-render the foot — rebuilding the input would dismiss the iOS keyboard
+  // and shift the layout, which is exactly what the user complained about.
   document.querySelectorAll('.mc-unit-switch [data-mode]').forEach(b => b.addEventListener('click', () => {
     const newMode = b.dataset.mode; if (newMode === mcPortionMode) return;
     const food = mcSelected.data;
     if (newMode === 'g') mcPortionValue = portionToGrams(food, mcPortionMode, mcPortionValue);
     else mcPortionValue = food.default_serving_g ? mcPortionValue / food.default_serving_g : mcPortionValue;
     mcPortionMode = newMode;
-    renderMcFoot();
-    // Focus the input after switching units
-    setTimeout(()=>{ const i=document.getElementById('mc-portion-input'); if (i) { i.focus(); i.select(); } }, 30);
+    // Update visual: toggle .on between the two mode buttons
+    document.querySelectorAll('.mc-unit-switch [data-mode]').forEach(x => x.classList.toggle('on', x.dataset.mode === newMode));
+    // Update the amount input (don't blur it — iOS keeps the keyboard up on value writes)
+    const sepNow = getDecimalSep();
+    const inpEl = document.getElementById('mc-portion-input');
+    if (inpEl) {
+      // Round to a sensible number of decimals so '0.125 servings' from a 200g→g conversion stays readable
+      const display = Number.isInteger(mcPortionValue) ? String(mcPortionValue) : String(Math.round(mcPortionValue * 100) / 100);
+      inpEl.value = display.replace('.', sepNow);
+    }
+    renderPreview();
   }));
   document.getElementById('mc-cancel-portion').addEventListener('click', () => {
     mcSelected = null;
@@ -5382,9 +5445,9 @@ async function renderFood() {
       ${foodViewActivities.length ? `<div class="fa-workouts">
         ${foodViewActivities.map(a => `
           <div class="fa-workout">
-            <div class="fa-wk-icon">${activityIcon(a.type)}</div>
+            <div class="fa-wk-icon">${activityIcon(a.type || a.activity_type)}</div>
             <div class="fa-wk-info">
-              <div class="fa-wk-name">${esc(a.notes || a.type || 'Workout')}</div>
+              <div class="fa-wk-name">${esc(a.notes || a.type || a.activity_type || 'Workout')}</div>
               <div class="fa-wk-meta">${a.duration_min ? `${a.duration_min} min · ` : ''}${a.active_kcal || 0} kcal</div>
             </div>
             <button class="fa-wk-del" data-del-activity="${a.id}" aria-label="Delete">✕</button>
@@ -5543,20 +5606,24 @@ function openQuickActivityForm(forDate) {
     if (durEl) durEl.addEventListener('input', () => { duration = durEl.value; refreshSaveState(); });
     if (kcalEl) kcalEl.addEventListener('input', () => { kcal = kcalEl.value; refreshSaveState(); });
     document.getElementById('qa-save').addEventListener('click', async () => {
-      const payload = {
+      const btn = document.getElementById('qa-save');
+      btn.disabled = true; btn.textContent = 'Saving…';
+      const basePayload = {
         user_id: currentUser.id,
         date: forDate,
-        type: picked,
         duration_min: Number(duration) || null,
         active_kcal: Number(kcal) || null,
         kcal_source: 'manual',
         logged_via: 'food_tab',
         notes: (name || '').trim() || picked,
       };
-      const btn = document.getElementById('qa-save');
-      btn.disabled = true; btn.textContent = 'Saving…';
-      const { error } = await sb.from('activities').insert(payload);
-      if (error) { toast('Save failed: ' + error.message); btn.disabled=false; btn.textContent='Save workout'; return; }
+      const { error } = await insertActivityWithFallback(basePayload, picked);
+      if (error) {
+        console.error('[activity-save]', error);
+        toast('Save failed: ' + (error.message || JSON.stringify(error)), 6000);
+        btn.disabled = false; btn.textContent = 'Save workout';
+        return;
+      }
       toast(`${picked} logged`);
       closeSheet();
       await renderFood();
@@ -6639,10 +6706,9 @@ async function trFinishSession() {
   s.logged_via = 'live';
 
   // Persist activity to Supabase
-  const payload = {
+  const basePayload = {
     user_id: currentUser.id,
     date: s.date,
-    type: s.type,
     duration_min: s.duration_min,
     active_kcal: s.active_kcal,
     kcal_source: 'manual',
@@ -6651,8 +6717,8 @@ async function trFinishSession() {
     coach_context: s.exercises.length ? { exercises: s.exercises } : null,
     preset_id: s.preset_id || null,
   };
-  const { data: row, error } = await sb.from('activities').insert(payload).select().single();
-  if (error) { toast('Save failed: ' + error.message); return; }
+  const { row, error } = await insertActivityWithFallback(basePayload, s.type);
+  if (error) { console.error('[activity-save]', error); toast('Save failed: ' + error.message, 6000); return; }
   s.id = row.id;
   trSessions.unshift({ ...row, name: row.notes, exercises: s.exercises });
 
@@ -7467,10 +7533,9 @@ function trEditCfField(field) {
 }
 async function trSaveFromConfirm() {
   const c = trChatConfirm; if (!c) return;
-  const payload = {
+  const basePayload = {
     user_id: currentUser.id,
     date: c.date,
-    type: c.type,
     duration_min: Number(c.duration) || null,
     active_kcal: Number(c.kcal) || null,
     kcal_source: 'manual',
@@ -7479,8 +7544,8 @@ async function trSaveFromConfirm() {
     chat_text: c.rawText,
     confirmed_at: new Date().toISOString(),
   };
-  const { data: row, error } = await sb.from('activities').insert(payload).select().single();
-  if (error) { toast('Save failed: ' + error.message); return; }
+  const { row, error } = await insertActivityWithFallback(basePayload, c.type);
+  if (error) { console.error('[activity-save]', error); toast('Save failed: ' + error.message, 6000); return; }
   trSessions.unshift({ ...row, name: row.notes, exercises: [] });
   trChatMessages.push({ role:'action', text: `✓ Saved — ${c.type} · ${c.duration} min · ${c.kcal} kcal` });
   trChatConfirm = null; toast('Logged'); renderCoach();
