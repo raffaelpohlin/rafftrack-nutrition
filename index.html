@@ -4801,16 +4801,16 @@ function pickDish(id) {
   const row = document.querySelector(`[data-dish-id="${id}"]`); if (row) row.classList.add('selected');
   focusPortionInput();
 }
-// iOS Safari only brings up the keyboard when focus() runs INSIDE the user gesture.
-// renderMcFoot replaces the DOM so the input doesn't exist yet when pickFood is called.
-// We do a dummy click on the fresh input in the same tick, then focus it.
+// iOS Safari only brings up the keyboard when focus() runs INSIDE the user
+// gesture that triggered it. requestAnimationFrame would schedule the focus
+// AFTER the click tick ends and iOS would refuse to show the keyboard.
+// renderMcFoot populates the input synchronously, so by the time pickFood/pickDish
+// reach this function the element exists in the DOM — focus it in the same tick.
 function focusPortionInput() {
-  requestAnimationFrame(() => {
-    const i = document.getElementById('mc-portion-input');
-    if (!i) return;
-    i.focus();
-    try { i.setSelectionRange(0, i.value.length); } catch {}
-  });
+  const i = document.getElementById('mc-portion-input');
+  if (!i) return;
+  i.focus();
+  try { i.setSelectionRange(0, i.value.length); } catch {}
 }
 
 function portionToGrams(food, mode, value) {
@@ -5135,39 +5135,59 @@ function renderMcFoot() {
     mcPortionValue = parseDecimal(inp.value);
     renderPreview();
   });
-  document.getElementById('mc-dec').addEventListener('click', () => {
-    const step = (mcSelected.type==='dish' || mcPortionMode==='serving') ? 0.25 : (mcPortionValue > 20 ? 10 : 1);
-    mcPortionValue = Math.max(0, mcPortionValue - step);
-    inp.value = String(mcPortionValue).replace('.', sep);
+  // -/+ steppers: same pointerdown+preventDefault trick so tapping them doesn't
+  // blur the amount input and dismiss the iOS keyboard.
+  const step = (delta) => {
+    const s = (mcSelected.type==='dish' || mcPortionMode==='serving')
+      ? 0.25
+      : (delta > 0 ? (mcPortionValue >= 20 ? 10 : 1) : (mcPortionValue > 20 ? 10 : 1));
+    mcPortionValue = Math.max(0, mcPortionValue + delta * s);
+    const display = Number.isInteger(mcPortionValue) ? String(mcPortionValue) : String(Math.round(mcPortionValue * 100) / 100);
+    inp.value = display.replace('.', sep);
+    inp.focus();
     renderPreview();
-  });
-  document.getElementById('mc-inc').addEventListener('click', () => {
-    const step = (mcSelected.type==='dish' || mcPortionMode==='serving') ? 0.25 : (mcPortionValue >= 20 ? 10 : 1);
-    mcPortionValue += step;
-    inp.value = String(mcPortionValue).replace('.', sep);
-    renderPreview();
-  });
-  // Unit switch: convert the value and update the displays IN PLACE. Do NOT
-  // re-render the foot — rebuilding the input would dismiss the iOS keyboard
-  // and shift the layout, which is exactly what the user complained about.
-  document.querySelectorAll('.mc-unit-switch [data-mode]').forEach(b => b.addEventListener('click', () => {
-    const newMode = b.dataset.mode; if (newMode === mcPortionMode) return;
+  };
+  const wireStepper = (el, delta) => {
+    let handled = false;
+    el.addEventListener('pointerdown', e => { e.preventDefault(); step(delta); handled = true; });
+    el.addEventListener('click', () => { if (handled) { handled = false; return; } step(delta); });
+  };
+  wireStepper(document.getElementById('mc-dec'), -1);
+  wireStepper(document.getElementById('mc-inc'), +1);
+  // Unit switch — KEEP THE KEYBOARD UP.
+  // Any pointerdown on another element steals focus away from the amount input,
+  // which blurs it, which closes the iOS keyboard. Calling preventDefault on
+  // pointerdown stops the browser from ever moving focus, so the input stays
+  // focused and the keyboard stays open. The actual switch runs in pointerup
+  // for better responsiveness (visual feedback on tap release), with click as
+  // a fallback for browsers without pointer events.
+  const switchUnit = (newMode) => {
+    if (!newMode || newMode === mcPortionMode || !mcSelected) return;
     const food = mcSelected.data;
     if (newMode === 'g') mcPortionValue = portionToGrams(food, mcPortionMode, mcPortionValue);
     else mcPortionValue = food.default_serving_g ? mcPortionValue / food.default_serving_g : mcPortionValue;
     mcPortionMode = newMode;
-    // Update visual: toggle .on between the two mode buttons
     document.querySelectorAll('.mc-unit-switch [data-mode]').forEach(x => x.classList.toggle('on', x.dataset.mode === newMode));
-    // Update the amount input (don't blur it — iOS keeps the keyboard up on value writes)
     const sepNow = getDecimalSep();
     const inpEl = document.getElementById('mc-portion-input');
     if (inpEl) {
-      // Round to a sensible number of decimals so '0.125 servings' from a 200g→g conversion stays readable
       const display = Number.isInteger(mcPortionValue) ? String(mcPortionValue) : String(Math.round(mcPortionValue * 100) / 100);
       inpEl.value = display.replace('.', sepNow);
+      // Re-focus in the same user-gesture tick so iOS keeps the keyboard up
+      inpEl.focus();
     }
     renderPreview();
-  }));
+  };
+  document.querySelectorAll('.mc-unit-switch [data-mode]').forEach(b => {
+    let handled = false;
+    b.addEventListener('pointerdown', e => {
+      e.preventDefault();  // stops focus from leaving the amount input
+      switchUnit(b.dataset.mode);
+      handled = true;
+    });
+    // Fallback if the browser never dispatched pointerdown (ancient Safari)
+    b.addEventListener('click', e => { if (handled) { handled = false; return; } switchUnit(b.dataset.mode); });
+  });
   document.getElementById('mc-cancel-portion').addEventListener('click', () => {
     mcSelected = null;
     document.querySelectorAll('.mc-food-row').forEach(r => r.classList.remove('selected'));
