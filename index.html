@@ -1369,11 +1369,23 @@ iconify-icon { display:inline-block; vertical-align:-0.15em; }
    flex layout and covers the whole meal composer. Unit switches don't move the
    input, so the iOS keyboard stays put. Add / Add&Log / ✕ dismiss the modal. */
 .mc.mc-portion-open .mc-foot {
-  position:fixed; inset:0; z-index:250;
+  position:fixed; left:0; right:0; top:0;
+  /* Default to inset:0 — overridden below once iOS visualViewport is wired.
+     We use bottom + height together so the keyboard-aware JS can trim the
+     bottom padding without breaking the layout. */
+  bottom:0;
+  z-index:250;
   background:var(--bg); border-top:0;
   padding:max(45px, calc(env(safe-area-inset-top, 0px) + 20px)) 18px calc(env(safe-area-inset-bottom, 0px) + 18px);
   display:flex; flex-direction:column;
   animation:mcPortionIn 180ms var(--ease-out);
+  /* When keyboard opens, iOS shrinks visualViewport; we set --mc-vv-h via JS to
+     match and the modal snaps to it so the Add/Add&Log buttons stay visible. */
+}
+.mc.mc-portion-open.mc-kbd-open .mc-foot {
+  bottom:auto;
+  height:var(--mc-vv-h, 100dvh);
+  padding-bottom:10px;
 }
 .mc.mc-portion-open .mc-foot-inner { max-width:560px; width:100%; margin:0 auto; display:flex; flex-direction:column; flex:1; gap:16px; }
 .mc.mc-portion-open .mc-portion-head { padding-bottom:14px; margin-bottom:0; }
@@ -1829,6 +1841,9 @@ let dishesCache = [];         // recipes + recipe_items
 let foodSearch = '';
 let todayMealsCache = [];
 let foodViewDate = null;             // ISO; null means "today". Reset on tab change below.
+let homeViewDate = null;             // ISO; null means "today". Lets Home dashboard flip back a day or two without leaving.
+function homeDate() { return homeViewDate || todayISO(); }
+function isHomeToday() { return homeDate() === todayISO(); }
 let foodViewSteps = 0;               // steps for the viewed date (so past-day logging works)
 let foodViewActivities = [];         // activities logged for the viewed date
 function foodDate() { return foodViewDate || todayISO(); }
@@ -2020,7 +2035,7 @@ function tabBarHTML() {
     </button>
   </div></nav>`;
 }
-function wireTabBar() { document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{if (t.dataset.tab===currentTab) return; if (typeof trCleanupCoachViewport === 'function') trCleanupCoachViewport(); if (t.dataset.tab!=='food') { foodViewDate=null; selectedEntries.clear(); document.getElementById('meals-bulk-portal')?.remove(); document.body.classList.remove('has-bulk-selection'); } currentTab=t.dataset.tab; saveLastTab(currentTab); foodSubTab = foodSubTab || 'foods'; renderCurrentTab();})); }
+function wireTabBar() { document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{if (t.dataset.tab===currentTab) return; if (typeof trCleanupCoachViewport === 'function') trCleanupCoachViewport(); if (t.dataset.tab!=='food') { foodViewDate=null; selectedEntries.clear(); document.getElementById('meals-bulk-portal')?.remove(); document.body.classList.remove('has-bulk-selection'); } if (t.dataset.tab!=='today') homeViewDate = null; currentTab=t.dataset.tab; saveLastTab(currentTab); foodSubTab = foodSubTab || 'foods'; renderCurrentTab();})); }
 function renderCurrentTab() {
   if (currentTab==='today') renderToday();
   else if (currentTab==='food') renderFood();
@@ -2120,25 +2135,46 @@ async function insertActivityWithFallback(payload, typeValue, extraCols = {}) {
   const loggedViaAttempts = Array.from(new Set([
     originalLoggedVia, 'live', 'chat', 'manual', '__omit__',
   ].filter(v => v !== undefined)));
-  // Canonicalise the type for the CHECK constraint fallback chain
+  // Canonicalise the type for the CHECK constraint fallback chain.
+  // Order of attempts (deduplicated below):
+  //   1. the display label as given ('Skiing')
+  //   2. its lowercase / snake_case / first-word variants
+  //   3. any type value that already exists on this user's saved activities
+  //      (we know the DB accepted those, so they're guaranteed-good fallbacks)
+  //   4. a broad set of common fitness-app enum values
+  //   5. 'other' as the last-resort generic
   const t = String(typeValue || '').trim();
+  const existingTypes = ((typeof trSessions !== 'undefined' && trSessions) || [])
+    .map(s => s.type || s.activity_type).filter(Boolean);
   const typeAttempts = Array.from(new Set([
-    t,                                // 'Gym Push'
-    t.toLowerCase(),                  // 'gym push'
-    t.toLowerCase().replace(/\s+/g, '_'), // 'gym_push'
-    t.toLowerCase().split(/\s+/)[0],  // 'gym'
+    t, t.toLowerCase(),
+    t.toLowerCase().replace(/\s+/g, '_'),
+    t.toLowerCase().split(/\s+/)[0],
+    ...existingTypes,
+    'strength','cardio','flexibility','sport','mixed',
+    'activity','workout','training','exercise',
+    'gym','run','bike','walk','swim','yoga','hiit',
+    'running','cycling','walking','swimming','skiing','hiking',
     'other',
   ].filter(Boolean)));
+  // Short-circuit: if we've already discovered a working (column, logged_via)
+  // pair in an earlier save this session, use that so we only vary type.
+  const cached = _activityInsertCache; // { col, lv } | null
+  const orderedCols = cached ? [cached.col, ...columnAttempts.filter(c => c !== cached.col)] : columnAttempts;
+  const orderedLvs  = cached ? [cached.lv,  ...loggedViaAttempts.filter(l => l !== cached.lv)]  : loggedViaAttempts;
   let lastError = null;
+  const tried = [];
   columnLoop:
-  for (const col of columnAttempts) {
+  for (const col of orderedCols) {
     for (const tv of typeAttempts) {
-      for (const lv of loggedViaAttempts) {
+      for (const lv of orderedLvs) {
         const body = { ...payload, [col]: tv, ...extraCols };
         if (lv === '__omit__') delete body.logged_via;
         else body.logged_via = lv;
+        tried.push(`${col}='${tv}' lv='${lv}'`);
         const { data, error } = await sb.from('activities').insert(body).select().single();
         if (!error) {
+          _activityInsertCache = { col, lv };
           if (tv !== t || originalLoggedVia !== lv) {
             console.warn(`[activity-save] succeeded with ${col}='${tv}' logged_via=${lv === '__omit__' ? '(omitted)' : lv}`);
           }
@@ -2146,28 +2182,27 @@ async function insertActivityWithFallback(payload, typeValue, extraCols = {}) {
         }
         lastError = error;
         const msg = (error.message || '').toLowerCase();
-        // logged_via CHECK violation → next logged_via value
-        if (msg.includes('logged_via') || msg.includes('activities_logged_via_check')) {
-          console.warn(`[activity-save] logged_via='${lv}' rejected, trying next`, error.message);
-          continue;
-        }
-        // type CHECK violation → next type value (abandon remaining logged_via values)
-        if (msg.includes('activities_type_check') || (msg.includes('type') && msg.includes('check constraint'))) {
-          console.warn(`[activity-save] ${col}='${tv}' rejected by type CHECK, trying next`, error.message);
-          break; // exits the lv loop → next tv iteration
-        }
-        // type column missing → switch to the other column name
-        if (msg.includes(col) && (msg.includes('column') || msg.includes('schema cache'))) {
-          console.warn(`[activity-save] column '${col}' not found, trying next`, error.message);
-          continue columnLoop;
-        }
+        // logged_via CHECK → next lv (same column, same type)
+        if (msg.includes('logged_via') || msg.includes('activities_logged_via_check')) continue;
+        // type CHECK → next tv (abandon remaining lv for this tv)
+        if (msg.includes('activities_type_check') || (msg.includes('check constraint') && !msg.includes('logged_via'))) break;
+        // column not found → next col
+        if (msg.includes(col) && (msg.includes('column') || msg.includes('schema cache'))) continue columnLoop;
         // Other error: not recoverable
+        console.error('[activity-save] non-constraint error, aborting fallback', error);
         return { row: null, error };
       }
     }
   }
+  console.error('[activity-save] ALL combinations exhausted.', {
+    lastError, attemptsTried: tried.length, typeAttempts, loggedViaAttempts, columnAttempts,
+    hint: 'Check CHECK constraints on activities.type and activities.logged_via in Supabase.',
+  });
   return { row: null, error: lastError };
 }
+// Per-session cache of the (col, lv) pair that worked, so follow-up saves
+// start with the known-good combination instead of sweeping.
+let _activityInsertCache = null;
 
 async function fetchStepsForDate(date) {
   const { data } = await sb.from('daily_activity').select('steps').eq('date', date).maybeSingle();
@@ -2205,13 +2240,28 @@ async function renderToday() {
   if (!userSettingsCache) userSettingsCache = await fetchUserSettingsHub();
   if (!userProfileCache) userProfileCache = await fetchUserProfile();
   const firstName = (userProfileCache?.name || 'Raffael').split(' ')[0];
+  // Home day switcher (same pattern as Food tab's). Null-selected = today.
+  const hViewDate = homeDate();
+  const hd = new Date(hViewDate);
+  const hCanForward = hViewDate < todayISO();
+  const hPrevISO = (iso => { const x = new Date(iso); x.setDate(x.getDate()-1); return x.toISOString().slice(0,10); })(todayISO());
+  const hDayLabel = isHomeToday()
+    ? `Today · ${hd.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}`
+    : (hViewDate === hPrevISO ? `Yesterday · ${hd.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}` : hd.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}));
+  const subLine = isHomeToday() ? "see today's dashboard" : `viewing ${esc(hDayLabel.toLowerCase())}`;
   app.innerHTML=`<div class="screen">
     <div class="home-hero">
       ${rpSealSVG(56)}
       <div class="home-hello">
         <div class="hello-line">Hello ${esc(firstName)},</div>
-        <div class="hello-sub">see today's dashboard</div>
+        <div class="hello-sub">${subLine}</div>
       </div>
+    </div>
+
+    <div class="food-day-switch" style="margin-bottom:16px">
+      <button class="fd-arrow" id="hd-prev" aria-label="Previous day">‹</button>
+      <button class="fd-label" id="hd-today" title="Jump to today">${esc(hDayLabel)}</button>
+      <button class="fd-arrow ${hCanForward?'':'dim'}" id="hd-next" ${hCanForward?'':'disabled'} aria-label="Next day">›</button>
     </div>
 
     <div class="hub-grid" id="hub-grid">
@@ -2241,7 +2291,7 @@ async function renderToday() {
     <div class="steps-card" id="steps-card">
       <div class="steps-head">
         <div>
-          <div class="steps-label">STEPS TODAY</div>
+          <div class="steps-label">STEPS · ${isHomeToday() ? 'TODAY' : esc(hDayLabel.split(' · ')[0].toUpperCase())}</div>
           <div class="steps-sub">First 5 000 in NEAT base · +30 kcal per 1 000 steps after</div>
         </div>
         <div class="steps-neat">
@@ -2320,7 +2370,25 @@ async function renderToday() {
     </div>
   </div>${tabBarHTML()}`;
 
-  document.getElementById('add-meal-btn').addEventListener('click',()=>openMealComposer());
+  // Day-switcher wires: ‹ / today / ›
+  document.getElementById('hd-prev').addEventListener('click', () => {
+    const x = new Date(hViewDate); x.setDate(x.getDate()-1);
+    homeViewDate = x.toISOString().slice(0,10);
+    renderToday();
+  });
+  document.getElementById('hd-next').addEventListener('click', () => {
+    if (!hCanForward) return;
+    const x = new Date(hViewDate); x.setDate(x.getDate()+1);
+    homeViewDate = x.toISOString().slice(0,10);
+    if (homeViewDate >= todayISO()) homeViewDate = null;
+    renderToday();
+  });
+  document.getElementById('hd-today').addEventListener('click', () => {
+    if (isHomeToday()) return;
+    homeViewDate = null; renderToday();
+  });
+
+  document.getElementById('add-meal-btn').addEventListener('click',()=>openMealComposer(null, { date: homeDate() }));
   document.getElementById('add-workout-btn').addEventListener('click',()=>{ currentTab='train'; renderCurrentTab(); });
   document.getElementById('week-open-plan').addEventListener('click',()=>{ currentTab='train'; trView = 'home'; renderCurrentTab(); });
   document.getElementById('plan-next-week').addEventListener('click',()=>{ currentTab='weekplan'; renderCurrentTab(); });
@@ -2347,8 +2415,11 @@ async function renderToday() {
     if (!userSettingsCache) userSettingsCache = await fetchUserSettingsHub();
     if (!userProfileCache) userProfileCache = await fetchUserProfile();
     weightAvgCache = await fetchWeight14dAvg();
-    todayActiveKcal = await fetchActiveKcal();
-    todayMealsCache = await fetchTodayMeals();
+    // Nutrition tile + Active-kcal + Steps are driven by the viewed date so the
+    // Home dashboard can flip ±a few days without having to jump to the Food tab.
+    const viewDate = homeDate();
+    todayActiveKcal = await fetchActiveKcalForDate(viewDate);
+    todayMealsCache = await fetchMealsForDate(viewDate);
     todayMetricsCache = await fetchTodayMetrics();
 
     recomputeTodayKPIs();
@@ -4625,6 +4696,8 @@ function closeMealComposer() {
   const mcRoot = document.getElementById('mc');
   mcRoot.classList.remove('show');
   mcRoot.classList.remove('mc-portion-open');
+  mcRoot.classList.remove('mc-kbd-open');
+  mcTeardownViewport();
   document.body.style.overflow='';
   mealDraft=null; mcSelected=null;
   resetSnap();
@@ -5115,11 +5188,48 @@ function addSnapItemsToDraft() {
 document.getElementById('mc-snap-file').addEventListener('change', e => processSnapImage(e.target.files[0]));
 document.getElementById('mc-snap-gallery').addEventListener('change', e => processSnapImage(e.target.files[0]));
 
+// visualViewport-based keyboard awareness for the portion modal.
+// On iOS, when the on-screen keyboard appears the layout viewport does NOT shrink;
+// only visualViewport does. Without this, the Add / Add & Log buttons at the
+// bottom of the modal are covered by the keyboard. We read visualViewport.height
+// and expose it as --mc-vv-h, then toggle the mc-kbd-open class on .mc. The CSS
+// switches the modal from inset:0 to height:var(--mc-vv-h) so the buttons sit
+// just above the keyboard.
+let _mcVvHandler = null;
+function mcSetupViewport() {
+  if (!window.visualViewport || _mcVvHandler) return;
+  const mcRoot = document.getElementById('mc');
+  if (!mcRoot) return;
+  const sync = () => {
+    const vv = window.visualViewport;
+    const layoutH = window.innerHeight;
+    const vvH = vv.height;
+    // If visualViewport is meaningfully smaller than the layout viewport,
+    // the keyboard (or some other overlay) is up — switch to kbd mode.
+    const kbdOpen = (layoutH - vvH) > 120;
+    mcRoot.style.setProperty('--mc-vv-h', `${vvH}px`);
+    mcRoot.classList.toggle('mc-kbd-open', kbdOpen);
+  };
+  _mcVvHandler = sync;
+  window.visualViewport.addEventListener('resize', sync);
+  window.visualViewport.addEventListener('scroll', sync);
+  sync();
+}
+function mcTeardownViewport() {
+  if (!_mcVvHandler || !window.visualViewport) return;
+  window.visualViewport.removeEventListener('resize', _mcVvHandler);
+  window.visualViewport.removeEventListener('scroll', _mcVvHandler);
+  _mcVvHandler = null;
+  const mcRoot = document.getElementById('mc');
+  if (mcRoot) { mcRoot.classList.remove('mc-kbd-open'); mcRoot.style.removeProperty('--mc-vv-h'); }
+}
+
 function renderMcFoot() {
   const el = document.getElementById('mc-foot-inner');
   const mcRoot = document.getElementById('mc');
   if (!mcSelected) {
-    if (mcRoot) mcRoot.classList.remove('mc-portion-open');
+    if (mcRoot) { mcRoot.classList.remove('mc-portion-open'); mcRoot.classList.remove('mc-kbd-open'); }
+    mcTeardownViewport();
     const canLog = mealDraft.items.length > 0;
     const tot = mealDraft.items.reduce((a,it)=>({p:a.p+it.macros.protein_g,f:a.f+it.macros.fat_g,c:a.c+it.macros.carbs_g,k:a.k+kcalFromMacros(it.macros.protein_g,it.macros.fat_g,it.macros.carbs_g,it.macros.alcohol_g)}),{p:0,f:0,c:0,k:0});
     const emptyMsg = mcSource==='snap' ? 'Snap a photo to start' : (mcSource==='dishes' ? 'Pick a dish' : 'Pick a food or dish');
@@ -5129,6 +5239,7 @@ function renderMcFoot() {
   }
   // A food or dish is selected → open the full-screen portion modal
   if (mcRoot) mcRoot.classList.add('mc-portion-open');
+  mcSetupViewport();
 
   // Portion state
   if (mcSelected.type === 'food') {
@@ -5693,7 +5804,7 @@ function openQuickActivityForm(forDate) {
       const { error } = await insertActivityWithFallback(basePayload, picked);
       if (error) {
         console.error('[activity-save]', error);
-        toast('Save failed: ' + (error.message || JSON.stringify(error)), 6000);
+        toast('Workout save failed. ' + (error.message || 'See console'), 8000);
         btn.disabled = false; btn.textContent = 'Save workout';
         return;
       }
@@ -7966,8 +8077,9 @@ async function wireStepsCard() {
   const neat  = document.getElementById('steps-neat-val');
   const brk   = document.getElementById('steps-breakdown');
   if (!input || !btn) return;
-  // Hydrate
-  const current = await fetchTodaySteps();
+  // Steps card respects the Home day switcher — read and write to the viewed date.
+  const stepsDate = homeDate();
+  const current = await fetchStepsForDate(stepsDate);
   input.value = current || '';
   const refresh = (n) => {
     const { base, extraK, total } = computeNeatFromSteps(n);
@@ -7979,7 +8091,7 @@ async function wireStepsCard() {
   btn.addEventListener('click', async () => {
     const n = Math.max(0, parseInt(input.value) || 0);
     btn.disabled = true; btn.textContent = 'Saving';
-    const ok = await saveSteps(n);
+    const ok = await saveSteps(n, stepsDate);
     btn.disabled = false; btn.textContent = 'Save';
     if (ok) toast(`Steps saved · NEAT ${computeNeatFromSteps(n).total} kcal`);
   });
