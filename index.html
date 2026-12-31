@@ -12,6 +12,8 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
+<!-- Build marker · logged at startup so you can confirm the PWA is on latest. -->
+<meta name="rt-build" content="2026-12-31T11:40">
 <title>RaffTrack</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1394,17 +1396,9 @@ iconify-icon { display:inline-block; vertical-align:-0.15em; }
 .food-pantry-btn iconify-icon { font-size:20px; color:var(--primary); }
 .food-pantry-btn .chev { margin-left:auto; color:var(--muted); font-size:14px; }
 
-/* Meal composer scan-barcode link */
-.mc-scan-link {
-  background:var(--surface-2); border:1.5px dashed var(--line); border-radius:var(--r-control);
-  padding:10px 12px; cursor:pointer; margin-bottom:12px;
-  display:flex; align-items:center; gap:10px;
-  color:var(--text); font:inherit; font-size:13px; font-weight:700;
-  width:100%;
-}
-.mc-scan-link:hover { border-color:var(--primary); color:var(--primary); }
-.mc-scan-link iconify-icon { font-size:16px; }
-.mc-scan-link .hint { font-size:11px; color:var(--muted); font-weight:500; margin-left:auto; }
+/* .mc-scan-link CSS retired — the scan-barcode row was moved into an inline
+   📷 button inside .mc-search-box. If this orphan CSS somehow still renders,
+   nothing in the HTML uses the class anymore, so it draws nothing. */
 
 /* Readiness score bar */
 .readiness-bar {
@@ -1867,6 +1861,11 @@ body.coach-open .tab-bar { display:none !important; }
 
 <script type="module">
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+// Build marker — logged at startup. If the user reports a bug, we can ask them
+// to check this line in Safari console to confirm they're running the latest.
+const RT_BUILD = document.querySelector('meta[name="rt-build"]')?.content || 'unknown';
+console.log('[RaffTrack] build:', RT_BUILD);
 
 const SUPABASE_URL = 'https://wiyvkdjyqynhpeeiygqp.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_WdD0Ii2rIpAoJjM3zWU8kg_cOc68Toe';
@@ -4244,126 +4243,6 @@ function renderDishList(q='') {
   }));
 }
 
-// MacroFactor-style read-only detail view for a saved dish.
-// Top: big kcal number + macro ring percentages. Below: Prepare / Log / Edit /
-// Delete action row, ingredients list, preparation steps preview. Tap Edit to
-// drop into the Add/Edit sheet; tap Log to jump into the meal composer with
-// the dish queued up; tap Prepare to open the step-by-step cooking view.
-function openDishDetail(dish) {
-  const per = dishPerServing(dish);
-  const icon = iconForDish(dish);
-  const pK = per.protein_g * 4, pF = per.fat_g * 9, pC = per.carbs_g * 4;
-  const perTotal = pK + pF + pC || 1;
-  const pctP = Math.round(100 * pK / perTotal);
-  const pctF = Math.round(100 * pF / perTotal);
-  const pctC = Math.round(100 * pC / perTotal);
-  const hasSteps = Array.isArray(dish.preparation_steps) && dish.preparation_steps.length > 0;
-  const itemCount = (dish.items || []).length;
-  const svs = Number(dish.servings) || 1;
-
-  openSheet(`<div class="sheet-handle"></div>
-    <div class="sheet-header"><div class="sheet-title">Dish</div><button class="sheet-close" id="sheet-close">✕</button></div>
-
-    <div class="dd-hero">
-      <div class="dd-hero-icon">${icon}</div>
-      <div class="dd-hero-body">
-        <div class="dd-hero-name">${esc(dish.name)}</div>
-        <div class="dd-hero-sub">${itemCount} ingredient${itemCount===1?'':'s'} · ${svs} serving${svs==1?'':'s'}${hasSteps?' · 📖 recipe':''}</div>
-      </div>
-      ${dish.favorite ? '<div class="dd-fav">★</div>' : ''}
-    </div>
-
-    <div class="dd-macro-row">
-      <div class="dd-kcal">
-        <div class="dd-kcal-val">${round0(per.kcal)}</div>
-        <div class="dd-kcal-lab">kcal / serving</div>
-      </div>
-      <div class="dd-macros">
-        <div class="dd-macro p"><div class="pct">${pctP}%</div><div class="g">${round0(per.protein_g)}g</div><div class="lab">Protein</div></div>
-        <div class="dd-macro f"><div class="pct">${pctF}%</div><div class="g">${round0(per.fat_g)}g</div><div class="lab">Fat</div></div>
-        <div class="dd-macro c"><div class="pct">${pctC}%</div><div class="g">${round0(per.carbs_g)}g</div><div class="lab">Carbs</div></div>
-      </div>
-    </div>
-
-    <div class="dd-actions">
-      <button class="dd-action" id="dd-prepare" ${hasSteps?'':'disabled title="No recipe steps yet"'}>
-        <span class="em">👨‍🍳</span><span class="lb">Prepare</span>
-      </button>
-      <button class="dd-action" id="dd-log">
-        <span class="em">📝</span><span class="lb">Log</span>
-      </button>
-      <button class="dd-action" id="dd-edit">
-        <span class="em">✎</span><span class="lb">Edit</span>
-      </button>
-      <button class="dd-action danger" id="dd-delete">
-        <span class="em">🗑</span><span class="lb">Delete</span>
-      </button>
-    </div>
-
-    <div class="dd-section-h">Ingredients <span class="dd-section-n">· ${itemCount}</span></div>
-    <div class="dd-ing-list">
-      ${(dish.items || []).map(it => {
-        const food = foodsCache.find(x => x.id === it.food_id);
-        if (!food) return '';
-        const foodIcon = food.icon || CAT_MAP[food.category]?.icon || '🔹';
-        const r = (Number(it.grams)||0)/100;
-        const k = kcalFromMacros((food.protein_g||0)*r, (food.fat_g||0)*r, (food.carbs_g||0)*r, (food.alcohol_g||0)*r);
-        return `<div class="dd-ing">
-          <div class="ico">${foodIcon}</div>
-          <div class="info">
-            <div class="nm">${esc(food.name)}</div>
-            <div class="m">${round0(it.grams)}g · ${round0(k)} kcal</div>
-          </div>
-        </div>`;
-      }).join('')}
-    </div>
-
-    ${hasSteps ? `
-      <div class="dd-section-h" style="margin-top:18px">Preparation <span class="dd-section-n">· ${dish.preparation_steps.length} step${dish.preparation_steps.length===1?'':'s'}</span></div>
-      <div class="dd-step-preview">
-        ${dish.preparation_steps.slice(0, 3).map((s, i) => `
-          <div class="dd-step">
-            <div class="dd-step-n">${i+1}</div>
-            <div class="dd-step-t">${esc(s.text || '')}</div>
-          </div>
-        `).join('')}
-        ${dish.preparation_steps.length > 3 ? `<div class="dd-step-more">+${dish.preparation_steps.length - 3} more · tap Prepare</div>` : ''}
-      </div>
-    ` : `
-      <div class="dd-section-h" style="margin-top:18px">Preparation</div>
-      <div class="dd-empty-prep">No recipe steps yet. Tap Edit to add some, or 🤖 Generate with Luca.</div>
-    `}
-  `);
-
-  document.getElementById('sheet-close').addEventListener('click', closeSheet);
-  document.getElementById('dd-prepare').addEventListener('click', () => {
-    if (!hasSteps) return;
-    closeSheet();
-    openDishPreparation(dish);
-  });
-  document.getElementById('dd-log').addEventListener('click', () => {
-    closeSheet();
-    // Open the meal composer, then preselect this dish as the current item
-    openMealComposer(null, {});
-    setTimeout(() => {
-      mcSource = 'dishes';
-      pickDish(dish.id);
-    }, 150);
-  });
-  document.getElementById('dd-edit').addEventListener('click', () => {
-    closeSheet();
-    setTimeout(() => openDishForm(dish), 150);
-  });
-  document.getElementById('dd-delete').addEventListener('click', async () => {
-    if (!confirm(`Delete "${dish.name}"?`)) return;
-    const { error } = await sb.from('recipes').delete().eq('id', dish.id);
-    if (error) { toast('Delete failed: ' + error.message); return; }
-    toast('Deleted');
-    closeSheet();
-    dishesCache = await fetchDishes();
-    if (currentTab === 'dishes') renderDishList();
-  });
-}
 
 function openDishForm(dish, opts={}) {
   const isEdit=!!dish;
