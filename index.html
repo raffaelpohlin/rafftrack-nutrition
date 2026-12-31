@@ -450,6 +450,48 @@ body.has-bulk-selection .tab-content { padding-bottom:160px; }
 .meals-bulk-btn.danger { background:#FFFFFF; color:var(--stop); }
 .meals-bulk-btn.danger:hover { background:#F5F5F5; }
 
+/* Dish detail view (MacroFactor-style) */
+.dd-hero { display:flex; align-items:center; gap:12px; margin-bottom:18px; }
+.dd-hero-icon { width:56px; height:56px; border-radius:var(--r-box); background:var(--primary-soft); color:var(--primary); display:grid; place-items:center; font-size:30px; flex-shrink:0; }
+.dd-hero-body { flex:1; min-width:0; }
+.dd-hero-name { font-size:22px; font-weight:800; color:var(--text); font-stretch:var(--headline-wdth); letter-spacing:-0.01em; line-height:1.15; }
+.dd-hero-sub { font-size:12px; color:var(--muted); margin-top:4px; font-family:var(--mono); letter-spacing:0.02em; }
+.dd-fav { font-size:22px; color:var(--caution); align-self:flex-start; }
+.dd-macro-row { display:grid; grid-template-columns:auto 1fr; gap:16px; align-items:center; background:var(--surface); border:1px solid var(--line); border-left:3px solid var(--primary); border-radius:var(--r-box); padding:14px 16px; margin-bottom:16px; }
+.dd-kcal { text-align:left; }
+.dd-kcal-val { font-size:30px; font-weight:800; font-family:var(--mono); color:var(--primary); line-height:1; }
+.dd-kcal-lab { font-size:10px; color:var(--muted); letter-spacing:0.1em; text-transform:uppercase; font-weight:700; margin-top:3px; }
+.dd-macros { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; }
+.dd-macro { display:flex; flex-direction:column; align-items:center; gap:2px; padding:4px 0; border-left:1px solid var(--line); }
+.dd-macro:first-child { border-left:0; }
+.dd-macro .pct { font-size:16px; font-weight:800; font-family:var(--mono); color:var(--text); line-height:1; }
+.dd-macro .g { font-size:11px; color:var(--text); font-family:var(--mono); font-weight:700; }
+.dd-macro .lab { font-size:9px; color:var(--muted); letter-spacing:0.08em; text-transform:uppercase; font-weight:700; }
+.dd-macro.p .pct { color:#DC2626; }
+.dd-macro.f .pct { color:#CA8A04; }
+.dd-macro.c .pct { color:#16A34A; }
+.dd-actions { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; margin-bottom:20px; }
+.dd-action { background:var(--surface); border:1.5px solid var(--line); border-radius:var(--r-box); padding:10px 4px; display:flex; flex-direction:column; align-items:center; gap:4px; cursor:pointer; font-family:var(--font); color:var(--text); transition:all 120ms; }
+.dd-action:not(:disabled):hover { border-color:var(--primary); background:var(--primary-soft); }
+.dd-action:disabled { opacity:0.45; cursor:not-allowed; }
+.dd-action .em { font-size:20px; }
+.dd-action .lb { font-size:11px; font-weight:800; letter-spacing:0.02em; }
+.dd-action.danger:not(:disabled):hover { border-color:var(--stop); background:rgba(239,68,68,0.08); color:var(--stop); }
+.dd-section-h { font-size:11px; font-weight:800; color:var(--muted); letter-spacing:0.1em; text-transform:uppercase; margin-bottom:10px; }
+.dd-section-n { color:var(--muted); font-weight:700; opacity:0.7; }
+.dd-ing-list { display:flex; flex-direction:column; gap:6px; }
+.dd-ing { display:grid; grid-template-columns:auto 1fr; gap:10px; align-items:center; background:var(--surface-2); border:1px solid var(--line); border-radius:var(--r-control); padding:8px 12px; }
+.dd-ing .ico { font-size:22px; }
+.dd-ing .info { min-width:0; }
+.dd-ing .nm { font-size:13px; font-weight:700; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.dd-ing .m { font-size:11px; color:var(--muted); font-family:var(--mono); margin-top:1px; }
+.dd-step-preview { display:flex; flex-direction:column; gap:6px; }
+.dd-step { display:grid; grid-template-columns:28px 1fr; gap:10px; align-items:start; background:var(--surface-2); border:1px solid var(--line); border-radius:var(--r-control); padding:10px 12px; }
+.dd-step-n { background:var(--primary); color:var(--primary-ink); width:24px; height:24px; border-radius:50%; display:grid; place-items:center; font-size:11px; font-weight:800; font-family:var(--mono); }
+.dd-step-t { font-size:13px; color:var(--text); line-height:1.4; }
+.dd-step-more { font-size:11px; color:var(--primary); font-weight:800; text-align:center; padding:6px; letter-spacing:0.04em; }
+.dd-empty-prep { background:var(--surface-2); border:1px dashed var(--line); border-radius:var(--r-box); padding:16px; text-align:center; font-size:12px; color:var(--muted); }
+
 /* Dish ingredient picker — Luca fallback empty state */
 .ing-empty-ai { padding:14px 12px 10px; display:flex; flex-direction:column; gap:4px; }
 .ing-empty-title { font-size:13px; font-weight:800; color:var(--text); }
@@ -1346,10 +1388,15 @@ iconify-icon { display:inline-block; vertical-align:-0.15em; }
 .mc-draft-item .rm { background:none; border:0; color:var(--muted); font-size:14px; cursor:pointer; padding:4px 8px; line-height:1; }
 .mc-draft-item .rm:hover { color:var(--stop); }
 
-.mc-search-box { background:var(--surface); border:1.5px solid var(--line); border-radius:var(--r-control); min-height:40px; display:flex; align-items:center; padding:0 12px; margin-bottom:10px; }
+.mc-search-box { background:var(--surface); border:1.5px solid var(--line); border-radius:var(--r-control); min-height:40px; display:flex; align-items:center; padding:0 4px 0 12px; margin-bottom:10px; gap:4px; }
 .mc-search-box:focus-within { border-color:var(--primary); }
-.mc-search-box input { background:transparent; border:0; color:var(--text); font:inherit; font-size:15px; outline:none; flex:1; min-width:0; }
+.mc-search-box input { background:transparent; border:0; color:var(--text); font:inherit; font-size:15px; outline:none; flex:1; min-width:0; padding:8px 0; }
 .mc-search-box input::placeholder { color:var(--muted); opacity:0.6; }
+.mc-search-box input::-webkit-search-cancel-button { display:none; }  /* we use our own ✕ */
+.mc-search-clear { background:transparent; border:0; color:var(--muted); font-size:14px; cursor:pointer; padding:4px 6px; border-radius:8px; }
+.mc-search-clear:hover { color:var(--text); background:var(--surface-2); }
+.mc-search-barcode { background:var(--primary-soft); border:0; color:var(--primary); cursor:pointer; padding:6px 8px; border-radius:8px; display:grid; place-items:center; }
+.mc-search-barcode:hover { background:var(--primary); color:var(--primary-ink); }
 
 .mc-group-head { font-size:11px; font-weight:800; letter-spacing:0.12em; text-transform:uppercase; color:var(--muted); padding:10px 0 8px; }
 .mc-food-row { display:flex; align-items:center; gap:12px; padding:10px 12px; background:var(--surface); border:1px solid var(--line); border-radius:var(--r-box); margin-bottom:6px; cursor:pointer; transition:border-color var(--t-fast) var(--ease-out); }
@@ -1739,10 +1786,15 @@ body.coach-open .tab-bar { display:none !important; }
       </div>
       <button class="mc-close-btn" id="mc-close-btn" aria-label="Close">✕</button>
     </div>
-    <!-- Search FIRST so results are visible immediately below -->
+    <!-- Search + inline clear (✕) + barcode-scanner icon. X and 📷 both use
+         pointerdown+preventDefault so the iOS keyboard doesn't dismiss. -->
     <div class="mc-search-box">
       <iconify-icon icon="fluent:search-20-filled" style="color:var(--muted); font-size:18px; margin-right:6px"></iconify-icon>
       <input type="search" id="mc-search" placeholder="Search foods, dishes…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" />
+      <button class="mc-search-clear" id="mc-search-clear" aria-label="Clear" type="button" style="display:none">✕</button>
+      <button class="mc-search-barcode" id="mc-search-barcode" aria-label="Scan barcode" type="button" title="Scan barcode">
+        <iconify-icon icon="fluent:barcode-scanner-20-filled" style="font-size:18px"></iconify-icon>
+      </button>
     </div>
     <div class="mc-source-toggle" id="mc-source-toggle">
       <button data-src="foods" class="on">🥦 Foods</button>
@@ -1924,6 +1976,8 @@ let userSettingsCache = null;
 let phaseHistoryCache = [];
 let todayMetricsCache = null;
 function iconForDish(d) {
+  // Priority: the icon the user picked on the dish form → slot-based default → generic plate.
+  if (d?.icon && String(d.icon).trim()) return String(d.icon).trim();
   const sm = d?.suggested_meals || [];
   if (sm.length) return DISH_ICON_BY_SLOT[sm[0]] || '🍲';
   return '🍲';
@@ -3073,17 +3127,23 @@ function hideBcError() {
   if (el) el.classList.remove('show');
 }
 
+let bcScanStartAt = 0;
+let bcTimeoutTimer = null;
 async function openBarcodeScanner() {
   const scanner = document.getElementById('bc-scanner');
   scanner.classList.add('show');
   document.body.style.overflow = 'hidden';
   hideBcStatus(); hideBcError();
   bcLastCode = null;
+  bcScanStartAt = Date.now();
 
   try {
     showBcStatus('Starting camera…');
     await loadZXing();
     bcReader = new ZXing.BrowserMultiFormatReader();
+    // Include the formats Italian / European grocery labels actually use.
+    // ITF (Interleaved 2 of 5) and Codabar are common on shelf labels that
+    // the old shortlist missed.
     const hints = new Map();
     hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [
       ZXing.BarcodeFormat.EAN_13,
@@ -3092,7 +3152,12 @@ async function openBarcodeScanner() {
       ZXing.BarcodeFormat.UPC_E,
       ZXing.BarcodeFormat.CODE_128,
       ZXing.BarcodeFormat.CODE_39,
+      ZXing.BarcodeFormat.ITF,
+      ZXing.BarcodeFormat.CODABAR,
     ]);
+    // Ask ZXing to try harder on low-contrast / angled shots — slower but
+    // much better on shelf-tag codes and small labels.
+    hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
     bcReader.hints = hints;
 
     await bcReader.decodeFromConstraints(
@@ -3102,7 +3167,23 @@ async function openBarcodeScanner() {
         if (result) handleBarcodeDetected(result.getText());
       }
     );
-    hideBcStatus();
+    showBcStatus('🔍 Point the camera at a barcode');
+
+    // After 30 s with no code, nudge the user that something's off.
+    // After 60 s, offer a graceful exit path.
+    if (bcTimeoutTimer) clearTimeout(bcTimeoutTimer);
+    bcTimeoutTimer = setTimeout(() => {
+      if (!bcLastCode) showBcStatus('Still searching · try moving closer or improving light');
+    }, 30000);
+    setTimeout(() => {
+      if (!bcLastCode) {
+        hideBcStatus();
+        showBcError(
+          "Can't find a code",
+          'Close the scanner and search by product name, then use 🤖 Ask Luca if it is not in your library.'
+        );
+      }
+    }, 60000);
   } catch (e) {
     console.error('Scanner error:', e);
     let title = 'Camera unavailable';
@@ -3124,6 +3205,7 @@ function closeBarcodeScanner() {
     try { bcReader.reset(); } catch(e) {}
     bcReader = null;
   }
+  if (bcTimeoutTimer) { clearTimeout(bcTimeoutTimer); bcTimeoutTimer = null; }
   const scanner = document.getElementById('bc-scanner');
   if (scanner) scanner.classList.remove('show');
   document.body.style.overflow = '';
@@ -3230,10 +3312,17 @@ async function handleBarcodeDetected(code) {
   if (code === bcLastCode && (now - bcLastCodeAt) < 3000) return;
   bcLastCode = code; bcLastCodeAt = now;
 
-  showBcStatus(`Found ${code} · looking up…`);
+  // Pause the auto-exit timeout — we found a code
+  if (bcTimeoutTimer) { clearTimeout(bcTimeoutTimer); bcTimeoutTimer = null; }
+
+  // Two-step status so the user sees progress: lock-on first, then lookup.
+  showBcStatus(`📷 Reading ${code}…`);
+  await new Promise(r => setTimeout(r, 120));  // small beat so the user actually sees the 'reading' state
+  showBcStatus(`🔎 Looking up ${code} in OpenFoodFacts…`);
   const food = await fetchFromOpenFoodFacts(code);
 
   if (food) {
+    showBcStatus('✓ Found — opening…');
     closeBarcodeScanner();
     // Check for fuzzy match against existing foods — if found, show comparison instead
     const match = findSimilarFood(food);
@@ -3245,13 +3334,12 @@ async function handleBarcodeDetected(code) {
     return;
   }
 
-  // OFF didn't have it — offer AI fallback
+  // OFF didn't have it — offer AI fallback via Luca
   hideBcStatus();
   showBcError(
     `Barcode ${code} not in OpenFoodFacts`,
-    'Tap Cancel below, then search by name in Foods and use "🤖 Ask Claude" instead.'
+    'This often happens with Italian store-brand products. Close the scanner and search by product name — if no match, Luca can look it up.'
   );
-  // Let user close manually
 }
 
 async function fetchFromOpenFoodFacts(barcode) {
@@ -4111,12 +4199,133 @@ function renderDishList(q='') {
   }).join('')}</div>`;
   document.querySelectorAll('.dish-row').forEach(r=>r.addEventListener('click',(e)=>{
     if (e.target.closest('[data-prepare-id]')) return;
-    const d=dishesCache.find(x=>x.id===r.dataset.id); if (d) openDishForm(d);
+    const d=dishesCache.find(x=>x.id===r.dataset.id); if (d) openDishDetail(d);
   }));
   document.querySelectorAll('[data-prepare-id]').forEach(b=>b.addEventListener('click',(e)=>{
     e.stopPropagation();
     const dish=dishesCache.find(x=>x.id===b.dataset.prepareId); if (dish) openDishPreparation(dish);
   }));
+}
+
+// MacroFactor-style read-only detail view for a saved dish.
+// Top: big kcal number + macro ring percentages. Below: Prepare / Log / Edit /
+// Delete action row, ingredients list, preparation steps preview. Tap Edit to
+// drop into the Add/Edit sheet; tap Log to jump into the meal composer with
+// the dish queued up; tap Prepare to open the step-by-step cooking view.
+function openDishDetail(dish) {
+  const per = dishPerServing(dish);
+  const icon = iconForDish(dish);
+  const pK = per.protein_g * 4, pF = per.fat_g * 9, pC = per.carbs_g * 4;
+  const perTotal = pK + pF + pC || 1;
+  const pctP = Math.round(100 * pK / perTotal);
+  const pctF = Math.round(100 * pF / perTotal);
+  const pctC = Math.round(100 * pC / perTotal);
+  const hasSteps = Array.isArray(dish.preparation_steps) && dish.preparation_steps.length > 0;
+  const itemCount = (dish.items || []).length;
+  const svs = Number(dish.servings) || 1;
+
+  openSheet(`<div class="sheet-handle"></div>
+    <div class="sheet-header"><div class="sheet-title">Dish</div><button class="sheet-close" id="sheet-close">✕</button></div>
+
+    <div class="dd-hero">
+      <div class="dd-hero-icon">${icon}</div>
+      <div class="dd-hero-body">
+        <div class="dd-hero-name">${esc(dish.name)}</div>
+        <div class="dd-hero-sub">${itemCount} ingredient${itemCount===1?'':'s'} · ${svs} serving${svs==1?'':'s'}${hasSteps?' · 📖 recipe':''}</div>
+      </div>
+      ${dish.favorite ? '<div class="dd-fav">★</div>' : ''}
+    </div>
+
+    <div class="dd-macro-row">
+      <div class="dd-kcal">
+        <div class="dd-kcal-val">${round0(per.kcal)}</div>
+        <div class="dd-kcal-lab">kcal / serving</div>
+      </div>
+      <div class="dd-macros">
+        <div class="dd-macro p"><div class="pct">${pctP}%</div><div class="g">${round0(per.protein_g)}g</div><div class="lab">Protein</div></div>
+        <div class="dd-macro f"><div class="pct">${pctF}%</div><div class="g">${round0(per.fat_g)}g</div><div class="lab">Fat</div></div>
+        <div class="dd-macro c"><div class="pct">${pctC}%</div><div class="g">${round0(per.carbs_g)}g</div><div class="lab">Carbs</div></div>
+      </div>
+    </div>
+
+    <div class="dd-actions">
+      <button class="dd-action" id="dd-prepare" ${hasSteps?'':'disabled title="No recipe steps yet"'}>
+        <span class="em">👨‍🍳</span><span class="lb">Prepare</span>
+      </button>
+      <button class="dd-action" id="dd-log">
+        <span class="em">📝</span><span class="lb">Log</span>
+      </button>
+      <button class="dd-action" id="dd-edit">
+        <span class="em">✎</span><span class="lb">Edit</span>
+      </button>
+      <button class="dd-action danger" id="dd-delete">
+        <span class="em">🗑</span><span class="lb">Delete</span>
+      </button>
+    </div>
+
+    <div class="dd-section-h">Ingredients <span class="dd-section-n">· ${itemCount}</span></div>
+    <div class="dd-ing-list">
+      ${(dish.items || []).map(it => {
+        const food = foodsCache.find(x => x.id === it.food_id);
+        if (!food) return '';
+        const foodIcon = food.icon || CAT_MAP[food.category]?.icon || '🔹';
+        const r = (Number(it.grams)||0)/100;
+        const k = kcalFromMacros((food.protein_g||0)*r, (food.fat_g||0)*r, (food.carbs_g||0)*r, (food.alcohol_g||0)*r);
+        return `<div class="dd-ing">
+          <div class="ico">${foodIcon}</div>
+          <div class="info">
+            <div class="nm">${esc(food.name)}</div>
+            <div class="m">${round0(it.grams)}g · ${round0(k)} kcal</div>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>
+
+    ${hasSteps ? `
+      <div class="dd-section-h" style="margin-top:18px">Preparation <span class="dd-section-n">· ${dish.preparation_steps.length} step${dish.preparation_steps.length===1?'':'s'}</span></div>
+      <div class="dd-step-preview">
+        ${dish.preparation_steps.slice(0, 3).map((s, i) => `
+          <div class="dd-step">
+            <div class="dd-step-n">${i+1}</div>
+            <div class="dd-step-t">${esc(s.text || '')}</div>
+          </div>
+        `).join('')}
+        ${dish.preparation_steps.length > 3 ? `<div class="dd-step-more">+${dish.preparation_steps.length - 3} more · tap Prepare</div>` : ''}
+      </div>
+    ` : `
+      <div class="dd-section-h" style="margin-top:18px">Preparation</div>
+      <div class="dd-empty-prep">No recipe steps yet. Tap Edit to add some, or 🤖 Generate with Luca.</div>
+    `}
+  `);
+
+  document.getElementById('sheet-close').addEventListener('click', closeSheet);
+  document.getElementById('dd-prepare').addEventListener('click', () => {
+    if (!hasSteps) return;
+    closeSheet();
+    openDishPreparation(dish);
+  });
+  document.getElementById('dd-log').addEventListener('click', () => {
+    closeSheet();
+    // Open the meal composer, then preselect this dish as the current item
+    openMealComposer(null, {});
+    setTimeout(() => {
+      mcSource = 'dishes';
+      pickDish(dish.id);
+    }, 150);
+  });
+  document.getElementById('dd-edit').addEventListener('click', () => {
+    closeSheet();
+    setTimeout(() => openDishForm(dish), 150);
+  });
+  document.getElementById('dd-delete').addEventListener('click', async () => {
+    if (!confirm(`Delete "${dish.name}"?`)) return;
+    const { error } = await sb.from('recipes').delete().eq('id', dish.id);
+    if (error) { toast('Delete failed: ' + error.message); return; }
+    toast('Deleted');
+    closeSheet();
+    dishesCache = await fetchDishes();
+    if (currentTab === 'dishes') renderDishList();
+  });
 }
 
 function openDishForm(dish, opts={}) {
@@ -4176,7 +4385,10 @@ function renderDishForm(isEdit) {
 
   openSheet(`<div class="sheet-handle"></div>
     <div class="sheet-header"><div class="sheet-title">${isEdit?'Edit dish':'Add dish'}</div><button class="sheet-close" id="sheet-close">✕</button></div>
-    <div class="field" style="margin-bottom:16px"><label>Name</label><div class="input"><input type="text" id="d-name" placeholder="e.g. Chicken bowl" value="${esc(d.name)}"></div></div>
+    <div class="row-2" style="margin-bottom:16px">
+      <div class="field"><label>Name</label><div class="input"><input type="text" id="d-name" placeholder="e.g. Chicken bowl" value="${esc(d.name)}"></div></div>
+      <div class="field"><label>Icon <span style="color:var(--muted); font-weight:400">· emoji</span></label><div class="input"><input type="text" id="d-icon" placeholder="🍲" value="${esc(d.icon||'')}" maxlength="4" style="text-align:center; font-size:20px"></div></div>
+    </div>
     <div class="row-2" style="margin-bottom:16px; align-items:start">
       <div class="field"><label>Servings this makes</label><div class="input"><input type="text" inputmode="decimal" autocomplete="off" autocorrect="off" spellcheck="false" id="d-servings" value="${esc(String(d.servings).replace('.', getDecimalSep()))}"></div><span class="hint">Portions yielded</span></div>
       <div class="field"><label>Total prepared weight</label><div class="input"><input type="text" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" id="d-total-weight" value="${esc(String(d.total_weight_g ?? ''))}" placeholder="optional"><div class="unit">g</div></div><span class="hint">After cooking · optional</span></div>
@@ -4296,6 +4508,8 @@ function renderDishForm(isEdit) {
   // Wire inputs
   document.getElementById('sheet-close').addEventListener('click',closeSheet);
   document.getElementById('d-name').addEventListener('input',e=>d.name=e.target.value);
+  const iconEl = document.getElementById('d-icon');
+  if (iconEl) iconEl.addEventListener('input', e => { d.icon = e.target.value.trim(); });
   // Allow ',' or '.' as decimal separator in all numeric dish fields
   const cleanDecimalStr = (raw) => raw.replace(/[^0-9.,]/g, '').replace(/[.,].*?([.,])/g, '$1');
   const cleanIntegerStr = (raw) => raw.replace(/[^0-9]/g, '');
@@ -4426,6 +4640,7 @@ function renderDishForm(isEdit) {
       user_id: currentUser.id, name: d.name.trim(),
       description: d.description || null, servings: d.servings,
       category: 'mixed', suggested_meals: d.suggested_meals, favorite: d.favorite,
+      icon: d.icon || null,
       total_weight_g: d.total_weight_g || null,
       preparation_steps: cleanedSteps,
       preparation_notes: d.preparation_notes || null,
@@ -4832,14 +5047,13 @@ function renderMcList() {
       const k = Math.round(f.kcal_per_100g || kcalFromMacros(f.protein_g, f.fat_g, f.carbs_g, f.alcohol_g));
       return `<div class="mc-food-row" data-food-id="${f.id}"><div class="ico">${icon}</div><div class="info"><div class="name">${esc(f.name)}${f.brand?' <span style="color:var(--muted); font-weight:500">· '+esc(f.brand)+'</span>':''}</div><div class="macros">P${round1(f.protein_g)} · F${round1(f.fat_g)} · C${round1(f.carbs_g)} · ${k} kcal /100g</div></div></div>`;
     };
+    // (Separate 'Scan barcode' button removed — now a 📷 icon lives next to
+    // the search input so it's reachable while typing.)
     el.innerHTML = `
-      <button class="mc-scan-link" id="mc-barcode-btn"><iconify-icon icon="fluent:scan-20-filled"></iconify-icon> Scan barcode <span class="hint">OpenFoodFacts lookup</span></button>
       ${suggested.length ? `<div class="mc-group-head">Suggested for ${SLOT_MAP[slot].label.toLowerCase()}</div>${suggested.map(row).join('')}` : ''}
       ${others.length ? `<div class="mc-group-head">${suggested.length ? 'All other foods' : (q ? 'Search results' : 'All foods')}</div>${others.map(row).join('')}` : ''}
     `;
     el.querySelectorAll('[data-food-id]').forEach(r => r.addEventListener('click', () => pickFood(r.dataset.foodId)));
-    const scanBtn = document.getElementById('mc-barcode-btn');
-    if (scanBtn) scanBtn.addEventListener('click', () => { closeMealComposer(); setTimeout(() => openBarcodeScanner(), 100); });
     // Re-apply the currently-selected food highlight if any (the footer stepper is still bound to it)
     if (mcSelected && mcSelected.type === 'food') {
       const row = el.querySelector(`[data-food-id="${mcSelected.data.id}"]`);
@@ -5466,8 +5680,38 @@ async function logMeal() {
   }
 }
 
-// Wire meal composer search once
-document.getElementById('mc-search').addEventListener('input', e => { foodSearch = e.target.value.toLowerCase(); renderMcList(); });
+// Wire meal composer search once. Also wire the ✕ clear and 📷 barcode-icon
+// buttons alongside — they use pointerdown + preventDefault so a tap doesn't
+// move focus off the input, which would dismiss the iOS keyboard.
+(() => {
+  const input = document.getElementById('mc-search');
+  const clearBtn = document.getElementById('mc-search-clear');
+  const bcBtn = document.getElementById('mc-search-barcode');
+  const syncClear = () => { if (clearBtn) clearBtn.style.display = input.value ? '' : 'none'; };
+  input.addEventListener('input', e => {
+    foodSearch = e.target.value.toLowerCase();
+    renderMcList();
+    syncClear();
+  });
+  syncClear();
+  if (clearBtn) {
+    clearBtn.addEventListener('pointerdown', e => {
+      e.preventDefault();  // keeps the amount input focused → iOS keeps keyboard
+      input.value = '';
+      foodSearch = '';
+      renderMcList();
+      input.focus();
+      syncClear();
+    });
+  }
+  if (bcBtn) {
+    bcBtn.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      closeMealComposer();
+      setTimeout(() => openBarcodeScanner(), 100);
+    });
+  }
+})();
 
 // ====== HUB PHASE 1 — fetchers, Me/Train/Coach render, phase badge ======
 
