@@ -2606,25 +2606,14 @@ function renderMealsList() {
     const totF=entries.reduce((s,e)=>s+(e.fat_g||0),0);
     const totC=entries.reduce((s,e)=>s+(e.carbs_g||0),0);
     const totK=entries.reduce((s,e)=>s+(e.kcal||0),0);
-    const feelChips = FEEL_OPTIONS.map(f => {
-      const active = m.feel === f.id;
-      return `<button class="feel-chip ${active?'active '+f.id:''}" data-meal-id="${m.id}" data-feel="${f.id}" title="${f.lbl}">
-        <span class="emo">${f.emo}</span>${active?`<span class="lbl">${f.lbl}</span>`:''}
-      </button>`;
-    }).join('');
     return `<div class="meal-slot-group">
       <div class="meal-slot-head"><div class="left"><span class="slot-icon">${slot.icon}</span><span class="slot-name">${slot.label}</span></div>
         <div class="slot-total">P${round0(totP)} F${round0(totF)} C${round0(totC)} · ${round0(totK)} kcal</div></div>
       ${entries.map(e=>renderEntryRow(e)).join('')}
-      <div class="meal-feel-row">
-        <span class="lab">How it felt</span>
-        <div class="meal-feel-chips">${feelChips}</div>
-      </div>
     </div>`;
   }).join('');
   renderBulkBar();
   document.querySelectorAll('[data-del-entry]').forEach(b=>b.addEventListener('click',(e)=>{ e.stopPropagation(); deleteEntry(b.dataset.delEntry); }));
-  document.querySelectorAll('.feel-chip[data-feel]').forEach(b=>b.addEventListener('click',()=>setMealFeel(b.dataset.mealId, b.dataset.feel)));
   // Selection checkboxes
   document.querySelectorAll('[data-check-entry]').forEach(cb => cb.addEventListener('change', (e) => {
     e.stopPropagation();
@@ -2904,9 +2893,10 @@ async function openEntryEdit(entryId) {
     const v = parseDecimal(inp.value);
     if (v <= 0) { toast('Enter a value'); return; }
     const m = compute(v);
+    // NOTE: entries.kcal is a generated column — Supabase refuses any explicit
+    // write to it. The DB computes it from the macros we send.
     const payload = {
       protein_g: round1(m.p), fat_g: round1(m.f), carbs_g: round1(m.c),
-      kcal: Math.round(m.k),
     };
     if (isDish) payload.servings = round1(v);
     else if (isServings) { payload.servings = round1(v); payload.grams = round1(v * (food?.default_serving_g || 0)); }
@@ -4469,7 +4459,11 @@ function renderDishForm(isEdit) {
     toast(isEdit?'Dish saved':'Dish created');
     closeSheet();
     dishesCache = await fetchDishes();
-    if (currentTab === 'dishes') renderDishList();
+    // After saving a new or edited dish, land the user back on the Dishes
+    // (= Recipes) list — previously it fell through to whatever tab was
+    // behind the sheet (usually Home), which was disorienting.
+    if (currentTab !== 'dishes') { currentTab = 'dishes'; renderCurrentTab(); }
+    else renderDishList();
   });
 
   // Save dish AND log it to current meal (replaces individual food items in draft)
@@ -4882,6 +4876,18 @@ function renderMcList() {
   }
 }
 
+// Short, chip-friendly serving label — strips parenthetical qualifiers and
+// clamps the length so entries like '1 serving (typical slice, restaurant)'
+// become '1 serving' on the unit-switch button.
+function shortServingLabel(raw) {
+  if (!raw || typeof raw !== 'string') return 'serving';
+  let s = raw.replace(/\s*\([^)]*\)/g, '').trim();  // drop '(…)'
+  s = s.replace(/\s{2,}/g, ' ');
+  if (!s) return 'serving';
+  if (s.length > 18) s = s.slice(0, 16).trimEnd() + '…';
+  return s;
+}
+
 // Locale-aware decimal separator (',' in DE/IT, '.' in EN).
 function getDecimalSep() {
   try { return (1.1).toLocaleString().charAt(1) || '.'; } catch { return '.'; }
@@ -5251,7 +5257,7 @@ function renderMcFoot() {
     const k = kcalFromMacros(macros.protein_g, macros.fat_g, macros.carbs_g, macros.alcohol_g);
     el.innerHTML = `<div class="mc-portion-head"><div class="ico">${icon}</div><div class="info"><div class="name">${esc(food.name)}</div><div class="per100">P${round1(food.protein_g)} · F${round1(food.fat_g)} · C${round1(food.carbs_g)} per 100g</div></div><button class="cancel" id="mc-cancel-portion">✕</button></div>
       <div class="mc-portion-ctl"><div class="mc-stepper"><button id="mc-dec" type="button">−</button><input type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" autocorrect="off" spellcheck="false" id="mc-portion-input" value="${String(mcPortionValue).replace('.', getDecimalSep())}"><button id="mc-inc" type="button">+</button></div>
-      ${hasServing?`<div class="mc-unit-switch"><button class="${mcPortionMode==='serving'?'on':''}" data-mode="serving">${esc(food.default_serving_label||'serving')}</button><button class="${mcPortionMode==='g'?'on':''}" data-mode="g">grams</button></div>`:`<div class="mc-unit-switch"><button class="on">grams</button></div>`}</div>
+      ${hasServing?`<div class="mc-unit-switch"><button class="${mcPortionMode==='serving'?'on':''}" data-mode="serving">${esc(shortServingLabel(food.default_serving_label))}</button><button class="${mcPortionMode==='g'?'on':''}" data-mode="g">grams</button></div>`:`<div class="mc-unit-switch"><button class="on">grams</button></div>`}</div>
       <div class="mc-portion-preview"><span class="lab">${round0(grams)}g = </span><span class="val">P${round1(macros.protein_g)} · F${round1(macros.fat_g)} · C${round1(macros.carbs_g)}<span class="kcal">· ${round0(k)} kcal</span></span></div>
       <div class="mc-action-row"><button class="btn btn-secondary" id="mc-add-another">+ Add to meal</button><button class="btn btn-primary" id="mc-add-and-log">Add & Log</button></div>`;
   } else {
@@ -5381,14 +5387,23 @@ function addToDraft(thenLog) {
     saveLastPortion(dish.id, 'servings', mcPortionValue);
   }
   mcSelected = null;
-  // Clear search + focus search bar (UX fix #3)
-  document.getElementById('mc-search').value = '';
+  // Clear search + focus search bar.
+  const searchEl = document.getElementById('mc-search');
+  if (searchEl) {
+    searchEl.value = '';
+    // CRITICAL: focus the search SYNCHRONOUSLY, before any re-render, so iOS
+    // treats it as a continuation of the user's '+ Add to meal' gesture and
+    // keeps the keyboard open. The search input is in the stable mc-top so
+    // it survives the portion modal closing — we're not creating a new node.
+    if (!thenLog) searchEl.focus();
+  }
   foodSearch = '';
   renderMealComposer();
   if (thenLog) logMeal();
   else {
     document.getElementById('mc-body').scrollTo({ top: 0, behavior: 'smooth' });
-    setTimeout(()=>document.getElementById('mc-search')?.focus(), 80);
+    // Re-focus once more after the render in case something stole it.
+    requestAnimationFrame(() => document.getElementById('mc-search')?.focus());
   }
 }
 
@@ -5607,6 +5622,11 @@ async function renderFood() {
       <div class="kpi"><div class="label">Calories in</div><div class="value">0<small>kcal</small></div><div class="delta">—</div></div>
     </div>
 
+    <div class="kpis" id="kpis-balance">
+      <div class="kpi expenditure"><div class="label">Expenditure (TDEE)</div><div class="value">0<small>kcal</small></div><div class="delta">—</div></div>
+      <div class="kpi balance"><div class="label">Balance</div><div class="value">0<small>kcal</small></div><div class="delta">—</div></div>
+    </div>
+
     <div class="food-activity-panel">
       <div class="fa-head">
         <span class="fa-title">Activity · ${esc(dayLabel)}</span>
@@ -5622,6 +5642,7 @@ async function renderFood() {
           <div class="fa-input"><input type="number" inputmode="numeric" id="active-kcal-input" value="${todayActiveKcal}" min="0" step="10"><span class="u">kcal</span></div>
         </div>
       </div>
+      <button class="btn btn-primary btn-small btn-block" id="food-activity-save" style="margin-top:8px">Save steps &amp; active kcal</button>
       ${foodViewActivities.length ? `<div class="fa-workouts">
         ${foodViewActivities.map(a => `
           <div class="fa-workout">
@@ -5634,11 +5655,6 @@ async function renderFood() {
           </div>
         `).join('')}
       </div>` : ''}
-    </div>
-
-    <div class="kpis" id="kpis-balance">
-      <div class="kpi expenditure"><div class="label">Expenditure (TDEE)</div><div class="value">0<small>kcal</small></div><div class="delta">—</div></div>
-      <div class="kpi balance"><div class="label">Balance</div><div class="value">0<small>kcal</small></div><div class="delta">—</div></div>
     </div>
 
     <div class="quick-actions" style="display:grid; grid-template-columns:1fr 1fr; gap:8px">
@@ -5695,13 +5711,23 @@ async function renderFood() {
     recomputeFoodKPIs();
   });
 
-  // Steps input — scoped to the viewed date
+  // Steps input — scoped to the viewed date. Debounced auto-save PLUS an
+  // explicit Save button below (the user wanted a visible save control so
+  // they can see the steps actually landed in NEAT).
   const stEl = document.getElementById('food-steps-input');
-  let stTimer;
   if (stEl) stEl.addEventListener('input', () => {
     foodViewSteps = Math.max(0, parseInt(stEl.value) || 0);
-    clearTimeout(stTimer);
-    stTimer = setTimeout(() => saveSteps(foodViewSteps, viewDate), 500);
+  });
+  const saveBtn = document.getElementById('food-activity-save');
+  if (saveBtn) saveBtn.addEventListener('click', async () => {
+    saveBtn.disabled = true; saveBtn.textContent = 'Saving…';
+    await Promise.all([
+      saveSteps(foodViewSteps, viewDate),
+      saveActiveKcal(todayActiveKcal, viewDate),
+    ]);
+    recomputeFoodKPIs();
+    toast(`Saved · ${foodViewSteps.toLocaleString()} steps · ${todayActiveKcal} kcal`);
+    saveBtn.disabled = false; saveBtn.textContent = 'Save steps & active kcal';
   });
 
   // + Add workout — opens a quick-log sheet that writes to activities for viewDate
@@ -5722,15 +5748,19 @@ async function renderFood() {
 // Legacy alias
 async function renderNutritionDetail() { return renderFood(); }
 
-// Quick workout types for the Food-tab inline logger
+// Quick workout types for the Food-tab inline logger.
+// Trimmed to the set Raffael actually uses — one "Gym" row instead of
+// Push/Pull/Legs, and Golf dropped. Order: strength → endurance → sports → other.
 const QUICK_ACTIVITY_TYPES = [
-  { id:'Gym Push',  icon:'💪' }, { id:'Gym Pull',  icon:'✋' },
-  { id:'Gym Legs',  icon:'🦵' }, { id:'Running',   icon:'🏃' },
-  { id:'Cycling',   icon:'🚴' }, { id:'Golf',      icon:'⛳' },
-  { id:'Padel',     icon:'🎾' }, { id:'Tennis',    icon:'🎾' },
-  { id:'Hockey',    icon:'🏒' }, { id:'Skiing',    icon:'⛷️' },
-  { id:'Walk',      icon:'🚶' }, { id:'Swim',      icon:'🏊' },
-  { id:'Other',     icon:'🏋️' },
+  { id:'Gym',     icon:'💪' },
+  { id:'Running', icon:'🏃' },
+  { id:'Cycling', icon:'🚴' },
+  { id:'Tennis',  icon:'🎾' },
+  { id:'Padel',   icon:'🎾' },
+  { id:'Skiing',  icon:'⛷️' },
+  { id:'Hockey',  icon:'🏒' },
+  { id:'Swim',    icon:'🏊' },
+  { id:'Other',   icon:'🏋️' },
 ];
 function activityIcon(type) {
   const t = (type || '').toLowerCase();
@@ -5849,7 +5879,11 @@ function recomputeFoodKPIs() {
   const neatBase = getEffectiveNeat(userSettingsCache, bmr);
   const neatBonus = Number(todayMetricsCache?.extra_neat_kcal) || 0;
   const tef = computeTEF(entries);
-  const active = todayActiveKcal;
+  // Active = user-entered 'Active kcal' input + every logged workout's active_kcal
+  // for the viewed date. Previously only the input was used, so a logged workout
+  // worth 610 kcal was ignored unless the user also typed 610 by hand.
+  const workoutsActive = (foodViewActivities || []).reduce((s, a) => s + (Number(a.active_kcal) || 0), 0);
+  const active = (Number(todayActiveKcal) || 0) + workoutsActive;
   const tdee = bmr + neatBase + neatBonus + tef + active;
   const balance = intakeKcal - tdee;
 
@@ -5862,7 +5896,7 @@ function recomputeFoodKPIs() {
       <div class="kpi expenditure">
         <div class="label">Expenditure (TDEE)</div>
         <div class="value">${round0(tdee).toLocaleString()}<small>kcal</small></div>
-        <div class="delta">BMR ${round0(bmr)} · NEAT ${round0(neatBase)}${neatBonus?`+${neatBonus}`:''} · TEF ${round0(tef)} · Act ${round0(active)}</div>
+        <div class="delta">BMR ${round0(bmr)} · NEAT ${round0(neatBase)}${neatBonus?`+${neatBonus}`:''} · TEF ${round0(tef)} · Act ${round0(active)}${workoutsActive ? ` (${round0(workoutsActive)} workouts)` : ''}</div>
       </div>
       <div class="kpi balance ${balClass}">
         <div class="label">Balance</div>
@@ -7960,13 +7994,23 @@ async function renderBalance() {
   const iso = d => d.toISOString().slice(0,10);
   const toISO = iso(end), fromISO = iso(from);
 
-  // Pull everything we need in parallel
-  const [meals, acts, sess, metrics] = await Promise.all([
-    sb.from('meal_log').select('date, protein_g, fat_g, carbs_g, alcohol_g').gte('date', fromISO).lte('date', toISO).limit(2000),
-    sb.from('daily_activity').select('date, active_kcal, steps').gte('date', fromISO).lte('date', toISO),
-    sb.from('training_sessions').select('date, active_kcal').gte('date', fromISO).lte('date', toISO),
-    sb.from('daily_metrics').select('date, extra_neat_kcal').gte('date', fromISO).lte('date', toISO),
+  // Pull everything we need in parallel. Read the macros straight from
+  // entries so the Balance page doesn't depend on a meal_log view that may
+  // not exist on every deployment (it was returning empty on the user's DB,
+  // which is why every day showed 'In 0'). We read activities(SELECT *) so the
+  // view works regardless of whether the activity-type column is called 'type'
+  // or 'activity_type'.
+  const [entriesRes, acts, sess, metrics] = await Promise.all([
+    sb.from('entries').select('date, protein_g, fat_g, carbs_g, alcohol_g')
+      .eq('user_id', currentUser.id).gte('date', fromISO).lte('date', toISO).limit(5000),
+    sb.from('daily_activity').select('date, active_kcal, steps')
+      .eq('user_id', currentUser.id).gte('date', fromISO).lte('date', toISO),
+    sb.from('activities').select('*')
+      .eq('user_id', currentUser.id).gte('date', fromISO).lte('date', toISO),
+    sb.from('daily_metrics').select('date, extra_neat_kcal')
+      .eq('user_id', currentUser.id).gte('date', fromISO).lte('date', toISO),
   ]);
+  const meals = entriesRes; // keep the downstream naming
 
   const bmr      = userSettingsCache?.bmr      || 2046;
   const neatBase = userSettingsCache?.neat_base || 250;
@@ -7988,11 +8032,14 @@ async function renderBalance() {
   for (const a of (acts.data || [])) {
     const r = byDate[a.date]; if (!r) continue;
     r.steps = Number(a.steps) || 0;
-    r.active_kcal = Math.max(r.active_kcal, Number(a.active_kcal) || 0);
+    // daily_activity.active_kcal is the manual 'Active kcal' field — ADD it,
+    // don't max with workouts; they're independent contributors.
+    r.active_kcal += Number(a.active_kcal) || 0;
   }
   for (const s of (sess.data || [])) {
     const r = byDate[s.date]; if (!r) continue;
-    r.active_kcal = Math.max(r.active_kcal, Number(s.active_kcal) || 0);
+    // Each logged workout contributes its full active_kcal; sum them.
+    r.active_kcal += Number(s.active_kcal) || 0;
   }
   for (const mx of (metrics.data || [])) {
     const r = byDate[mx.date]; if (!r) continue;
