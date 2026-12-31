@@ -450,6 +450,32 @@ body.has-bulk-selection .tab-content { padding-bottom:160px; }
 .meals-bulk-btn.danger { background:#FFFFFF; color:var(--stop); }
 .meals-bulk-btn.danger:hover { background:#F5F5F5; }
 
+/* Dish-edit sheet · MacroFactor-style hero */
+.d-hero { display:flex; align-items:center; gap:12px; margin-bottom:14px; }
+.d-hero-icon-wrap { flex-shrink:0; }
+.d-hero-icon-input { width:56px; height:56px; border-radius:var(--r-box); background:var(--primary-soft); color:var(--primary); border:1.5px solid var(--line); font-size:28px; text-align:center; outline:none; padding:0; line-height:56px; }
+.d-hero-icon-input:focus { border-color:var(--primary); background:var(--surface); }
+.d-hero-icon-input::placeholder { opacity:0.45; }
+.d-hero-name { flex:1; min-width:0; background:transparent; border:0; border-bottom:1.5px solid transparent; color:var(--text); font-family:var(--font); font-stretch:var(--headline-wdth); font-size:22px; font-weight:800; letter-spacing:-0.01em; padding:4px 0; outline:none; }
+.d-hero-name:focus { border-bottom-color:var(--primary); }
+.d-hero-name::placeholder { color:var(--muted); opacity:0.6; }
+
+.d-hero-macros { display:grid; grid-template-columns:auto 1fr; gap:14px; align-items:center; background:var(--surface); border:1px solid var(--line); border-left:3px solid var(--primary); border-radius:var(--r-box); padding:12px 14px; margin-bottom:12px; }
+.d-hero-kcal { text-align:left; min-width:70px; }
+.d-hero-kcal .val { font-size:28px; font-weight:800; font-family:var(--mono); color:var(--primary); line-height:1; font-variant-numeric:tabular-nums; }
+.d-hero-kcal .lab { font-size:9px; color:var(--muted); letter-spacing:0.1em; text-transform:uppercase; font-weight:700; margin-top:3px; }
+.d-hero-macro-tiles { display:grid; grid-template-columns:repeat(3, 1fr); gap:4px; }
+.d-hero-macro { display:flex; flex-direction:column; align-items:center; gap:1px; padding:2px 0; border-left:1px solid var(--line); }
+.d-hero-macro:first-child { border-left:0; }
+.d-hero-macro .pct { font-size:15px; font-weight:800; font-family:var(--mono); color:var(--text); line-height:1; }
+.d-hero-macro .g { font-size:10px; color:var(--text); font-family:var(--mono); font-weight:700; }
+.d-hero-macro .lab { font-size:9px; color:var(--muted); letter-spacing:0.06em; text-transform:uppercase; font-weight:700; }
+.d-hero-macro.p .pct { color:#DC2626; }
+.d-hero-macro.f .pct { color:#CA8A04; }
+.d-hero-macro.c .pct { color:#16A34A; }
+
+.d-hero-actions { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; margin-bottom:18px; padding-bottom:16px; border-bottom:1px solid var(--line); }
+
 /* Groceries — bulk haul list */
 .gr-bulk-head { display:grid; grid-template-columns:1fr 100px 32px; gap:6px; margin-bottom:6px; padding:0 4px; }
 .gb-nm-lb, .gb-qty-lb { font-size:11px; font-weight:800; color:var(--muted); letter-spacing:0.08em; text-transform:uppercase; }
@@ -4210,7 +4236,7 @@ function renderDishList(q='') {
   }).join('')}</div>`;
   document.querySelectorAll('.dish-row').forEach(r=>r.addEventListener('click',(e)=>{
     if (e.target.closest('[data-prepare-id]')) return;
-    const d=dishesCache.find(x=>x.id===r.dataset.id); if (d) openDishDetail(d);
+    const d=dishesCache.find(x=>x.id===r.dataset.id); if (d) openDishForm(d);
   }));
   document.querySelectorAll('[data-prepare-id]').forEach(b=>b.addEventListener('click',(e)=>{
     e.stopPropagation();
@@ -4394,12 +4420,55 @@ function renderDishForm(isEdit) {
   const svs = Math.max(1, Number(d.servings) || 1);
   const perP = tp/svs, perF = tf/svs, perC = tc/svs, perK = tk/svs;
 
+  // MacroFactor-style hero block inside the dish sheet.
+  const heroPk = perP * 4, heroPf = perF * 9, heroPc = perC * 4;
+  const heroTotal = heroPk + heroPf + heroPc || 1;
+  const pctP = Math.round(100 * heroPk / heroTotal);
+  const pctF = Math.round(100 * heroPf / heroTotal);
+  const pctC = Math.round(100 * heroPc / heroTotal);
+  const hasPrepSteps = Array.isArray(d.preparation_steps) && d.preparation_steps.length > 0;
+  const hasIngredients = d.items.length > 0;
+  const heroIcon = d.icon?.trim() || (d.suggested_meals?.length ? (DISH_ICON_BY_SLOT[d.suggested_meals[0]] || '🍲') : '🍲');
+
   openSheet(`<div class="sheet-handle"></div>
-    <div class="sheet-header"><div class="sheet-title">${isEdit?'Edit dish':'Add dish'}</div><button class="sheet-close" id="sheet-close">✕</button></div>
-    <div class="row-2" style="margin-bottom:16px">
-      <div class="field"><label>Name</label><div class="input"><input type="text" id="d-name" placeholder="e.g. Chicken bowl" value="${esc(d.name)}"></div></div>
-      <div class="field"><label>Icon <span style="color:var(--muted); font-weight:400">· emoji</span></label><div class="input"><input type="text" id="d-icon" placeholder="🍲" value="${esc(d.icon||'')}" maxlength="4" style="text-align:center; font-size:20px"></div></div>
+    <div class="sheet-header"><div class="sheet-title">${isEdit?'Dish':'Add dish'}</div><button class="sheet-close" id="sheet-close">✕</button></div>
+
+    <!-- MacroFactor-style hero: name + icon on top, macro strip, action row. -->
+    <div class="d-hero">
+      <div class="d-hero-icon-wrap">
+        <input type="text" id="d-icon" class="d-hero-icon-input" maxlength="4" placeholder="🍲" value="${esc(d.icon||'')}" aria-label="Icon">
+      </div>
+      <input type="text" id="d-name" class="d-hero-name" placeholder="Dish name" value="${esc(d.name)}" autocomplete="off" autocorrect="off" spellcheck="false">
     </div>
+
+    <div class="d-hero-macros">
+      <div class="d-hero-kcal">
+        <div class="val" id="d-hero-kcal-val">${round0(perK)}</div>
+        <div class="lab">kcal / serving</div>
+      </div>
+      <div class="d-hero-macro-tiles">
+        <div class="d-hero-macro p"><div class="pct" id="d-hero-pct-p">${pctP}%</div><div class="g" id="d-hero-g-p">${round0(perP)}g</div><div class="lab">Protein</div></div>
+        <div class="d-hero-macro f"><div class="pct" id="d-hero-pct-f">${pctF}%</div><div class="g" id="d-hero-g-f">${round0(perF)}g</div><div class="lab">Fat</div></div>
+        <div class="d-hero-macro c"><div class="pct" id="d-hero-pct-c">${pctC}%</div><div class="g" id="d-hero-g-c">${round0(perC)}g</div><div class="lab">Carbs</div></div>
+      </div>
+    </div>
+
+    ${isEdit ? `
+      <div class="d-hero-actions">
+        <button class="dd-action" id="d-hero-prepare" ${hasPrepSteps?'':'disabled title="No recipe steps yet"'}>
+          <span class="em">👨‍🍳</span><span class="lb">Prepare</span>
+        </button>
+        <button class="dd-action" id="d-hero-log" ${hasIngredients?'':'disabled title="Add ingredients first"'}>
+          <span class="em">📝</span><span class="lb">Log</span>
+        </button>
+        <button class="dd-action" id="d-hero-fav">
+          <span class="em">${d.favorite?'★':'☆'}</span><span class="lb">${d.favorite?'Favorite':'Favorite'}</span>
+        </button>
+        <button class="dd-action danger" id="d-hero-delete">
+          <span class="em">🗑</span><span class="lb">Delete</span>
+        </button>
+      </div>
+    ` : ''}
     <div class="row-2" style="margin-bottom:16px; align-items:start">
       <div class="field"><label>Servings this makes</label><div class="input"><input type="text" inputmode="decimal" autocomplete="off" autocorrect="off" spellcheck="false" id="d-servings" value="${esc(String(d.servings).replace('.', getDecimalSep()))}"></div><span class="hint">Portions yielded</span></div>
       <div class="field"><label>Total prepared weight</label><div class="input"><input type="text" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" id="d-total-weight" value="${esc(String(d.total_weight_g ?? ''))}" placeholder="optional"><div class="unit">g</div></div><span class="hint">After cooking · optional</span></div>
@@ -4514,6 +4583,18 @@ function renderDishForm(isEdit) {
     if (perEl) perEl.textContent = `P${round0(xp/xsvs)} · F${round0(xf/xsvs)} · C${round0(xc/xsvs)} · ${round0(xk/xsvs)} kcal`;
     if (totEl) totEl.textContent = `P${round0(xp)} · F${round0(xf)} · C${round0(xc)} · ${round0(xk)} kcal`;
     if (totLab) totLab.textContent = `Recipe total (${xsvs} serving${xsvs==1?'':'s'})`;
+    // Also keep the MacroFactor hero strip in sync
+    const perPx = xp/xsvs, perFx = xf/xsvs, perCx = xc/xsvs, perKx = xk/xsvs;
+    const pk = perPx*4, pf = perFx*9, pc = perCx*4;
+    const total = pk + pf + pc || 1;
+    const setText = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
+    setText('d-hero-kcal-val', round0(perKx));
+    setText('d-hero-pct-p', `${Math.round(100*pk/total)}%`);
+    setText('d-hero-pct-f', `${Math.round(100*pf/total)}%`);
+    setText('d-hero-pct-c', `${Math.round(100*pc/total)}%`);
+    setText('d-hero-g-p', `${round0(perPx)}g`);
+    setText('d-hero-g-f', `${round0(perFx)}g`);
+    setText('d-hero-g-c', `${round0(perCx)}g`);
   }
 
   // Wire inputs
@@ -4521,6 +4602,46 @@ function renderDishForm(isEdit) {
   document.getElementById('d-name').addEventListener('input',e=>d.name=e.target.value);
   const iconEl = document.getElementById('d-icon');
   if (iconEl) iconEl.addEventListener('input', e => { d.icon = e.target.value.trim(); });
+
+  // Hero action row (only present in edit mode)
+  const hPrep = document.getElementById('d-hero-prepare');
+  if (hPrep) hPrep.addEventListener('click', () => {
+    if (!hasPrepSteps) return;
+    closeSheet();
+    // Need the dish object with all fields — just use the original passed-in 'dish'
+    setTimeout(() => openDishPreparation(dish), 150);
+  });
+  const hLog = document.getElementById('d-hero-log');
+  if (hLog) hLog.addEventListener('click', () => {
+    if (!hasIngredients) return;
+    closeSheet();
+    // Open meal composer and preselect this dish
+    setTimeout(() => {
+      openMealComposer(null, {});
+      setTimeout(() => {
+        mcSource = 'dishes';
+        pickDish(dish.id);
+      }, 150);
+    }, 100);
+  });
+  const hFav = document.getElementById('d-hero-fav');
+  if (hFav) hFav.addEventListener('click', () => {
+    d.favorite = !d.favorite;
+    hFav.querySelector('.em').textContent = d.favorite ? '★' : '☆';
+    // Also update the toggle at the bottom of the form if it's visible
+    const btm = document.getElementById('d-fav');
+    if (btm) btm.classList.toggle('on', d.favorite);
+  });
+  const hDel = document.getElementById('d-hero-delete');
+  if (hDel) hDel.addEventListener('click', async () => {
+    if (!confirm(`Delete "${d.name || 'this dish'}"?`)) return;
+    const { error } = await sb.from('recipes').delete().eq('id', d.id);
+    if (error) { toast('Delete failed: ' + error.message); return; }
+    toast('Deleted');
+    closeSheet();
+    dishesCache = await fetchDishes();
+    if (currentTab === 'dishes') renderDishList();
+  });
   // Allow ',' or '.' as decimal separator in all numeric dish fields
   const cleanDecimalStr = (raw) => raw.replace(/[^0-9.,]/g, '').replace(/[.,].*?([.,])/g, '$1');
   const cleanIntegerStr = (raw) => raw.replace(/[^0-9]/g, '');
