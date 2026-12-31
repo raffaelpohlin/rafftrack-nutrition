@@ -450,6 +450,17 @@ body.has-bulk-selection .tab-content { padding-bottom:160px; }
 .meals-bulk-btn.danger { background:#FFFFFF; color:var(--stop); }
 .meals-bulk-btn.danger:hover { background:#F5F5F5; }
 
+/* Groceries — bulk haul list */
+.gr-bulk-head { display:grid; grid-template-columns:1fr 100px 32px; gap:6px; margin-bottom:6px; padding:0 4px; }
+.gb-nm-lb, .gb-qty-lb { font-size:11px; font-weight:800; color:var(--muted); letter-spacing:0.08em; text-transform:uppercase; }
+.gr-bulk-rows { display:flex; flex-direction:column; gap:6px; max-height:52vh; overflow-y:auto; padding-right:2px; }
+.gr-bulk-row { display:grid; grid-template-columns:1fr 100px 32px; gap:6px; align-items:center; }
+.gb-nm, .gb-qty { background:var(--surface); border:1.5px solid var(--line); border-radius:var(--r-control); color:var(--text); font:inherit; font-size:14px; padding:10px 12px; outline:none; min-height:40px; }
+.gb-nm:focus, .gb-qty:focus { border-color:var(--primary); }
+.gb-qty { font-family:var(--mono); font-weight:700; text-align:center; }
+.gb-rm { background:transparent; border:0; color:var(--muted); font-size:14px; cursor:pointer; padding:4px; }
+.gb-rm:hover { color:var(--stop); }
+
 /* Dish detail view (MacroFactor-style) */
 .dd-hero { display:flex; align-items:center; gap:12px; margin-bottom:18px; }
 .dd-hero-icon { width:56px; height:56px; border-radius:var(--r-box); background:var(--primary-soft); color:var(--primary); display:grid; place-items:center; font-size:30px; flex-shrink:0; }
@@ -8539,15 +8550,17 @@ async function renderGroceries() {
       <button class="page-back" id="page-back-btn" aria-label="Back"><iconify-icon icon="fluent:chevron-left-20-filled"></iconify-icon></button>
       <div style="flex:1"><div class="app-title">Groceries</div><div class="app-sub" id="gr-sub">Loading…</div></div>
     </div>
-    <div class="kitchen-cta">
+    <div class="kitchen-cta" style="display:grid; grid-template-columns:1fr 1fr; gap:8px">
       <button class="btn btn-primary" id="gr-add"><iconify-icon icon="fluent:add-20-filled"></iconify-icon> Add item</button>
-      <button class="btn btn-secondary" id="gr-from-plan">From next week's plan</button>
+      <button class="btn btn-secondary" id="gr-bulk"><iconify-icon icon="fluent:list-rtl-20-filled"></iconify-icon> Quick haul list</button>
     </div>
+    <div style="margin-bottom:16px"><button class="btn btn-ghost btn-small btn-block" id="gr-from-plan">From next week's plan</button></div>
     <div id="gr-content"><div class="loading" style="min-height:40vh">Loading</div></div>
   </div>${tabBarHTML()}`;
   wireTabBar();
   wireBackBtn('food');
   document.getElementById('gr-add').addEventListener('click', () => openGroceryItemForm(null));
+  document.getElementById('gr-bulk').addEventListener('click', openGroceryBulkAdd);
   document.getElementById('gr-from-plan').addEventListener('click', generateGroceriesFromPlan);
   groceriesCache = await fetchGroceries();
   renderGroceriesContent();
@@ -8637,7 +8650,134 @@ async function toggleGroceryDone(id) {
   if (error) { toast('Update failed: ' + error.message); return; }
   g.done = newDone;
   g.done_at = newDone ? new Date().toISOString() : null;
+
+  // When a grocery item gets TICKED OFF ('I put it in the cart'), auto-stock
+  // the Kitchen with it. Uses the grocery's zone as the pantry location, or
+  // infers it from the matching food's category, or falls back to 'pantry_oven'.
+  // If a pantry row already exists for the same name, just refreshes its qty
+  // and status; no duplicate rows.
+  if (newDone) {
+    try { await stockPantryFromGrocery(g); } catch (e) { console.error('[grocery] stock', e); }
+  }
   renderGroceriesContent();
+}
+
+// Infer a pantry location from the item name using the food/category map.
+function inferPantryLocation(name) {
+  const n = (name || '').toLowerCase();
+  // Fridge fast path
+  if (/milk|yogurt|cheese|butter|cream|skyr|quark|egg|ham|salami|prosciutto|bacon|chicken|beef|pork|fish|salmon|tuna|shrimp|lettuce|spinach|kale|arugula|tomato|cucumber|pepper|zucchini|courgette/i.test(n)) return 'fridge';
+  // Freezer
+  if (/frozen|ice cream|ice-cream|gelato/i.test(n)) return 'freezer';
+  // Bar / sweets
+  if (/wine|beer|spirit|whisky|whiskey|vodka|gin|rum|tequila|liqueur/i.test(n)) return 'at_home_other';
+  // Everything shelf-stable → pantry
+  return 'pantry_oven';
+}
+
+// Quick bulk-add — a short grid the user fills in before heading to the store.
+// Each visible row is [name · qty]. + Add row adds another; Save flushes the
+// non-empty rows into grocery_items in one insert so they land in the list
+// ready to be ticked off (which stocks the pantry).
+let _bulkRows = [];
+function openGroceryBulkAdd() {
+  _bulkRows = [ {name:'', qty:''}, {name:'', qty:''}, {name:'', qty:''}, {name:'', qty:''}, {name:'', qty:''} ];
+  renderGroceryBulkAdd();
+}
+function renderGroceryBulkAdd() {
+  openSheet(`<div class="sheet-handle"></div>
+    <div class="sheet-header"><div class="sheet-title">Quick haul list</div><button class="sheet-close" id="sheet-close">✕</button></div>
+    <div style="font-size:12px; color:var(--muted); margin-bottom:12px">Fill in what you need. Tick each row off at the store — ticked items get stocked to the kitchen automatically.</div>
+    <div class="gr-bulk-head">
+      <span class="gb-nm-lb">Food</span>
+      <span class="gb-qty-lb">Qty</span>
+    </div>
+    <div class="gr-bulk-rows" id="gr-bulk-rows">
+      ${_bulkRows.map((r, i) => `
+        <div class="gr-bulk-row">
+          <input class="gb-nm" type="text" data-idx="${i}" data-field="name" value="${esc(r.name)}" placeholder="e.g. Milk" autocomplete="off" autocorrect="off" spellcheck="false">
+          <input class="gb-qty" type="text" data-idx="${i}" data-field="qty" value="${esc(r.qty)}" placeholder="2L" autocomplete="off" autocorrect="off" spellcheck="false">
+          <button class="gb-rm" data-rm-idx="${i}" aria-label="Remove" type="button">✕</button>
+        </div>
+      `).join('')}
+    </div>
+    <button class="btn btn-ghost btn-small btn-block" id="gr-bulk-add-row" style="margin-top:8px">+ Add row</button>
+    <button class="btn btn-primary btn-block btn-lg" id="gr-bulk-save" style="margin-top:20px">Save list</button>
+  `);
+  document.getElementById('sheet-close').addEventListener('click', closeSheet);
+  document.getElementById('gr-bulk-add-row').addEventListener('click', () => {
+    _bulkRows.push({ name:'', qty:'' });
+    renderGroceryBulkAdd();
+    requestAnimationFrame(() => {
+      const nodes = document.querySelectorAll('.gr-bulk-row .gb-nm');
+      nodes[nodes.length - 1]?.focus();
+    });
+  });
+  document.querySelectorAll('.gr-bulk-rows input').forEach(inp => inp.addEventListener('input', e => {
+    const idx = Number(inp.dataset.idx);
+    const field = inp.dataset.field;
+    _bulkRows[idx][field] = inp.value;
+  }));
+  document.querySelectorAll('[data-rm-idx]').forEach(b => b.addEventListener('click', () => {
+    _bulkRows.splice(Number(b.dataset.rmIdx), 1);
+    if (_bulkRows.length === 0) _bulkRows.push({ name:'', qty:'' });
+    renderGroceryBulkAdd();
+  }));
+  document.getElementById('gr-bulk-save').addEventListener('click', async () => {
+    const clean = _bulkRows
+      .map(r => ({ name: (r.name||'').trim(), qty: (r.qty||'').trim() }))
+      .filter(r => r.name);
+    if (!clean.length) { toast('Add at least one item'); return; }
+    const btn = document.getElementById('gr-bulk-save');
+    btn.disabled = true; btn.textContent = 'Saving…';
+    const rows = clean.map(r => ({
+      user_id: currentUser.id,
+      name: r.name,
+      quantity_text: r.qty || null,
+      zone: inferPantryLocation(r.name),
+      source: 'manual',
+      done: false,
+    }));
+    const { error } = await sb.from('grocery_items').insert(rows);
+    if (error) { toast('Save failed: ' + error.message); btn.disabled = false; btn.textContent = 'Save list'; return; }
+    toast(`${rows.length} item${rows.length===1?'':'s'} added`);
+    closeSheet();
+    groceriesCache = await fetchGroceries();
+    renderGroceriesContent();
+  });
+}
+
+async function stockPantryFromGrocery(g) {
+  const name = (g.name || '').trim(); if (!name) return;
+  const location = g.zone || inferPantryLocation(name) || 'pantry_oven';
+  // Try to find a matching pantry row by name (case-insensitive).
+  const existing = (pantryCache || []).find(p => (p.name || '').toLowerCase() === name.toLowerCase());
+  const iconFn = (typeof inferFoodEmoji === 'function') ? inferFoodEmoji : (n => '📦');
+  if (existing) {
+    const payload = {
+      quantity_text: g.quantity_text || existing.quantity_text || null,
+      status: 'stocked',
+      location: existing.location || location,
+      updated_at: new Date().toISOString(),
+    };
+    const { error } = await sb.from('pantry_items').update(payload).eq('id', existing.id);
+    if (error) { console.error('[stock] update', error); return; }
+  } else {
+    const payload = {
+      user_id: currentUser.id,
+      name,
+      icon: iconFn(name) || null,
+      location,
+      quantity_text: g.quantity_text || null,
+      status: 'stocked',
+      updated_at: new Date().toISOString(),
+    };
+    const { error } = await sb.from('pantry_items').insert(payload);
+    if (error) { console.error('[stock] insert', error); return; }
+  }
+  pantryCache = await fetchPantry();
+  const loc = PANTRY_LOC_MAP[location] || { label: 'kitchen' };
+  toast(`✓ Stocked in ${loc.label.toLowerCase()}`);
 }
 
 async function deleteGrocery(id) {
