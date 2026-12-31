@@ -13,7 +13,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <!-- Build marker · logged at startup so you can confirm the PWA is on latest. -->
-<meta name="rt-build" content="2026-12-31T11:40">
+<meta name="rt-build" content="2026-12-31T17:40">
 <title>RaffTrack</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2127,6 +2127,16 @@ function tabBarHTML() {
 }
 function wireTabBar() { document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{if (t.dataset.tab===currentTab) return; if (typeof trCleanupCoachViewport === 'function') trCleanupCoachViewport(); if (t.dataset.tab!=='food') { foodViewDate=null; selectedEntries.clear(); document.getElementById('meals-bulk-portal')?.remove(); document.body.classList.remove('has-bulk-selection'); } if (t.dataset.tab!=='today') homeViewDate = null; currentTab=t.dataset.tab; saveLastTab(currentTab); foodSubTab = foodSubTab || 'foods'; renderCurrentTab();})); }
 function renderCurrentTab() {
+  // Defensive cleanup: the Coach screen locks body with .coach-open (position:
+  // fixed + overflow:hidden) so the chat doesn't scroll behind the keyboard.
+  // Normally trCleanupCoachViewport removes it on tab change / back button, but
+  // if any save path ever skips that cleanup the body stays locked and NO other
+  // screen can scroll. Force-strip it whenever we render anything that isn't
+  // Coach, as belt-and-braces.
+  if (currentTab !== 'coach') {
+    document.body.classList.remove('coach-open');
+    document.body.classList.remove('no-scroll');
+  }
   if (currentTab==='today') renderToday();
   else if (currentTab==='food') renderFood();
   else if (currentTab==='train') renderTrain();
@@ -4631,11 +4641,15 @@ function renderDishForm(isEdit) {
     renderDishForm(isEdit);
   }));
 
-  // Add ingredient
+  // Add ingredient — open the picker and bring it into view with keyboard up
   document.getElementById('d-add-ing').addEventListener('click', () => {
     dishIngPicker = { search: '', selectedFood: null, grams: 100 };
     renderDishForm(isEdit);
-    setTimeout(()=>{ const s=document.getElementById('ing-search'); if (s) s.focus(); }, 50);
+    // Focus synchronously in the same tap tick so iOS opens the keyboard
+    document.getElementById('ing-search')?.focus();
+    requestAnimationFrame(() => {
+      document.getElementById('ip-body')?.scrollIntoView({ behavior:'smooth', block:'center' });
+    });
   });
   wireIngPicker(isEdit);
 
@@ -4879,11 +4893,23 @@ function wireIngPickerBody(isEdit) {
   const add = document.getElementById('ing-add');
   if (add) add.addEventListener('click', () => {
     if (!dishIngPicker.selectedFood || !dishIngPicker.grams || dishIngPicker.grams <= 0) { toast('Enter grams'); return; }
+    const addedName = dishIngPicker.selectedFood.name || 'ingredient';
     dishDraft.items.push({ food_id: dishIngPicker.selectedFood.id, grams: dishIngPicker.grams, sort_order: dishDraft.items.length });
-    // Reset picker to search state so you can add another — full redraw here is fine, no input is focused.
+    // Reset picker to search state so you can add another.
     dishIngPicker = { search: '', selectedFood: null, grams: 100 };
     renderDishForm(isEdit);
-    requestAnimationFrame(()=>document.getElementById('ing-search')?.focus());
+    // Focus the search input SYNCHRONOUSLY inside the Add gesture so iOS keeps
+    // the keyboard open — RAF would push focus() past the gesture tick and
+    // the keyboard would stay dismissed after rendering.
+    const sEl = document.getElementById('ing-search');
+    if (sEl) sEl.focus();
+    // Scroll the picker into view inside the sheet so the next-search prompt
+    // is obvious (addition would otherwise push the picker below the fold
+    // when the ingredient list grows).
+    requestAnimationFrame(() => {
+      document.getElementById('ip-body')?.scrollIntoView({ behavior:'smooth', block:'center' });
+    });
+    toast(`✓ ${addedName} added — search for the next one`);
   });
 }
 
