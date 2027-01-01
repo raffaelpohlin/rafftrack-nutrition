@@ -13,7 +13,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <!-- Build marker · logged at startup so you can confirm the PWA is on latest. -->
-<meta name="rt-build" content="2026-12-31T17:40">
+<meta name="rt-build" content="2027-01-01T16:30">
 <title>RaffTrack</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -469,12 +469,13 @@ body.has-bulk-selection .tab-content { padding-bottom:160px; }
 .d-hero-macro-tiles { display:grid; grid-template-columns:repeat(3, 1fr); gap:4px; }
 .d-hero-macro { display:flex; flex-direction:column; align-items:center; gap:1px; padding:2px 0; border-left:1px solid var(--line); }
 .d-hero-macro:first-child { border-left:0; }
-.d-hero-macro .pct { font-size:15px; font-weight:800; font-family:var(--mono); color:var(--text); line-height:1; }
-.d-hero-macro .g { font-size:10px; color:var(--text); font-family:var(--mono); font-weight:700; }
+/* Grams = the headline number (largest). Percentage = subordinate, under it. */
+.d-hero-macro .g { font-size:16px; font-weight:800; font-family:var(--mono); color:var(--text); line-height:1; font-variant-numeric:tabular-nums; }
+.d-hero-macro .pct { font-size:10px; color:var(--muted); font-family:var(--mono); font-weight:700; }
 .d-hero-macro .lab { font-size:9px; color:var(--muted); letter-spacing:0.06em; text-transform:uppercase; font-weight:700; }
-.d-hero-macro.p .pct { color:#DC2626; }
-.d-hero-macro.f .pct { color:#CA8A04; }
-.d-hero-macro.c .pct { color:#16A34A; }
+.d-hero-macro.p .g { color:#DC2626; }
+.d-hero-macro.f .g { color:#CA8A04; }
+.d-hero-macro.c .g { color:#16A34A; }
 
 .d-hero-actions { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; margin-bottom:18px; padding-bottom:16px; border-bottom:1px solid var(--line); }
 
@@ -1693,6 +1694,9 @@ body.coach-open .tab-bar { display:none !important; }
 .tr-chat-messages { display:flex; flex-direction:column; gap:8px; margin-bottom:14px; }
 .tr-msg { padding:10px 14px; border-radius:14px; font-size:14px; line-height:1.4; max-width:85%; }
 .tr-msg.coach { background:var(--surface); border:1px solid var(--line); align-self:flex-start; border-bottom-left-radius:4px; }
+.tr-msg.coach.err { background:rgba(239,68,68,0.06); border-color:rgba(239,68,68,0.35); color:var(--text); }
+.tr-msg-retry { display:inline-block; margin-top:8px; background:var(--primary); color:var(--primary-ink); border:0; border-radius:14px; padding:6px 12px; font:inherit; font-size:12px; font-weight:800; cursor:pointer; letter-spacing:0.02em; }
+.tr-msg-retry:hover { opacity:0.88; }
 .tr-msg.user { background:var(--primary); color:var(--primary-ink); align-self:flex-end; border-bottom-right-radius:4px; font-weight:500; }
 .tr-msg.user.with-img { padding:4px; overflow:hidden; max-width:85%; }
 .tr-msg-img { display:block; width:100%; max-width:260px; max-height:360px; object-fit:contain; background:rgba(0,0,0,0.04); border-radius:10px; }
@@ -4336,9 +4340,9 @@ function renderDishForm(isEdit) {
         <div class="lab">kcal / serving</div>
       </div>
       <div class="d-hero-macro-tiles">
-        <div class="d-hero-macro p"><div class="pct" id="d-hero-pct-p">${pctP}%</div><div class="g" id="d-hero-g-p">${round0(perP)}g</div><div class="lab">Protein</div></div>
-        <div class="d-hero-macro f"><div class="pct" id="d-hero-pct-f">${pctF}%</div><div class="g" id="d-hero-g-f">${round0(perF)}g</div><div class="lab">Fat</div></div>
-        <div class="d-hero-macro c"><div class="pct" id="d-hero-pct-c">${pctC}%</div><div class="g" id="d-hero-g-c">${round0(perC)}g</div><div class="lab">Carbs</div></div>
+        <div class="d-hero-macro p"><div class="g" id="d-hero-g-p">${round0(perP)}g</div><div class="pct" id="d-hero-pct-p">${pctP}%</div><div class="lab">Protein</div></div>
+        <div class="d-hero-macro f"><div class="g" id="d-hero-g-f">${round0(perF)}g</div><div class="pct" id="d-hero-pct-f">${pctF}%</div><div class="lab">Fat</div></div>
+        <div class="d-hero-macro c"><div class="g" id="d-hero-g-c">${round0(perC)}g</div><div class="pct" id="d-hero-pct-c">${pctC}%</div><div class="lab">Carbs</div></div>
       </div>
     </div>
 
@@ -4607,7 +4611,7 @@ function renderDishForm(isEdit) {
   });
 
   // Suggested additions
-  document.querySelectorAll('[data-sug-add]').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('[data-sug-add]').forEach(b => b.addEventListener('click', async () => {
     const i = Number(b.dataset.sugAdd);
     const sug = dishStepSuggestions[i]; if (!sug) return;
     // Try to find an existing food by name (case-insensitive)
@@ -4617,9 +4621,62 @@ function renderDishForm(isEdit) {
       dishStepSuggestions.splice(i, 1);
       renderDishForm(isEdit);
       toast(`Added ${match.name}`);
-    } else {
-      // Not in the food library yet — flag it so user knows to add it in Foods tab first
-      toast(`"${sug.name}" isn't in your Foods library yet — add it there first, then re-generate`);
+      return;
+    }
+    // Not in library — ask Luca to fill in macros, insert as a new food with a
+    // 'confirm macros' hint, push it into the dish items, and keep going. No
+    // context loss; the user can tweak the food from the Foods tab later if
+    // they want more accuracy.
+    b.disabled = true; b.textContent = 'Looking up…';
+    try {
+      const { data, error } = await sb.functions.invoke('ai-food-lookup', { body: { query: sug.name } });
+      if (error || data?.error || !data) {
+        toast(`Couldn't get macros for ${sug.name}: ${(error?.message || data?.error || 'unknown')}`);
+        b.disabled = false; b.textContent = '+ Add';
+        return;
+      }
+      const foodPayload = {
+        user_id: currentUser.id,
+        name: data.name || sug.name,
+        brand: data.brand || null,
+        category: data.category || 'mixed',
+        protein_g: data.protein_g || 0,
+        fat_g: data.fat_g || 0,
+        carbs_g: data.carbs_g || 0,
+        fiber_g: data.fiber_g || 0,
+        sodium_mg: data.sodium_mg || 0,
+        alcohol_g: data.alcohol_g || 0,
+        default_serving_g: data.default_serving_g || null,
+        default_serving_label: data.default_serving_label || null,
+        icon: data.icon || null,
+        favorite: false,
+        ai_confirmed: false, // flag so it's visible the macros came from AI and may need user review
+      };
+      // Strip ai_confirmed if the foods table doesn't have the column yet.
+      const insertFood = async (body) => await sb.from('foods').insert(body).select().single();
+      let r = await insertFood(foodPayload);
+      if (r.error) {
+        const colMatch = /could not find the ['"]?(\w+)['"]? column/i.exec(r.error.message || '');
+        const missing = colMatch && colMatch[1];
+        if (missing && missing in foodPayload) {
+          const { [missing]: _, ...stripped } = foodPayload;
+          r = await insertFood(stripped);
+        }
+      }
+      if (r.error) {
+        toast(`Couldn't save ${sug.name}: ${r.error.message}`);
+        b.disabled = false; b.textContent = '+ Add';
+        return;
+      }
+      // Refresh cache, add to dish, re-render
+      foodsCache = await fetchFoods();
+      d.items.push({ food_id: r.data.id, grams: sug.grams || 0, sort_order: d.items.length });
+      dishStepSuggestions.splice(i, 1);
+      renderDishForm(isEdit);
+      toast(`✓ ${r.data.name} added · macros from Luca, confirm later`);
+    } catch (e) {
+      toast(`Lookup failed: ${e.message || e}`);
+      b.disabled = false; b.textContent = '+ Add';
     }
   }));
   document.querySelectorAll('[data-sug-x]').forEach(b => b.addEventListener('click', () => {
@@ -4671,17 +4728,32 @@ function renderDishForm(isEdit) {
       preparation_notes: d.preparation_notes || null,
       updated_at: new Date().toISOString(),
     };
+    // Resilient insert: if the deployment's recipes table doesn't have an
+    // 'icon' column yet, strip icon from the payload and retry. Same for any
+    // optional column PostgREST rejects with 'column not found'.
+    const trySave = async (body) => {
+      if (isEdit) {
+        const r = await sb.from('recipes').update(body).eq('id', d.id);
+        return { error: r.error, data: { id: d.id } };
+      }
+      return await sb.from('recipes').insert(body).select().single();
+    };
     let dishId;
-    if (isEdit) {
-      const r = await sb.from('recipes').update(payload).eq('id', d.id);
-      if (r.error) { toast('Save failed: '+r.error.message); return null; }
-      dishId = d.id;
-      await sb.from('recipe_items').delete().eq('recipe_id', d.id);
-    } else {
-      const r = await sb.from('recipes').insert(payload).select().single();
-      if (r.error) { toast('Save failed: '+r.error.message); return null; }
-      dishId = r.data.id;
+    let r = await trySave(payload);
+    if (r.error) {
+      const msg = (r.error.message || '').toLowerCase();
+      // PostgREST 'could not find the X column' → drop that column and retry
+      const colMatch = /could not find the ['"]?(\w+)['"]? column/i.exec(r.error.message || '');
+      const missingCol = colMatch && colMatch[1];
+      if (missingCol && missingCol in payload && missingCol !== 'name' && missingCol !== 'user_id') {
+        console.warn(`[dish-save] '${missingCol}' column missing, retrying without it`);
+        const { [missingCol]: _, ...strippedPayload } = payload;
+        r = await trySave(strippedPayload);
+      }
     }
+    if (r.error) { toast('Save failed: '+r.error.message); return null; }
+    dishId = isEdit ? d.id : r.data.id;
+    if (isEdit) await sb.from('recipe_items').delete().eq('recipe_id', d.id);
     const itemRows = d.items.map((it, i) => ({
       recipe_id: dishId, food_id: it.food_id, grams: it.grams, sort_order: i, notes: it.notes || null,
     }));
@@ -7034,20 +7106,36 @@ async function init() {
   // refresh token survives app reloads and silently refreshes the access
   // token when it expires. Just ask for the current session.
   const { data: { session } } = await sb.auth.getSession();
-  if (session) { currentUser = session.user; renderCurrentTab(); return; }
+  if (session) { currentUser = session.user; _hadSessionAtBoot = true; renderCurrentTab(); return; }
   renderLogin();
 }
+// SIGNED_IN fires on every session restore too (app reopen, token refresh),
+// not just fresh logins. Previously we reset currentTab='today' on every
+// SIGNED_IN, which clobbered the last-tab persistence — so reopening the PWA
+// always dropped you on Home even though your last tab was Coach.
+// _hadSessionAtBoot is set by init() when it finds an existing session; any
+// SIGNED_IN event after that is either a token refresh or a genuine new login.
+// We distinguish them by checking if currentUser was already set before the
+// event: if it was, it's a refresh (no reset); if not, it's a fresh login.
+let _hadSessionAtBoot = false;
 sb.auth.onAuthStateChange(async (event, session) => {
   if (event === 'SIGNED_IN' && session) {
+    const hadUser = !!currentUser;
     history.replaceState(null,'', window.location.pathname + window.location.search);
-    currentUser = session.user; currentTab = 'today';
-    // Reset Train module cache so the new user's data loads fresh
+    currentUser = session.user;
+    // Session restore / token refresh: init() already rendered the persisted
+    // last tab, or we're refreshing a token while the user's on some tab.
+    // Either way, DON'T clobber currentTab.
+    if (hadUser || _hadSessionAtBoot) return;
+    // Genuine new login from the login screen → start on Home, reset Train cache
+    currentTab = 'today';
     trLoaded = false; trLoadingPromise = null;
     trSessions = []; trPresets = []; trMemory = JSON.parse(JSON.stringify(TR_DEFAULT_MEMORY));
     trTimerCfg = { ...TR_DEFAULT_TIMER }; trMemoryIdMap = {}; trChatMessages = []; trChatConfirm = null;
     renderCurrentTab(); toast('Signed in');
   } else if (event === 'SIGNED_OUT') {
     currentUser = null;
+    _hadSessionAtBoot = false;  // the next SIGNED_IN is a genuine login, not a restore
     trLoaded = false; trLoadingPromise = null; trSessions = []; trPresets = []; trMemory = JSON.parse(JSON.stringify(TR_DEFAULT_MEMORY));
     trTimerCfg = { ...TR_DEFAULT_TIMER }; trMemoryIdMap = {}; trChatMessages = []; trChatConfirm = null;
     renderLogin();
@@ -7776,7 +7864,8 @@ function trRenderMsg(m) {
   }
   if (m.role === 'action') return `<div class="tr-msg action">${esc(m.text)}</div>`;
   if (m.role === 'typing') return `<div class="tr-msg coach"><span class="typing"><span></span><span></span><span></span></span></div>`;
-  return `<div class="tr-msg coach">${esc(m.text)}</div>`;
+  const retryBtn = m.retry ? `<button class="tr-msg-retry" data-coach-retry>↻ Retry</button>` : '';
+  return `<div class="tr-msg coach ${m.retry?'err':''}">${esc(m.text)}${retryBtn}</div>`;
 }
 
 // ---- Screenshot attachment: multi-image picker + staging area ----
@@ -7918,12 +8007,38 @@ function trAttachChatHandlers() {
   document.querySelectorAll('[data-tr-cf-save]').forEach(el => el.addEventListener('click', trSaveFromConfirm));
   document.querySelectorAll('[data-tr-cf-cancel]').forEach(el => el.addEventListener('click', () => { trChatConfirm = null; renderCoach(); }));
   document.querySelectorAll('[data-tr-cf-field]').forEach(el => el.addEventListener('click', () => trEditCfField(el.dataset.trCfField)));
+  // Retry button on Luca error bubbles — drop the last user message back into
+  // the flow and resend. Re-uses trSendChatMsg via trRetryLastMessage.
+  document.querySelectorAll('[data-coach-retry]').forEach(el => el.addEventListener('click', trRetryLastMessage));
   if (input) {
     // Focus only on first render so returning from confirm card doesn't hijack scroll
     input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); trSendChatMsg(); } });
     input.addEventListener('input', () => { input.style.height = '40px'; input.style.height = Math.min(input.scrollHeight, 120) + 'px'; });
   }
 }
+// Pop the last error bubble + re-send the last user message.
+async function trRetryLastMessage() {
+  // Find the last error coach message and remove it
+  for (let i = trChatMessages.length - 1; i >= 0; i--) {
+    if (trChatMessages[i].role === 'coach' && trChatMessages[i].retry) {
+      trChatMessages.splice(i, 1);
+      break;
+    }
+  }
+  // Find the last user message → re-queue its text + images as a fresh send
+  let lastUser = null;
+  for (let i = trChatMessages.length - 1; i >= 0; i--) {
+    if (trChatMessages[i].role === 'user') { lastUser = trChatMessages.splice(i, 1)[0]; break; }
+  }
+  if (!lastUser) { renderCoach(); return; }
+  // Stuff the text into the input and restore its images as staged
+  const input = document.getElementById('tr-chat-input');
+  if (input) input.value = lastUser.text || '';
+  if (Array.isArray(lastUser.images) && lastUser.images.length) trStagedImages = lastUser.images.slice();
+  renderCoach();
+  trSendChatMsg();
+}
+
 async function trSendChatMsg() {
   const input = document.getElementById('tr-chat-input'); if (!input) return;
   const text = input.value.trim();
@@ -7994,15 +8109,25 @@ async function trSendChatMsg() {
     if (ti >= 0) trChatMessages.splice(ti, 1);
 
     if (error) {
-      trChatMessages.push({ role:'coach', text: `(Coach couldn't reach the API — ${error.message || 'network'}. The Edge Function may not be deployed yet.)` });
+      trChatMessages.push({ role:'coach', text: `(Couldn't reach Luca — ${error.message || 'network'}. Tap retry below or check your connection.)`, retry: true });
       renderCoach(); return;
     }
     if (data && data.error) {
-      trChatMessages.push({ role:'coach', text: `(Coach error — ${data.error}${data.detail ? ': ' + data.detail : ''})` });
+      trChatMessages.push({ role:'coach', text: `(Luca error — ${data.error}${data.detail ? ': ' + data.detail : ''})`, retry: true });
       renderCoach(); return;
     }
-
-    trChatMessages.push({ role:'coach', text: data.text || '(No response)' });
+    if (!data || !data.text || typeof data.text !== 'string' || !data.text.trim()) {
+      // Empty response usually means the Edge Function hit Anthropic's limit,
+      // a timeout, or the API returned with no text content. Diagnostic:
+      console.warn('[coach] empty text response', data);
+      trChatMessages.push({
+        role:'coach',
+        text: `(Luca returned an empty reply — the coach API may be over quota or timed out. Tap retry or try again in a moment.)`,
+        retry: true,
+      });
+      renderCoach(); return;
+    }
+    trChatMessages.push({ role:'coach', text: data.text });
     if (data.session) {
       trChatConfirm = {
         type: data.session.type || 'Session',
