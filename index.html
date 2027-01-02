@@ -13,7 +13,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <!-- Build marker · logged at startup so you can confirm the PWA is on latest. -->
-<meta name="rt-build" content="2027-01-01T16:30">
+<meta name="rt-build" content="2027-01-02T08:30-fix1-9">
 <title>RaffTrack</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1901,9 +1901,31 @@ let trMemoryIdMap = {}; // "category:key" -> row id, for updates/deletes
 
 let trLoaded = false;
 let trLoadingPromise = null;
+let trLoadError = null;      // message of the last failed load; cleared on tab open / Try again
 
 let trView = 'home';    // home | logger | timer | library | history | build | memory
-let trSession = null;   // active logger session
+let trSession = null;   // active logger session (mirrored to localStorage, see trStoreSession)
+// The running workout is written to the phone on every change, so closing or crashing
+// the app mid-session loses nothing. Keyed per user.
+const trSessionKey = () => `rt.train.session.${currentUser?.id || ''}`;
+function trStoreSession() {
+  if (!currentUser) return;
+  try {
+    if (trSession) localStorage.setItem(trSessionKey(), JSON.stringify(trSession));
+    else localStorage.removeItem(trSessionKey());
+  } catch (e) { console.warn('[train] session not stored on device', e); }
+}
+function trRestoreSession() {
+  if (trSession || !currentUser) return;
+  try {
+    const s = JSON.parse(localStorage.getItem(trSessionKey()) || 'null');
+    if (s && Array.isArray(s.exercises)) trSession = s;
+  } catch {}
+}
+// Starting a new workout replaces an unfinished one only if the user agrees.
+function trMayStartNew() {
+  return !trSession || confirm(`"${trSession.name || 'Workout'}" is not finished. Discard it and start a new one?`);
+}
 let trTimer = { running:false, paused:false, state:'idle', round:0, phase:null, remaining:0, cameFrom:null };
 let trTimerInterval = null;
 let trAudioCtx = null;
@@ -1938,6 +1960,7 @@ function homeDate() { return homeViewDate || todayISO(); }
 function isHomeToday() { return homeDate() === todayISO(); }
 let foodViewSteps = 0;               // steps for the viewed date (so past-day logging works)
 let foodViewActivities = [];         // activities logged for the viewed date
+let viewNeatBonus = 0;               // manual NEAT bonus of the viewed date
 function foodDate() { return foodViewDate || todayISO(); }
 function isTodayViewed() { return foodDate() === todayISO(); }
 let userSettings = null;
@@ -2025,7 +2048,15 @@ function iconForDish(d) {
 
 // Utils
 function toast(msg, durationMs) { const el=document.getElementById('toast'); el.textContent=msg; el.className='toast show'; setTimeout(()=>el.className='toast', durationMs || 2800); }
-function todayISO() { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+// ---- Calendar dates: the ONLY place a date becomes 'YYYY-MM-DD' or back ----
+// Never use toISOString() for a calendar day: it converts to UTC, so local midnight
+// in Italy turns into the previous day.
+function localISO(d) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function todayISO() { return localISO(new Date()); }
+// Local noon: safe from time zone and daylight-saving shifts.
+function parseISODate(iso) { const [y,m,d] = String(iso).slice(0,10).split('-').map(Number); return new Date(y, m-1, d, 12); }
+function addDaysISO(iso, n) { const d = parseISODate(iso); d.setDate(d.getDate() + n); return localISO(d); }
+function daysUntil(iso) { return Math.round((parseISODate(iso) - parseISODate(todayISO())) / 86400000); }
 function fmtDate() { return new Date().toLocaleDateString('en-GB', {weekday:'long',day:'numeric',month:'long'}); }
 function esc(s) { return String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]); }
 function kcalFromMacros(p,f,c,a=0) { return (Number(p)||0)*4 + (Number(c)||0)*4 + (Number(f)||0)*9 + (Number(a)||0)*7; }
@@ -2037,11 +2068,78 @@ function round0(x) { return Math.round(x||0); }
 function computeTEF(entries) {
   let t = 0;
   for (const e of entries) {
-    t += (e.protein_g||0) * 4 * 0.25;
-    t += (e.fat_g||0) * 9 * 0.03;
-    t += (e.carbs_g||0) * 4 * 0.08;
+    t += (Number(e.protein_g)||0) * 4 * 0.25;
+    t += (Number(e.fat_g)||0) * 9 * 0.03;
+    t += (Number(e.carbs_g)||0) * 4 * 0.08;
   }
   return t;
+}
+
+// ---- Energy: the ONLY calorie calculation. Home, Food, Balance, History and the
+// monthly report all call this, so the same day gives the same number everywhere. ----
+// TDEE = BMR + NEAT base + step NEAT + NEAT bonus + TEF + active (manual field + workouts)
+function stepNeat(steps) {
+  const thresh = userSettingsCache?.step_threshold ?? 5000;
+  return Math.floor(Math.max(0, (Number(steps) || 0) - thresh) / 1000) * 30;
+}
+function computeEnergy({ entries = [], steps = 0, manualActive = 0, workouts = [], neatBonus = 0 } = {}) {
+  const sum = k => entries.reduce((t, e) => t + (Number(e[k]) || 0), 0);
+  const protein = sum('protein_g'), fat = sum('fat_g'), carbs = sum('carbs_g'), alcohol = sum('alcohol_g');
+  const intake = Math.round(entries.reduce((t, e) => t + (e.kcal != null ? Number(e.kcal) || 0 : kcalFromMacros(e.protein_g, e.fat_g, e.carbs_g, e.alcohol_g)), 0));
+  const w = weightAvgCache || {};
+  const bmr = getEffectiveBmr(userSettingsCache, userProfileCache || {}, w.avg || w.latest);
+  const neatBase = getEffectiveNeat(userSettingsCache, bmr);
+  const neatSteps = stepNeat(steps);
+  const tef = computeTEF(entries);
+  const workoutsActive = workouts.reduce((t, a) => t + (Number(a.active_kcal) || 0), 0);
+  const active = (Number(manualActive) || 0) + workoutsActive;
+  const bonus = Number(neatBonus) || 0;
+  const tdee = Math.round(bmr + neatBase + neatSteps + bonus + tef + active);
+  return { protein, fat, carbs, alcohol, intake, bmr, neatBase, neatSteps, neatBonus: bonus, tef, workoutsActive, active, tdee, balance: intake - tdee };
+}
+async function ensureEnergyContext() {
+  if (!userSettingsCache) userSettingsCache = await fetchUserSettingsHub();
+  if (!userProfileCache) userProfileCache = await fetchUserProfile();
+  weightAvgCache = await fetchWeight14dAvg();
+}
+// Everything computeEnergy needs for each day from..to (inclusive), keyed by date.
+// Throws if food, steps or workouts can't be read: an error beats a wrong balance.
+async function fetchEnergyRange(from, to) {
+  const readEntries = async () => {
+    const all = [];
+    for (let at = 0; ; at += 1000) {   // Supabase returns at most 1000 rows per request
+      const { data, error } = await sb.from('entries').select('id, date, protein_g, fat_g, carbs_g, alcohol_g, kcal')
+        .eq('user_id', currentUser.id).gte('date', from).lte('date', to).order('id').range(at, at + 999);
+      if (error) throw error;
+      all.push(...(data || []));
+      if (!data || data.length < 1000) return all;
+    }
+  };
+  const inRange = (table, cols) => sb.from(table).select(cols).eq('user_id', currentUser.id).gte('date', from).lte('date', to);
+  const [entries, act, wk, met] = await Promise.all([
+    readEntries(), inRange('daily_activity', 'date, steps, active_kcal'), inRange('activities', '*'), inRange('daily_metrics', 'date, extra_neat_kcal'),
+  ]);
+  if (act.error) throw act.error;
+  if (wk.error) throw wk.error;
+  if (met.error) console.warn('[energy] NEAT bonus not loaded', met.error);
+  const days = {};
+  for (let d = from; d <= to; d = addDaysISO(d, 1)) days[d] = { entries: [], steps: 0, manualActive: 0, workouts: [], neatBonus: 0 };
+  for (const e of entries) days[e.date]?.entries.push(e);
+  for (const a of (act.data || [])) if (days[a.date]) { days[a.date].steps = Number(a.steps) || 0; days[a.date].manualActive = Number(a.active_kcal) || 0; }
+  for (const a of (wk.data || [])) days[a.date]?.workouts.push(a);
+  for (const m of (met.data || [])) if (days[m.date]) days[m.date].neatBonus = Number(m.extra_neat_kcal) || 0;
+  return days;
+}
+async function fetchNeatBonusForDate(date) {
+  const { data } = await sb.from('daily_metrics').select('extra_neat_kcal').eq('date', date).maybeSingle();
+  return Number(data?.extra_neat_kcal) || 0;
+}
+// Energy for the day currently shown on Home / Food.
+function viewedDayEnergy() {
+  return computeEnergy({
+    entries: todayMealsCache.flatMap(m => m.entries || []),
+    steps: foodViewSteps, manualActive: todayActiveKcal, workouts: foodViewActivities, neatBonus: viewNeatBonus,
+  });
 }
 
 // Sheet
@@ -2141,10 +2239,10 @@ function renderCurrentTab() {
     document.body.classList.remove('coach-open');
     document.body.classList.remove('no-scroll');
   }
-  if (currentTab==='today') renderToday();
-  else if (currentTab==='food') renderFood();
-  else if (currentTab==='train') renderTrain();
-  else if (currentTab==='coach') renderCoach();
+  if (currentTab==='today') return renderToday();
+  else if (currentTab==='food') return renderFood();
+  else if (currentTab==='train') { trLoadError = null; renderTrain(); }
+  else if (currentTab==='coach') { trLoadError = null; renderCoach(); }
   else if (currentTab==='me') renderMe();
   else if (currentTab==='pantry') renderPantry();
   else if (currentTab==='groceries') renderGroceries();
@@ -2172,12 +2270,12 @@ function backHeaderHTML(title, subtitle) {
     </div>
   </div>`;
 }
-function wireBackBtn(toTab = 'today') {
+function wireBackBtn(toTab = 'today', toTrainView = 'home') {
   const b = document.getElementById('page-back-btn');
   if (b) b.addEventListener('click', () => {
     // When returning to the Train tab from a sub-view (logger/timer/history/library/build/memory),
     // reset the train sub-view to 'home' so the dispatcher doesn't send us right back where we were.
-    if (toTab === 'train' && typeof trView !== 'undefined') trView = 'home';
+    if (toTab === 'train' && typeof trView !== 'undefined') trView = toTrainView;
     if (typeof trCleanupCoachViewport === 'function') trCleanupCoachViewport();
     currentTab = toTab; renderCurrentTab();
   });
@@ -2228,10 +2326,8 @@ async function saveActiveKcal(val, date) {
 //   (a) the type column is 'type' on some deployments, 'activity_type' on others.
 //   (b) activities.logged_via has a CHECK constraint whose allowed set we don't
 //       control; we try all the values the app already writes, then drop it.
-//   (c) the type column has its own CHECK constraint. Display labels like
-//       'Gym Push' or 'Skiing' fail; the DB wants a canonical form. We try
-//       the value as-is, lowercased, snake_cased (space→_), first word
-//       lowercased ('gym push' → 'gym'), and finally 'other' as a catch-all.
+//   (c) the type column has its own CHECK constraint, so display labels like 'Skiing'
+//       may need another spelling or a broad category.
 // Returns { row, error }.
 async function insertActivityWithFallback(payload, typeValue, extraCols = {}) {
   const columnAttempts = ['type', 'activity_type'];
@@ -2239,28 +2335,24 @@ async function insertActivityWithFallback(payload, typeValue, extraCols = {}) {
   const loggedViaAttempts = Array.from(new Set([
     originalLoggedVia, 'live', 'chat', 'manual', '__omit__',
   ].filter(v => v !== undefined)));
-  // Canonicalise the type for the CHECK constraint fallback chain.
-  // Order of attempts (deduplicated below):
-  //   1. the display label as given ('Skiing')
-  //   2. its lowercase / snake_case / first-word variants
-  //   3. any type value that already exists on this user's saved activities
-  //      (we know the DB accepted those, so they're guaranteed-good fallbacks)
-  //   4. a broad set of common fitness-app enum values
-  //   5. 'other' as the last-resort generic
+  // Only names that are TRUE for this activity: the label itself, its spellings, then its
+  // broad category. Never another activity. If a broad category is all the database accepts,
+  // the real label is kept in coach_context.activity_label.
   const t = String(typeValue || '').trim();
-  const existingTypes = ((typeof trSessions !== 'undefined' && trSessions) || [])
-    .map(s => s.type || s.activity_type).filter(Boolean);
-  const typeAttempts = Array.from(new Set([
-    t, t.toLowerCase(),
-    t.toLowerCase().replace(/\s+/g, '_'),
-    t.toLowerCase().split(/\s+/)[0],
-    ...existingTypes,
-    'strength','cardio','flexibility','sport','mixed',
-    'activity','workout','training','exercise',
-    'gym','run','bike','walk','swim','yoga','hiit',
-    'running','cycling','walking','swimming','skiing','hiking',
-    'other',
-  ].filter(Boolean)));
+  const low = t.toLowerCase();
+  const own = [t, low, low.replace(/\s+/g, '_'), low.split(/\s+/)[0]];
+  const kin = [
+    [/^gym|strength|lift/, ['gym', 'strength'], []],
+    [/run/, ['run', 'running'], ['cardio']],
+    [/cycl|bike/, ['bike', 'cycling', 'ride'], ['cardio']],
+    [/swim/, ['swim', 'swimming'], ['cardio']],
+    [/ski/, ['ski', 'skiing'], ['sport']],
+    [/walk|hik/, low.includes('hik') ? ['hike', 'hiking'] : ['walk', 'walking'], ['cardio']],
+    [/golf|padel|tennis|hockey/, [], ['sport']],
+  ].find(([re]) => re.test(low)) || [null, [], []];
+  const exact = new Set([...own, ...kin[1]]);
+  const typeAttempts = Array.from(new Set([...exact, ...kin[2], 'other', 'activity', 'workout', 'training', 'exercise'])).filter(Boolean);
+  const isGymSplit = /^gym\s+\S/.test(low); // 'Gym Upper' stored as 'gym' also loses detail
   // Short-circuit: if we've already discovered a working (column, logged_via)
   // pair in an earlier save this session, use that so we only vary type.
   const cached = _activityInsertCache; // { col, lv } | null
@@ -2273,6 +2365,7 @@ async function insertActivityWithFallback(payload, typeValue, extraCols = {}) {
     for (const tv of typeAttempts) {
       for (const lv of orderedLvs) {
         const body = { ...payload, [col]: tv, ...extraCols };
+        if (!exact.has(tv) || (isGymSplit && !tv.toLowerCase().startsWith('gym '))) body.coach_context = { ...(body.coach_context || {}), activity_label: t };
         if (lv === '__omit__') delete body.logged_via;
         else body.logged_via = lv;
         tried.push(`${col}='${tv}' lv='${lv}'`);
@@ -2289,7 +2382,7 @@ async function insertActivityWithFallback(payload, typeValue, extraCols = {}) {
         // logged_via CHECK → next lv (same column, same type)
         if (msg.includes('logged_via') || msg.includes('activities_logged_via_check')) continue;
         // type CHECK → next tv (abandon remaining lv for this tv)
-        if (msg.includes('activities_type_check') || (msg.includes('check constraint') && !msg.includes('logged_via'))) break;
+        if (msg.includes('activities_type_check') || msg.includes('invalid input value for enum') || (msg.includes('check constraint') && !msg.includes('logged_via'))) break;
         // column not found → next col
         if (msg.includes(col) && (msg.includes('column') || msg.includes('schema cache'))) continue columnLoop;
         // Other error: not recoverable
@@ -2307,6 +2400,9 @@ async function insertActivityWithFallback(payload, typeValue, extraCols = {}) {
 // Per-session cache of the (col, lv) pair that worked, so follow-up saves
 // start with the known-good combination instead of sweeping.
 let _activityInsertCache = null;
+
+// What the activity really was, even if the database only took a broad category.
+function activityLabel(a) { return a?.coach_context?.activity_label || a?.type || a?.activity_type || ''; }
 
 async function fetchStepsForDate(date) {
   const { data } = await sb.from('daily_activity').select('steps').eq('date', date).maybeSingle();
@@ -2346,9 +2442,9 @@ async function renderToday() {
   const firstName = (userProfileCache?.name || 'Raffael').split(' ')[0];
   // Home day switcher (same pattern as Food tab's). Null-selected = today.
   const hViewDate = homeDate();
-  const hd = new Date(hViewDate);
+  const hd = parseISODate(hViewDate);
   const hCanForward = hViewDate < todayISO();
-  const hPrevISO = (iso => { const x = new Date(iso); x.setDate(x.getDate()-1); return x.toISOString().slice(0,10); })(todayISO());
+  const hPrevISO = addDaysISO(todayISO(), -1);
   const hDayLabel = isHomeToday()
     ? `Today · ${hd.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}`
     : (hViewDate === hPrevISO ? `Yesterday · ${hd.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}` : hd.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}));
@@ -2476,14 +2572,12 @@ async function renderToday() {
 
   // Day-switcher wires: ‹ / today / ›
   document.getElementById('hd-prev').addEventListener('click', () => {
-    const x = new Date(hViewDate); x.setDate(x.getDate()-1);
-    homeViewDate = x.toISOString().slice(0,10);
+    homeViewDate = addDaysISO(hViewDate, -1);
     renderToday();
   });
   document.getElementById('hd-next').addEventListener('click', () => {
     if (!hCanForward) return;
-    const x = new Date(hViewDate); x.setDate(x.getDate()+1);
-    homeViewDate = x.toISOString().slice(0,10);
+    homeViewDate = addDaysISO(hViewDate, +1);
     if (homeViewDate >= todayISO()) homeViewDate = null;
     renderToday();
   });
@@ -2525,6 +2619,9 @@ async function renderToday() {
     todayActiveKcal = await fetchActiveKcalForDate(viewDate);
     todayMealsCache = await fetchMealsForDate(viewDate);
     todayMetricsCache = await fetchTodayMetrics();
+    foodViewSteps = await fetchStepsForDate(viewDate);
+    foodViewActivities = await fetchActivitiesForDate(viewDate);
+    viewNeatBonus = await fetchNeatBonusForDate(viewDate);
 
     recomputeTodayKPIs();
     // Hydrate week strip from training sessions (if loaded)
@@ -2540,7 +2637,7 @@ function hydrateHomeWeek() {
   const cells = container.querySelectorAll('.week-day');
   for (let i = 0; i < 7; i++) {
     const d = new Date(monday); d.setDate(monday.getDate()+i);
-    const iso = d.toISOString().slice(0,10);
+    const iso = localISO(d);
     const done = (trSessions || []).find(s => s.date === iso);
     const dot = cells[i]?.querySelector('.dot');
     if (!dot) continue;
@@ -2606,23 +2703,8 @@ function lucaAvatarSVG(size) {
 }
 
 function recomputeTodayKPIs() {
-  // Aggregate intake from today's entries
   const entries = todayMealsCache.flatMap(m => m.entries || []);
-  const protein = entries.reduce((s,e)=>s+(e.protein_g||0),0);
-  const fat = entries.reduce((s,e)=>s+(e.fat_g||0),0);
-  const carbs = entries.reduce((s,e)=>s+(e.carbs_g||0),0);
-  const intakeKcal = entries.reduce((s,e)=>s+(e.kcal||0),0);
-
-  // Compute TDEE using Me-tab settings (BMR formula + NEAT mode)
-  const wAvg = weightAvgCache || { avg:null, latest:null };
-  const bmrWeight = wAvg.avg || wAvg.latest;
-  const bmr = getEffectiveBmr(userSettingsCache, userProfileCache, bmrWeight);
-  const neatBase = getEffectiveNeat(userSettingsCache, bmr);
-  const neatBonus = Number(todayMetricsCache?.extra_neat_kcal) || 0;
-  const tef = computeTEF(entries);
-  const active = todayActiveKcal;
-  const tdee = bmr + neatBase + neatBonus + tef + active;
-  const balance = intakeKcal - tdee;
+  const { protein, fat, carbs, intake: intakeKcal, tdee, balance } = viewedDayEnergy();
 
   // Build the 4 hub cards
   const grid = document.getElementById('hub-grid');
@@ -2773,13 +2855,9 @@ function renderBulkBar() {
   bar.querySelector('#meals-bulk-del')?.addEventListener('click', bulkDeleteEntries);
 }
 
+// Redraw the screen the user is on after meals changed.
 async function refreshCurrentMeals() {
-  if (currentTab === 'food') {
-    todayMealsCache = await fetchMealsForDate(foodDate());
-    renderFood();
-  } else {
-    await renderToday();
-  }
+  await renderCurrentTab();
 }
 
 function getSelectedEntryObjects() {
@@ -2845,7 +2923,7 @@ async function getOrCreateMeal(date, slot) {
 
 function prettyDateShort(iso) {
   const t = todayISO();
-  const yest = new Date(Date.now() - 86400000).toISOString().slice(0,10);
+  const yest = addDaysISO(t, -1);
   if (iso === t) return 'Today';
   if (iso === yest) return 'Yesterday';
   const d = new Date(iso + 'T00:00:00');
@@ -2858,7 +2936,7 @@ function openDestinationPicker(verb, count, onPick) {
   const todayStr = todayISO();
   const days = [];
   for (let i = -3; i <= 3; i++) {
-    const d = new Date(Date.now() + i * 86400000).toISOString().slice(0,10);
+    const d = addDaysISO(todayStr, i);
     days.push(d);
   }
   let pickedDate = viewing;
@@ -2965,24 +3043,22 @@ async function openEntryEdit(entryId) {
   document.getElementById('sheet-close').addEventListener('click', closeSheet);
   const inp = document.getElementById('ee-amt');
   const prev = document.getElementById('ee-preview');
+  const MACROS = ['protein_g', 'fat_g', 'carbs_g', 'alcohol_g', 'fiber_g', 'sodium_mg'];
   const compute = (v) => {
-    if (isDish) {
-      const dish = dishesCache.find(d => d.id === entry.recipe_id);
-      if (!dish) return { p:0,f:0,c:0,k:0 };
-      const m = computeDishMacros(dish, v);
-      return { p:m.protein_g, f:m.fat_g, c:m.carbs_g, k:kcalFromMacros(m.protein_g,m.fat_g,m.carbs_g,m.alcohol_g) };
-    } else {
-      const g = isServings && food?.default_serving_g ? v * food.default_serving_g : v;
-      const m = computeEntryMacros(food, g);
-      return { p:m.protein_g, f:m.fat_g, c:m.carbs_g, k:kcalFromMacros(m.protein_g,m.fat_g,m.carbs_g,m.alcohol_g) };
-    }
+    const dish = isDish ? dishesCache.find(d => d.id === entry.recipe_id) : null;
+    let m;
+    if (dish) m = computeDishMacros(dish, v);
+    else if (food) m = computeEntryMacros(food, isServings && food.default_serving_g ? v * food.default_serving_g : v);
+    // Food or dish was deleted from the library: scale what was logged
+    else m = Object.fromEntries(MACROS.map(k => [k, (Number(entry[k]) || 0) * (currentValue ? v / currentValue : 1)]));
+    return { ...m, k: kcalFromMacros(m.protein_g, m.fat_g, m.carbs_g, m.alcohol_g) };
   };
   const renderPrev = () => {
     const v = parseDecimal(inp.value);
     const m = compute(v);
-    prev.innerHTML = `<div class="ee-prev-row"><span class="k">Protein</span><span class="v">${round0(m.p)}<small>g</small></span></div>
-      <div class="ee-prev-row"><span class="k">Fat</span><span class="v">${round0(m.f)}<small>g</small></span></div>
-      <div class="ee-prev-row"><span class="k">Carbs</span><span class="v">${round0(m.c)}<small>g</small></span></div>
+    prev.innerHTML = `<div class="ee-prev-row"><span class="k">Protein</span><span class="v">${round0(m.protein_g)}<small>g</small></span></div>
+      <div class="ee-prev-row"><span class="k">Fat</span><span class="v">${round0(m.fat_g)}<small>g</small></span></div>
+      <div class="ee-prev-row"><span class="k">Carbs</span><span class="v">${round0(m.carbs_g)}<small>g</small></span></div>
       <div class="ee-prev-row"><span class="k">Calories</span><span class="v primary">${round0(m.k)}<small>kcal</small></span></div>`;
   };
   renderPrev();
@@ -3000,10 +3076,11 @@ async function openEntryEdit(entryId) {
     // NOTE: entries.kcal is a generated column — Supabase refuses any explicit
     // write to it. The DB computes it from the macros we send.
     const payload = {
-      protein_g: round1(m.p), fat_g: round1(m.f), carbs_g: round1(m.c),
+      protein_g: round1(m.protein_g), fat_g: round1(m.fat_g), carbs_g: round1(m.carbs_g),
+      alcohol_g: round1(m.alcohol_g), fiber_g: round1(m.fiber_g), sodium_mg: round0(m.sodium_mg),
     };
     if (isDish) payload.servings = round1(v);
-    else if (isServings) { payload.servings = round1(v); payload.grams = round1(v * (food?.default_serving_g || 0)); }
+    else if (isServings) { payload.servings = round1(v); if (food?.default_serving_g) payload.grams = round1(v * food.default_serving_g); else if (entry.grams) payload.grams = round1(entry.grams * v / currentValue); }
     else payload.grams = round1(v);
     const { error } = await sb.from('entries').update(payload).eq('id', entryId);
     if (error) { toast('Save failed: ' + error.message); return; }
@@ -3028,13 +3105,7 @@ async function bulkDeleteEntries() {
   }
   toast(`Deleted ${ids.length} item${ids.length===1?'':'s'}`);
   selectedEntries.clear();
-  // Re-fetch and re-render the current view's meals (Home or Food)
-  if (currentTab === 'food') {
-    todayMealsCache = await fetchMealsForDate(foodDate());
-    renderFood();
-  } else {
-    await renderToday();
-  }
+  await refreshCurrentMeals();
 }
 
 function openDishFromMeal(mealId) {
@@ -3091,7 +3162,7 @@ async function deleteEntry(id) {
   if (!confirm('Remove this item?')) return;
   const {error}=await sb.from('entries').delete().eq('id',id);
   if (error) { toast('Failed'); return; }
-  toast('Removed'); await renderToday();
+  toast('Removed'); await refreshCurrentMeals();
 }
 
 // ====== Foods tab (all raw foods) ======
@@ -3834,9 +3905,7 @@ async function fetchPantry() {
 function deriveStatus(item) {
   if (item.status === 'out') return 'out';
   if (item.expiry_date) {
-    const today = new Date(); today.setHours(0,0,0,0);
-    const exp = new Date(item.expiry_date);
-    const daysLeft = Math.ceil((exp - today) / (1000*60*60*24));
+    const daysLeft = daysUntil(item.expiry_date);
     if (daysLeft < 0) return 'out';
     if (daysLeft <= 3) return 'expiring';
   }
@@ -3845,9 +3914,8 @@ function deriveStatus(item) {
 
 function formatExpiry(dateStr) {
   if (!dateStr) return '';
-  const today = new Date(); today.setHours(0,0,0,0);
-  const exp = new Date(dateStr);
-  const d = Math.ceil((exp - today) / (1000*60*60*24));
+  const exp = parseISODate(dateStr);
+  const d = daysUntil(dateStr);
   if (d < 0) return `expired ${-d}d ago`;
   if (d === 0) return 'expires today';
   if (d === 1) return 'expires tomorrow';
@@ -4285,6 +4353,36 @@ function openDishForm(dish, opts={}) {
 }
 let dishStepSuggestions = [];
 
+// Swap a dish's ingredients without a moment where a failure can lose them: write the new
+// rows first, remove the old ones only once that worked. Returns an error or null.
+async function replaceDishItems(dishId, rows, hasOld) {
+  const items = () => sb.from('recipe_items');
+  if (!hasOld) return (await items().insert(rows)).error;
+  const { data: old, error: readErr } = await items().select('*').eq('recipe_id', dishId);
+  if (readErr) return readErr;
+  const oldIds = (old || []).map(r => r.id).filter(Boolean);
+  if (oldIds.length === (old || []).length) {
+    const { data: added, error } = await items().insert(rows).select('id');
+    if (!error) {
+      if (!oldIds.length) return null;
+      const { error: delErr } = await items().delete().in('id', oldIds);
+      if (!delErr) return null;
+      await items().delete().in('id', (added || []).map(r => r.id)); // undo, else ingredients count twice
+      return delErr;
+    }
+    if (error.code !== '23505') return error; // old rows untouched
+  }
+  // The table allows an ingredient only once per dish: clear first, put the old rows back on failure
+  const { error: delErr } = await items().delete().eq('recipe_id', dishId);
+  if (delErr) return delErr;
+  const { error } = await items().insert(rows);
+  if (error && old.length) {
+    const { error: backErr } = await items().insert(old);
+    if (backErr) return { message: error.message + ' (restoring the old ingredients failed too)' };
+  }
+  return error;
+}
+
 // Called from meal composer draft when user taps "Save as dish"
 function openDishFromDraft() {
   const foodItems = mealDraft.items.filter(it => it.type === 'food');
@@ -4501,20 +4599,19 @@ function renderDishForm(isEdit) {
   if (hPrep) hPrep.addEventListener('click', () => {
     if (!hasPrepSteps) return;
     closeSheet();
-    // Need the dish object with all fields — just use the original passed-in 'dish'
-    setTimeout(() => openDishPreparation(dish), 150);
+    setTimeout(() => openDishPreparation({ ...d }), 150);
   });
   const hLog = document.getElementById('d-hero-log');
   if (hLog) hLog.addEventListener('click', () => {
     if (!hasIngredients) return;
     closeSheet();
     // Open meal composer and preselect this dish
-    setTimeout(() => {
-      openMealComposer(null, {});
-      setTimeout(() => {
-        mcSource = 'dishes';
-        pickDish(dish.id);
-      }, 150);
+    setTimeout(async () => {
+      await openMealComposer(null, {});
+      if (!mealDraft) return;
+      mcSource = 'dishes';
+      renderMealComposer();
+      pickDish(d.id);
     }, 100);
   });
   const hFav = document.getElementById('d-hero-fav');
@@ -4753,13 +4850,16 @@ function renderDishForm(isEdit) {
     }
     if (r.error) { toast('Save failed: '+r.error.message); return null; }
     dishId = isEdit ? d.id : r.data.id;
-    if (isEdit) await sb.from('recipe_items').delete().eq('recipe_id', d.id);
     const itemRows = d.items.map((it, i) => ({
       recipe_id: dishId, food_id: it.food_id, grams: it.grams, sort_order: i, notes: it.notes || null,
     }));
-    if (itemRows.length) {
-      const r = await sb.from('recipe_items').insert(itemRows);
-      if (r.error) { toast('Items save failed: '+r.error.message); console.error(r.error); return null; }
+    const itemsError = await replaceDishItems(dishId, itemRows, isEdit);
+    if (itemsError) {
+      console.error('[dish-save] items', itemsError);
+      // A new dish without ingredients is useless, and saving again would duplicate it
+      if (!isEdit) await sb.from('recipes').delete().eq('id', dishId);
+      toast(`Ingredients not saved${isEdit ? ', previous ones kept' : ''}: ${itemsError.message}`, 6000);
+      return null;
     }
     return dishId;
   }
@@ -5030,9 +5130,9 @@ function renderMealComposer() {
   // Show the date this draft is logging TO (defaults to today; set when Food's day
   // switcher opened the composer on a past day).
   const draftDateISO = mealDraft.date || todayISO();
-  const draftD = new Date(draftDateISO);
+  const draftD = parseISODate(draftDateISO);
   const todayVal = todayISO();
-  const yesterdayVal = (()=>{ const x = new Date(); x.setDate(x.getDate()-1); return x.toISOString().slice(0,10); })();
+  const yesterdayVal = addDaysISO(todayVal, -1);
   let dateLbl;
   if (draftDateISO === todayVal) dateLbl = fmtDate();
   else if (draftDateISO === yesterdayVal) dateLbl = `Yesterday · ${draftD.toLocaleDateString('en-GB',{day:'numeric',month:'long'})}`;
@@ -5760,24 +5860,28 @@ async function logMeal() {
   const { error: ee } = await sb.from('entries').insert(entries);
   if (ee) { toast('Entries failed: '+ee.message); await sb.from('meals').delete().eq('id', meal.id); if (logBtn) logBtn.disabled=false; return; }
 
-  // Bump usage counters (fire-and-forget)
-  const foodCounts = {}, dishCounts = {};
+  // Bump usage counters in the background. A Supabase query is only sent once it is awaited.
+  const bump = async (table, cache, id) => {
+    const row = cache.find(x => x.id === id); if (!row) return;
+    row.used_count = (row.used_count || 0) + mealDraftCounts[id];
+    let { error } = await sb.from(table).update({ used_count: row.used_count, last_used_at: new Date().toISOString() }).eq('id', id);
+    if (error) ({ error } = await sb.from(table).update({ used_count: row.used_count }).eq('id', id));
+    if (error) console.warn('[used_count]', table, error);
+  };
+  const mealDraftCounts = {};
+  const usedIn = { foods: new Set(), recipes: new Set() };
   mealDraft.items.forEach(it => {
-    if (it.type === 'food') foodCounts[it.food_id] = (foodCounts[it.food_id]||0) + 1;
-    else dishCounts[it.recipe_id] = (dishCounts[it.recipe_id]||0) + 1;
+    const id = it.type === 'food' ? it.food_id : it.type === 'dish' ? it.recipe_id : null;
+    if (!id) return; // photo items have no library entry
+    mealDraftCounts[id] = (mealDraftCounts[id] || 0) + 1;
+    usedIn[it.type === 'food' ? 'foods' : 'recipes'].add(id);
   });
-  for (const [id, n] of Object.entries(foodCounts)) {
-    const f = foodsCache.find(x=>x.id===id);
-    if (f) { sb.from('foods').update({ used_count: (f.used_count||0)+n, last_used_at: new Date().toISOString() }).eq('id', id); f.used_count = (f.used_count||0)+n; }
-  }
-  for (const [id, n] of Object.entries(dishCounts)) {
-    const d = dishesCache.find(x=>x.id===id);
-    if (d) { sb.from('recipes').update({ used_count: (d.used_count||0)+n, last_used_at: new Date().toISOString() }).eq('id', id); d.used_count = (d.used_count||0)+n; }
-  }
+  usedIn.foods.forEach(id => bump('foods', foodsCache, id));
+  usedIn.recipes.forEach(id => bump('recipes', dishesCache, id));
 
   const slotLbl = SLOT_MAP[mealDraft.slot].label;
   const loggedToDate = date;
-  toast(`Logged ${mealDraft.items.length} to ${slotLbl}${loggedToDate !== todayISO() ? ` · ${new Date(loggedToDate).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}` : ''}`);
+  toast(`Logged ${mealDraft.items.length} to ${slotLbl}${loggedToDate !== todayISO() ? ` · ${parseISODate(loggedToDate).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}` : ''}`);
   closeMealComposer();
   // Return to the tab the user was on. If Food, stay on the day they logged to.
   if (currentTab === 'food') {
@@ -5785,7 +5889,7 @@ async function logMeal() {
     else foodViewDate = null;
     await renderFood();
   } else {
-    await renderToday();
+    await refreshCurrentMeals();
   }
 }
 
@@ -5895,8 +5999,7 @@ function getEffectiveNeat(settings, bmr) {
 // 14-day rolling weight average from daily_metrics
 async function fetchWeight14dAvg() {
   const end = todayISO();
-  const startDate = new Date(); startDate.setDate(startDate.getDate() - 14);
-  const start = startDate.toISOString().slice(0,10);
+  const start = addDaysISO(end, -14);
   const { data } = await sb.from('daily_metrics')
     .select('date, bodyweight_kg')
     .gte('date', start).lte('date', end)
@@ -5920,13 +6023,13 @@ function renderPhaseBadge() {
   const ph = PHASE_MAP[s.current_phase];
   let weekTxt = '';
   if (s.current_phase_start) {
-    const diff = Math.floor((new Date() - new Date(s.current_phase_start)) / 86400000);
+    const diff = -daysUntil(s.current_phase_start);
     const wk = Math.floor(diff / 7) + 1;
     weekTxt = ` <span class="sep">·</span> week ${wk}`;
   }
   let eventTxt = '';
   if (p && p.event_target && p.event_date) {
-    const days = Math.ceil((new Date(p.event_date) - new Date()) / 86400000);
+    const days = daysUntil(p.event_date);
     if (days >= 0) {
       const wks = Math.round(days / 7);
       eventTxt = ` <span class="evt">· ${esc(p.event_target)} in ${wks}w</span>`;
@@ -5949,11 +6052,11 @@ async function renderFood() {
   todayMetricsCache = await fetchTodayMetrics();
   foodViewSteps = await fetchStepsForDate(viewDate);
   foodViewActivities = await fetchActivitiesForDate(viewDate);
+  viewNeatBonus = await fetchNeatBonusForDate(viewDate);
 
   // Day-switcher: previous / current / next. Future days are disabled.
-  const d = new Date(viewDate);
-  const yISO = (d2 => { const x = new Date(d2); x.setDate(x.getDate()+1); return x.toISOString().slice(0,10); });
-  const prevISO = (d2 => { const x = new Date(d2); x.setDate(x.getDate()-1); return x.toISOString().slice(0,10); });
+  const d = parseISODate(viewDate);
+  const prevISO = d2 => addDaysISO(d2, -1);
   const canGoForward = viewDate < todayISO();
   const dayLabel = isTodayViewed()
     ? `Today · ${d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}`
@@ -5999,9 +6102,9 @@ async function renderFood() {
       ${foodViewActivities.length ? `<div class="fa-workouts">
         ${foodViewActivities.map(a => `
           <div class="fa-workout">
-            <div class="fa-wk-icon">${activityIcon(a.type || a.activity_type)}</div>
+            <div class="fa-wk-icon">${activityIcon(activityLabel(a))}</div>
             <div class="fa-wk-info">
-              <div class="fa-wk-name">${esc(a.notes || a.type || a.activity_type || 'Workout')}</div>
+              <div class="fa-wk-name">${esc(a.notes || activityLabel(a) || 'Workout')}</div>
               <div class="fa-wk-meta">${a.duration_min ? `${a.duration_min} min · ` : ''}${a.active_kcal || 0} kcal</div>
             </div>
             <button class="fa-wk-del" data-del-activity="${a.id}" aria-label="Delete">✕</button>
@@ -6038,14 +6141,12 @@ async function renderFood() {
 
   // Day switcher wires
   document.getElementById('fd-prev').addEventListener('click', () => {
-    const x = new Date(viewDate); x.setDate(x.getDate()-1);
-    foodViewDate = x.toISOString().slice(0,10);
+    foodViewDate = addDaysISO(viewDate, -1);
     renderFood();
   });
   document.getElementById('fd-next').addEventListener('click', () => {
     if (!canGoForward) return;
-    const x = new Date(viewDate); x.setDate(x.getDate()+1);
-    foodViewDate = x.toISOString().slice(0,10);
+    foodViewDate = addDaysISO(viewDate, +1);
     if (foodViewDate >= todayISO()) foodViewDate = null;
     renderFood();
   });
@@ -6208,11 +6309,7 @@ function openQuickActivityForm(forDate) {
 
 function recomputeFoodKPIs() {
   const entries = todayMealsCache.flatMap(m => m.entries || []);
-  const protein = entries.reduce((s,e)=>s+(e.protein_g||0),0);
-  const fat = entries.reduce((s,e)=>s+(e.fat_g||0),0);
-  const carbs = entries.reduce((s,e)=>s+(e.carbs_g||0),0);
-  const alcohol = entries.reduce((s,e)=>s+(e.alcohol_g||0),0);
-  const intakeKcal = entries.reduce((s,e)=>s+(e.kcal||0),0);
+  const { protein, fat, carbs, alcohol, intake: intakeKcal, bmr, neatBase, neatSteps, neatBonus, tef, active, workoutsActive, tdee, balance } = viewedDayEnergy();
 
   const kpis = document.getElementById('kpis-intake');
   if (kpis) {
@@ -6225,21 +6322,6 @@ function recomputeFoodKPIs() {
     kpis.innerHTML = rows.map(r=>`<div class="kpi"><div class="label">${r.label}</div><div class="value">${r.val}<small>${r.unit}</small></div><div class="delta">${r.sub}</div></div>`).join('');
   }
 
-  // TDEE calc using Me settings
-  const wAvg = weightAvgCache || { avg:null, latest:null };
-  const bmrWeight = wAvg.avg || wAvg.latest;
-  const bmr = getEffectiveBmr(userSettingsCache, userProfileCache, bmrWeight);
-  const neatBase = getEffectiveNeat(userSettingsCache, bmr);
-  const neatBonus = Number(todayMetricsCache?.extra_neat_kcal) || 0;
-  const tef = computeTEF(entries);
-  // Active = user-entered 'Active kcal' input + every logged workout's active_kcal
-  // for the viewed date. Previously only the input was used, so a logged workout
-  // worth 610 kcal was ignored unless the user also typed 610 by hand.
-  const workoutsActive = (foodViewActivities || []).reduce((s, a) => s + (Number(a.active_kcal) || 0), 0);
-  const active = (Number(todayActiveKcal) || 0) + workoutsActive;
-  const tdee = bmr + neatBase + neatBonus + tef + active;
-  const balance = intakeKcal - tdee;
-
   const el = document.getElementById('kpis-balance');
   if (el) {
     const balClass = balance <= 0 ? '' : (balance > 300 ? 'heavy-surplus' : 'surplus');
@@ -6249,7 +6331,7 @@ function recomputeFoodKPIs() {
       <div class="kpi expenditure">
         <div class="label">Expenditure (TDEE)</div>
         <div class="value">${round0(tdee).toLocaleString()}<small>kcal</small></div>
-        <div class="delta">BMR ${round0(bmr)} · NEAT ${round0(neatBase)}${neatBonus?`+${neatBonus}`:''} · TEF ${round0(tef)} · Act ${round0(active)}${workoutsActive ? ` (${round0(workoutsActive)} workouts)` : ''}</div>
+        <div class="delta">BMR ${round0(bmr)} · NEAT ${round0(neatBase + neatSteps + neatBonus)}${neatSteps ? ` (${neatSteps} steps)` : ''} · TEF ${round0(tef)} · Act ${round0(active)}${workoutsActive ? ` (${round0(workoutsActive)} workouts)` : ''}</div>
       </div>
       <div class="kpi balance ${balClass}">
         <div class="label">Balance</div>
@@ -6271,6 +6353,17 @@ async function renderTrain() {
 }
 
 function renderTrainContent() {
+  // Loads finish late: never draw Train over a tab the user has moved on to.
+  if (currentTab !== 'train') return;
+  trRestoreSession();
+  if (!trLoaded && trLoadError) {
+    app.innerHTML = `<div class="screen">${backHeaderHTML('Train', 'Could not load')}
+      <div class="tr-empty"><div class="emo">⚠</div><div class="et">Training data didn't load</div><div class="ed">${esc(trLoadError)}</div>
+      <button class="btn btn-primary btn-block" id="tr-reload" style="margin-top:14px">Try again</button></div></div>${tabBarHTML()}`;
+    wireTabBar(); wireBackBtn('today');
+    document.getElementById('tr-reload').addEventListener('click', () => { trLoadError = null; renderTrainContent(); });
+    return;
+  }
   // Lazy-load Train data from Supabase on first entry
   if (!trLoaded) {
     trEnsureTrainLoaded().then(() => renderTrainContent());
@@ -6291,13 +6384,26 @@ function renderTrainContent() {
   const p = userProfileCache || {};
 
   const phaseLabel = s.current_phase ? (PHASE_MAP[s.current_phase]?.label || s.current_phase) : 'No phase set';
-  const eventLabel = p.event_target ? `${esc(p.event_target)}${p.event_date ? ` · ${new Date(p.event_date).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}` : ''}` : 'No goal set';
+  const eventLabel = p.event_target ? `${esc(p.event_target)}${p.event_date ? ` · ${parseISODate(p.event_date).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}` : ''}` : 'No goal set';
 
   app.innerHTML = `<div class="screen">
     ${backHeaderHTML('Train', phaseLabel + ' · ' + eventLabel)}
 
     <!-- PRIMARY HUB — three big CTAs -->
     <div class="tr-hub">
+      ${trSession ? `<button class="tr-hub-card primary" data-tr-nav="logger">
+        <div class="tr-hub-ic">↩</div>
+        <div class="tr-hub-txt">
+          <div class="tr-hub-t">Resume workout</div>
+          <div class="tr-hub-d">${esc(trSession.name || 'Workout')} · ${trSession.exercises.reduce((n, e) => n + e.sets.filter(x => x.done).length, 0)} sets done</div>
+        </div>
+        <div class="tr-hub-chev">›</div>
+      </button>` : ''}
+      ${trTimer.running ? `<button class="tr-hub-card" data-tr-nav="timer">
+        <div class="tr-hub-ic">⏱</div>
+        <div class="tr-hub-txt"><div class="tr-hub-t">Timer running</div><div class="tr-hub-d">Back to the interval timer</div></div>
+        <div class="tr-hub-chev">›</div>
+      </button>` : ''}
       <button class="tr-hub-card primary" data-tr-nav="library">
         <div class="tr-hub-ic">▶</div>
         <div class="tr-hub-txt">
@@ -6363,7 +6469,7 @@ function renderTrainContent() {
       </div>
 
       <div class="me-card">
-        <div class="head"><h3>Training phase</h3>${s.current_phase && s.current_phase_start ? `<div class="meta">started ${new Date(s.current_phase_start).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</div>` : ''}</div>
+        <div class="head"><h3>Training phase</h3>${s.current_phase && s.current_phase_start ? `<div class="meta">started ${parseISODate(s.current_phase_start).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</div>` : ''}</div>
         <div class="phase-picker">
           ${PHASES.map(ph => `<button type="button" class="phase-chip ${s.current_phase===ph.id?'on':''}" data-phase="${ph.id}">${ph.ic} ${ph.label}</button>`).join('')}
         </div>
@@ -6381,8 +6487,8 @@ function renderTrainContent() {
             <div style="font-size:10px; color:var(--muted); letter-spacing:0.12em; font-weight:800; text-transform:uppercase; margin-bottom:8px">History · ${phaseHistoryCache.length} phase${phaseHistoryCache.length===1?'':'s'}</div>
             ${phaseHistoryCache.slice(0, 5).map(h => {
               const ph = PHASE_MAP[h.phase] || { ic:'•', label:h.phase };
-              const startTxt = new Date(h.start_date).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'2-digit'});
-              const endTxt = h.end_date ? new Date(h.end_date).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'2-digit'}) : 'ongoing';
+              const startTxt = parseISODate(h.start_date).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'2-digit'});
+              const endTxt = h.end_date ? parseISODate(h.end_date).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'2-digit'}) : 'ongoing';
               const isCurrent = !h.end_date;
               return `<div class="phase-history-item ${isCurrent?'current':''}">
                 <div class="info"><div class="nm">${ph.ic} ${ph.label}</div><div class="d">${startTxt} → ${endTxt}</div></div>
@@ -6482,10 +6588,11 @@ function renderTrainContent() {
 
 // ---- Coach tab (chat) ----
 async function renderCoach() {
-  if (!trLoaded) {
+  if (!trLoaded && !trLoadError) {
     app.innerHTML = `<div class="screen"><div class="loading" style="min-height:40vh">Loading coach</div></div>${tabBarHTML()}`;
     wireTabBar();
     await trEnsureTrainLoaded();
+    if (currentTab !== 'coach') return; // left while loading
   }
 
   trLoadConversations();
@@ -6581,12 +6688,21 @@ let trCurrentConvId = null;
 
 function trLoadConversations() {
   try { trConversations = JSON.parse(localStorage.getItem(TR_CONV_KEY) || '[]'); } catch(e) { trConversations = []; }
-  try { trCurrentConvId = localStorage.getItem(TR_CONV_CUR) || null; } catch(e) { trCurrentConvId = null; }
+  if (!trCurrentConvId) { try { trCurrentConvId = localStorage.getItem(TR_CONV_CUR) || null; } catch(e) {} }
   // Load current conversation messages if we have one
   if (trCurrentConvId && trChatMessages.length === 0) {
     const c = trConversations.find(x => x.id === trCurrentConvId);
-    if (c) trChatMessages = (c.messages || []).slice();
+    if (c) trChatMessages = trRestoreMessages(c);
   }
+}
+// Messages of a stored chat. If Luca is still answering it, hand back the live list; if the
+// app was closed before he answered, offer Retry.
+function trRestoreMessages(c) {
+  const pending = trPending.get(c.id);
+  if (pending) return pending.messages;
+  const msgs = (c.messages || []).filter(m => m.role !== 'typing');
+  if (msgs.length && msgs[msgs.length - 1].role === 'user') msgs.push({ role:'coach', text:'(No reply arrived. Tap retry.)', retry:true });
+  return msgs;
 }
 function trNewConversation(_persistOnlyAfterFirstUserMsg) {
   trCurrentConvId = 'conv_' + Date.now();
@@ -6596,28 +6712,24 @@ function trLoadConversation(id) {
   const c = trConversations.find(x => x.id === id);
   if (!c) return;
   trCurrentConvId = id;
-  trChatMessages = (c.messages || []).slice();
-  trChatConfirm = null;
+  trChatMessages = trRestoreMessages(c);
+  trChatConfirm = trConfirmByConv.get(id) || null;
+  trConfirmByConv.delete(id);
   try { localStorage.setItem(TR_CONV_CUR, id); } catch(e){}
 }
-function trPersistCurrentConversation() {
-  if (!trCurrentConvId) return;
-  const hasUser = trChatMessages.some(m => m.role === 'user');
-  if (!hasUser) return; // don't store coach-only greetings
-  const firstUserMsg = trChatMessages.find(m => m.role === 'user')?.text || '';
-  const title = firstUserMsg.slice(0, 60);
+function trPersistConversation(convId, allMessages) {
+  if (!convId) return;
+  const messages = allMessages.filter(m => m.role !== 'typing');
+  const firstUser = messages.find(m => m.role === 'user');
+  if (!firstUser) return; // don't store coach-only greetings
+  const title = (firstUser.text || '').slice(0, 60);
   const now = Date.now();
-  const existing = trConversations.find(x => x.id === trCurrentConvId);
-  if (existing) {
-    existing.messages = trChatMessages.slice();
-    existing.lastAt = now;
-    existing.title = title;
-  } else {
-    trConversations.unshift({ id: trCurrentConvId, createdAt: now, lastAt: now, title, messages: trChatMessages.slice() });
-  }
+  const existing = trConversations.find(x => x.id === convId);
+  if (existing) Object.assign(existing, { messages, lastAt: now, title });
+  else trConversations.unshift({ id: convId, createdAt: now, lastAt: now, title, messages });
   // keep most recent 20
   trConversations = trConversations.slice(0, 20);
-  try { localStorage.setItem(TR_CONV_KEY, JSON.stringify(trConversations)); } catch(e){}
+  try { localStorage.setItem(TR_CONV_KEY, JSON.stringify(trConversations)); } catch(e) { console.warn('[coach] chat not stored', e); }
 }
 function trRenderHistoryItems() {
   const list = trConversations.filter(c => c.id !== trCurrentConvId).slice(0, 8);
@@ -7131,13 +7243,14 @@ sb.auth.onAuthStateChange(async (event, session) => {
     currentTab = 'today';
     trLoaded = false; trLoadingPromise = null;
     trSessions = []; trPresets = []; trMemory = JSON.parse(JSON.stringify(TR_DEFAULT_MEMORY));
-    trTimerCfg = { ...TR_DEFAULT_TIMER }; trMemoryIdMap = {}; trChatMessages = []; trChatConfirm = null;
+    trTimerCfg = { ...TR_DEFAULT_TIMER }; trMemoryIdMap = {}; trChatMessages = []; trChatConfirm = null; trPending.clear(); trConfirmByConv.clear();
     renderCurrentTab(); toast('Signed in');
   } else if (event === 'SIGNED_OUT') {
+    trStopTimer(); trSession = null; trView = 'home'; // an unfinished workout stays stored for its owner
     currentUser = null;
     _hadSessionAtBoot = false;  // the next SIGNED_IN is a genuine login, not a restore
     trLoaded = false; trLoadingPromise = null; trSessions = []; trPresets = []; trMemory = JSON.parse(JSON.stringify(TR_DEFAULT_MEMORY));
-    trTimerCfg = { ...TR_DEFAULT_TIMER }; trMemoryIdMap = {}; trChatMessages = []; trChatConfirm = null;
+    trTimerCfg = { ...TR_DEFAULT_TIMER }; trMemoryIdMap = {}; trChatMessages = []; trChatConfirm = null; trPending.clear(); trConfirmByConv.clear();
     renderLogin();
   }
 });
@@ -7155,7 +7268,7 @@ function trRenderWeekStrip() {
   let out = '';
   for (let i = 0; i < 7; i++) {
     const d = new Date(monday); d.setDate(monday.getDate() + i);
-    const iso = d.toISOString().slice(0,10);
+    const iso = localISO(d);
     const done = trSessions.some(s => s.date === iso);
     const isToday = i === dow;
     const ddmm = `${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')}.`;
@@ -7174,6 +7287,7 @@ function renderTrainLogger() {
     document.querySelectorAll('[data-tr-back-home]').forEach(el => el.addEventListener('click', () => { trView = 'home'; renderTrainContent(); }));
     return;
   }
+  trStoreSession(); // every add / rename / save-set redraws, so this covers them all
   const exCount = s.exercises.length;
   const doneCount = s.exercises.filter(e => e.sets.length > 0 && e.sets.every(st => st.done)).length;
 
@@ -7241,8 +7355,17 @@ function trRenderSet(st, si, exi, isActive) {
 
 function trAttachLoggerHandlers() {
   document.querySelectorAll('[data-tr-field]').forEach(el => el.addEventListener('input', () => {
-    if (trSession) { trSession[el.dataset.trField] = el.value === '' ? null : Number(el.value); }
+    if (trSession) { trSession[el.dataset.trField] = el.value === '' ? null : Number(el.value); trStoreSession(); }
   }));
+  // Keep typed weights and reps even before the set is saved
+  for (const [attr, field] of [['data-tr-set-weight', 'weight'], ['data-tr-set-reps', 'reps']]) {
+    document.querySelectorAll(`[${attr}]`).forEach(el => el.addEventListener('input', () => {
+      const [exi, si] = el.getAttribute(attr).split(':').map(Number);
+      const set = trSession?.exercises[exi]?.sets[si]; if (!set) return;
+      set[field] = el.value === '' ? null : Number(el.value);
+      trStoreSession();
+    }));
+  }
   document.querySelectorAll('[data-tr-add-ex]').forEach(el => el.addEventListener('click', () => {
     const name = prompt('Exercise name', ''); if (!name) return;
     trSession.exercises.push({ name, sets: [{weight:null,reps:null,done:false},{weight:null,reps:null,done:false},{weight:null,reps:null,done:false}] });
@@ -7274,7 +7397,7 @@ function trAttachLoggerHandlers() {
     trSession.exercises[exi].sets[si].done = false; renderTrainLogger();
   }));
   document.querySelectorAll('[data-tr-session-cancel]').forEach(el => el.addEventListener('click', () => {
-    if (confirm('Cancel? Nothing will be saved.')) { trSession = null; trView = 'home'; renderTrainContent(); }
+    if (confirm('Cancel? Nothing will be saved.')) { trSession = null; trStoreSession(); trView = 'home'; renderTrainContent(); }
   }));
   document.querySelectorAll('[data-tr-session-finish]').forEach(el => el.addEventListener('click', trFinishSession));
   document.querySelectorAll('[data-tr-fab-timer]').forEach(el => el.addEventListener('click', () => {
@@ -7282,8 +7405,9 @@ function trAttachLoggerHandlers() {
   }));
 }
 
+let trFinishing = false;
 async function trFinishSession() {
-  const s = trSession; if (!s) return;
+  const s = trSession; if (!s || trFinishing) return;
   const dur = document.querySelector('[data-tr-field="duration_min"]');
   const kcal = document.querySelector('[data-tr-field="active_kcal"]');
   if (dur?.value) s.duration_min = Number(dur.value);
@@ -7304,8 +7428,14 @@ async function trFinishSession() {
     coach_context: s.exercises.length ? { exercises: s.exercises } : null,
     preset_id: s.preset_id || null,
   };
-  const { row, error } = await insertActivityWithFallback(basePayload, s.type);
-  if (error) { console.error('[activity-save]', error); toast('Save failed: ' + error.message, 6000); return; }
+  trFinishing = true;
+  let res;
+  try { res = await insertActivityWithFallback(basePayload, s.type); }
+  catch (e) { res = { row: null, error: e }; }
+  finally { trFinishing = false; }
+  const { row, error } = res;
+  if (error) { console.error('[activity-save]', error); toast('Save failed, workout kept on this phone: ' + error.message, 6000); return; }
+  trSession = null; trStoreSession(); // safely in the database
   s.id = row.id;
   trSessions.unshift({ ...row, name: row.notes, exercises: s.exercises });
 
@@ -7332,7 +7462,6 @@ async function trFinishSession() {
     if (p) p.lastUsed = s.finished_at;
   }
 
-  trSession = null;
   toast(`Saved · ${s.exercises.length} ex · ${s.active_kcal || '—'} kcal`);
   trView = 'home'; renderTrainContent();
 }
@@ -7363,7 +7492,7 @@ function renderTrainTimer() {
       <div class="kpi" style="border-top-color:var(--muted); margin-bottom:16px"><div class="label">Total time</div><div class="value">${trFmtMinSec(cfg.rounds*(cfg.work+cfg.rest)+cfg.prep)}</div></div>
       <button class="btn btn-primary btn-block btn-lg" data-tr-timer-start>▶ Start</button>
     </div>${tabBarHTML()}`;
-    wireTabBar(); wireBackBtn('train');
+    wireTabBar(); wireBackBtn('train', trTimer.cameFrom === 'logger' && trSession ? 'logger' : 'home');
     trAttachTimerCfgHandlers();
     return;
   }
@@ -7394,7 +7523,7 @@ function renderTrainTimer() {
       <button class="btn btn-danger btn-block" style="margin-top:12px" data-tr-timer-stop>■ Stop</button>
     </div>
   </div>${tabBarHTML()}`;
-  wireTabBar(); wireBackBtn('train');
+  wireTabBar(); wireBackBtn('train', trTimer.cameFrom === 'logger' && trSession ? 'logger' : 'home');
   trAttachTimerRunHandlers();
 }
 
@@ -7438,7 +7567,9 @@ function trAttachTimerRunHandlers() {
 
 function trGetAudioCtx() { if (!trAudioCtx) { try { trAudioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) { trAudioCtx = null; } } return trAudioCtx; }
 function trBeep(freq, dur, vol) {
+  if (trTimerMuted) return;
   const ctx = trGetAudioCtx(); if (!ctx) return;
+  if (ctx.state !== 'running') ctx.resume?.(); // iOS suspends audio in the background
   try {
     const osc = ctx.createOscillator(); const gain = ctx.createGain();
     osc.frequency.value = freq || 880; osc.type = 'sine';
@@ -7455,16 +7586,34 @@ function trStartTimer() {
   trTimer.remaining = trTimerCfg.prep > 0 ? trTimerCfg.prep : trTimerCfg.work;
   renderTrainTimer();
   if (trTimerInterval) clearInterval(trTimerInterval);
-  let last = Date.now();
+  let last = Date.now(), lastBeep = 0;
   trTimerInterval = setInterval(() => {
     if (trTimer.paused) { last = Date.now(); return; }
     const now = Date.now(); const dt = (now - last) / 1000; last = now;
     trTimer.remaining -= dt;
-    if (trTimer.remaining <= 0) trAdvancePhase();
+    // The phone pauses timers while locked: catch up through every phase that passed,
+    // silently, and only beep for the one we land in.
+    while (trTimer.remaining <= 0 && trTimer.phase !== 'done') {
+      const over = trTimer.remaining;
+      const total = trPhaseTotalAfterAdvance();
+      trTimerMuted = total > 0 && over + total <= 0;
+      trAdvancePhase();
+      trTimerMuted = false;
+      lastBeep = 0;
+      if (trTimer.phase !== 'done') trTimer.remaining += over;
+    }
     const r = Math.ceil(trTimer.remaining);
-    if (r <= 3 && r > 0 && Math.floor(trTimer.remaining * 10) === r * 10) trBeep(600, 80);
+    if (r <= 3 && r > 0 && r !== lastBeep && trTimer.phase !== 'done') { lastBeep = r; trBeep(600, 80); }
     trUpdateTimerDisplay();
   }, 100);
+}
+let trTimerMuted = false;
+// Length of the phase that comes next (0 when the timer is about to finish)
+function trPhaseTotalAfterAdvance() {
+  const t = trTimer, cfg = trTimerCfg;
+  if (t.phase === 'prep') return cfg.work;
+  if (t.phase === 'work' && cfg.rest > 0) return cfg.rest;
+  return t.round < cfg.rounds ? cfg.work : 0;
 }
 function trAdvancePhase() {
   const cfg = trTimerCfg; const t = trTimer;
@@ -7481,6 +7630,7 @@ function trNextRoundOrDone() {
 }
 function trPhaseTotal() { const t = trTimer, cfg = trTimerCfg; if (t.phase === 'prep') return cfg.prep; if (t.phase === 'rest') return cfg.rest; return cfg.work; }
 function trUpdateTimerDisplay() {
+  if (currentTab !== 'train' || trView !== 'timer') return; // runs on in the background
   const big = document.querySelector('.tr-timer-inner .big');
   const circle = document.querySelector('.tr-timer-circle');
   const ctxEl = document.querySelector('.tr-timer-ctx');
@@ -7524,7 +7674,7 @@ function renderTrainLibrary() {
   document.querySelectorAll('[data-tr-run-preset]').forEach(el => el.addEventListener('click', () => trStartPreset(Number(el.dataset.trRunPreset))));
 }
 function trStartPreset(i) {
-  const p = trPresets[i]; if (!p) return;
+  const p = trPresets[i]; if (!p || !trMayStartNew()) return;
   trSession = {
     date: todayISO(), type: p.type, name: p.name, preset_id: p.id,
     duration_min: null, active_kcal: null,
@@ -7538,30 +7688,21 @@ function trStartPreset(i) {
 // ---- HISTORY ----
 // --- History hub: monthly calendar with all past data ---
 let histMonth = null; // { year, month } — month is 0-indexed
-let histDataCache = { sessions:[], meals:[], activity:[], metrics:[] };
+let histDataCache = { days:{}, metrics:[] };
 
 async function fetchHistoryForMonth(year, month) {
   const first = new Date(year, month, 1);
   const last  = new Date(year, month + 1, 0);
-  const iso = d => d.toISOString().slice(0,10);
+  const iso = localISO;
   const from = iso(first), to = iso(last);
 
-  const [sess, meals, act, met] = await Promise.all([
-    sb.from('training_sessions').select('date, name, type, duration_min, active_kcal').gte('date', from).lte('date', to),
-    sb.from('meal_log').select('date, protein_g, fat_g, carbs_g, alcohol_g').gte('date', from).lte('date', to).limit(2000),
-    sb.from('daily_activity').select('date, steps, active_kcal').gte('date', from).lte('date', to),
+  await ensureEnergyContext();
+  const [days, met] = await Promise.all([
+    fetchEnergyRange(from, to),
     sb.from('daily_metrics').select('date, sleep_total_h, sleep_deep_h, sleep_rem_h, sleep_light_h, sleep_awake_h, hrv_ms, rhr_bpm, body_battery_start').gte('date', from).lte('date', to),
   ]);
-  if (sess.error && sess.error.code !== 'PGRST116') console.warn('[history] sessions', sess.error);
-  if (meals.error && meals.error.code !== 'PGRST116') console.warn('[history] meals', meals.error);
-  if (act.error && act.error.code !== 'PGRST116')     console.warn('[history] activity', act.error);
-  if (met.error && met.error.code !== 'PGRST116')     console.warn('[history] metrics', met.error);
-  return {
-    sessions: sess.data || [],
-    meals:    meals.data || [],
-    activity: act.data || [],
-    metrics:  met.data || [],
-  };
+  if (met.error) console.warn('[history] metrics', met.error);
+  return { days, metrics: met.data || [] };
 }
 
 async function renderTrainHistory() {
@@ -7607,20 +7748,18 @@ async function renderHistoryCalendar() {
   if (monthEl) monthEl.textContent = monthName;
   calEl.innerHTML = `<div class="loading" style="min-height:30vh">Loading</div>`;
 
-  histDataCache = await fetchHistoryForMonth(year, month);
+  try { histDataCache = await fetchHistoryForMonth(year, month); }
+  catch (e) {
+    console.error('[history]', e);
+    calEl.innerHTML = `<div class="empty-state"><div class="big">Couldn't load history</div>${esc(e.message || 'Check your connection')}</div>`;
+    return;
+  }
+  if (histMonth.year !== year || histMonth.month !== month) return; // moved on to another month
 
   // Build lookup by date → { workout, meals, sleep, steps }
   const byDate = {};
-  for (const s of histDataCache.sessions) {
-    (byDate[s.date] ||= {}).workout = s;
-  }
-  for (const m of histDataCache.meals) {
-    (byDate[m.date] ||= {}).meals = (byDate[m.date].meals || 0) + 1;
-  }
-  for (const a of histDataCache.activity) {
-    const d = byDate[a.date] ||= {};
-    if (a.steps)        d.steps = a.steps;
-    if (a.active_kcal)  d.active_kcal = a.active_kcal;
+  for (const [date, d] of Object.entries(histDataCache.days)) {
+    byDate[date] = { workout: d.workouts[0], workouts: d.workouts.length, meals: d.entries.length, steps: d.steps };
   }
   for (const m of histDataCache.metrics) {
     const d = byDate[m.date] ||= {};
@@ -7633,14 +7772,14 @@ async function renderHistoryCalendar() {
   const startDow = (first.getDay() + 6) % 7; // Monday = 0
   const daysInMonth = last.getDate();
   const today = new Date(); today.setHours(0,0,0,0);
-  const todayIso = today.toISOString().slice(0,10);
+  const todayIso = todayISO();
 
   const headers = ['M','T','W','T','F','S','S'].map(l => `<div class="hc-head">${l}</div>`).join('');
   let cells = '';
   for (let i = 0; i < startDow; i++) cells += `<div class="hc-cell empty"></div>`;
   for (let d = 1; d <= daysInMonth; d++) {
     const dt = new Date(year, month, d);
-    const iso = dt.toISOString().slice(0,10);
+    const iso = localISO(dt);
     const data = byDate[iso] || {};
     const isFuture = dt > today;
     const isToday  = iso === todayIso;
@@ -7669,7 +7808,7 @@ async function renderHistoryCalendar() {
 
 function renderHistorySummary(byDate, year, month) {
   const entries = Object.values(byDate);
-  const workouts = entries.filter(e => e.workout).length;
+  const workouts = entries.reduce((t, e) => t + (e.workouts || 0), 0);
   const sleepEntries = entries.filter(e => e.sleep).map(e => e.sleep);
   const avgSleep = sleepEntries.length ? (sleepEntries.reduce((a,b)=>a+b,0) / sleepEntries.length).toFixed(1) : '—';
   const totalSteps = entries.reduce((a,e) => a + (e.steps || 0), 0);
@@ -7681,29 +7820,12 @@ function renderHistorySummary(byDate, year, month) {
 }
 
 function openDayDetailSheet(iso) {
-  const dt = new Date(iso);
+  const dt = parseISODate(iso);
   const label = dt.toLocaleDateString('en-GB', { weekday:'long', day:'numeric', month:'long' });
-  const workout = histDataCache.sessions.find(s => s.date === iso);
-  const dayMeals  = histDataCache.meals.filter(m => m.date === iso);
-  const activity  = histDataCache.activity.find(a => a.date === iso);
-  const metrics   = histDataCache.metrics.find(m => m.date === iso);
-
-  // Macros total
-  let p=0, f=0, c=0, al=0;
-  for (const m of dayMeals) {
-    p  += Number(m.protein_g)  || 0;
-    f  += Number(m.fat_g)      || 0;
-    c  += Number(m.carbs_g)    || 0;
-    al += Number(m.alcohol_g)  || 0;
-  }
-  const kcalIn = Math.round(p*4 + f*9 + c*4 + al*7);
-  const bmr = userSettingsCache?.bmr || 2046;
-  const neatBase = userSettingsCache?.neat_base || 250;
-  const steps = activity?.steps || 0;
-  const extraNeat = Math.floor(Math.max(0, steps - 5000) / 1000) * 30;
-  const active = activity?.active_kcal || workout?.active_kcal || 0;
-  const tdee = bmr + neatBase + extraNeat + Number(active);
-  const balance = kcalIn - tdee;
+  const day = histDataCache.days[iso] || { entries: [], workouts: [], steps: 0 };
+  const dayMeals = day.entries, workouts = day.workouts, steps = day.steps || 0;
+  const metrics  = histDataCache.metrics.find(m => m.date === iso);
+  const { protein: p, fat: f, carbs: c, intake: kcalIn, tdee, balance, neatSteps: extraNeat } = computeEnergy(day);
   const sleepTotal = metrics?.sleep_total_h;
 
   openSheet(`<div class="sheet-handle"></div>
@@ -7715,12 +7837,12 @@ function openDayDetailSheet(iso) {
       <div class="dd-tile"><div class="l">Carbs</div><div class="n">${Math.round(c)}<small>g</small></div></div>
       <div class="dd-tile"><div class="l">kcal in</div><div class="n">${kcalIn}</div></div>
       <div class="dd-tile"><div class="l">TDEE</div><div class="n">${Math.round(tdee)}</div></div>
-      <div class="dd-tile"><div class="l">Balance</div><div class="n ${balance<0?'go':'caution'}">${balance>=0?'+':''}${Math.round(balance)}</div></div>
+      <div class="dd-tile"><div class="l">Balance</div><div class="n ${balance<0?'go':'caution'}">${dayMeals.length ? `${balance>=0?'+':''}${balance}` : '—'}</div></div>
     </div>
 
     <div class="dd-sec">
       <div class="dd-sec-h">🏋️ Workout</div>
-      ${workout ? `<div class="dd-row"><div class="dd-main">${esc(workout.name || workout.type)}</div><div class="dd-aux">${workout.duration_min || '—'} min · ${workout.active_kcal || '—'} kcal</div></div>` : '<div class="dd-empty">No workout logged</div>'}
+      ${workouts.length ? workouts.map(w => `<div class="dd-row"><div class="dd-main">${esc(w.notes || activityLabel(w) || 'Workout')}</div><div class="dd-aux">${w.duration_min || '—'} min · ${w.active_kcal || '—'} kcal</div></div>`).join('') : '<div class="dd-empty">No workout logged</div>'}
     </div>
 
     <div class="dd-sec">
@@ -7780,6 +7902,7 @@ function renderTrainBuild() {
 }
 function trTypeBtn(em, label, sub) { return `<button class="tr-type-btn" data-tr-type-pick="${label}"><span class="em">${em}</span><span class="lb">${label}</span><span class="sb">${sub}</span></button>`; }
 function trPickType(type) {
+  if (!trMayStartNew()) return;
   const name = prompt('Session name', type + ' · ' + todayISO());
   if (!name) return;
   trSession = {
@@ -7985,9 +8108,9 @@ function trRenderConfirmCard(c) {
     <div class="h">Session to log</div>
     <div class="cf-row"><span class="cf-k">Type</span><span class="cf-v" data-tr-cf-field="type">${esc(c.type)} <span class="edit-ic">✎</span></span></div>
     <div class="cf-row"><span class="cf-k">Date</span><span class="cf-v" data-tr-cf-field="date">${esc(c.date)} <span class="edit-ic">✎</span></span></div>
-    <div class="cf-row"><span class="cf-k">Time</span><span class="cf-v" data-tr-cf-field="duration">${c.duration} min <span class="edit-ic">✎</span></span></div>
-    <div class="cf-row"><span class="cf-k">Active kcal</span><span class="cf-v" data-tr-cf-field="kcal">${c.kcal} <span class="edit-ic">✎</span></span></div>
-    ${c.exercises ? `<div class="cf-row"><span class="cf-k">Exercises</span><span class="cf-v">${c.exercises}</span></div>` : ''}
+    <div class="cf-row"><span class="cf-k">Time</span><span class="cf-v" data-tr-cf-field="duration">${c.duration ? `${esc(c.duration)} min` : '— tap to add'} <span class="edit-ic">✎</span></span></div>
+    <div class="cf-row"><span class="cf-k">Active kcal</span><span class="cf-v" data-tr-cf-field="kcal">${c.kcal ? esc(c.kcal) : '— tap to add'} <span class="edit-ic">✎</span></span></div>
+    ${c.exercises ? `<div class="cf-row"><span class="cf-k">Exercises</span><span class="cf-v">${esc(c.exercises)}</span></div>` : ''}
     <div class="cf-cta">
       <button class="b edit" data-tr-cf-cancel>Discard</button>
       <button class="b ok" data-tr-cf-save>Confirm &amp; save</button>
@@ -8016,27 +8139,31 @@ function trAttachChatHandlers() {
     input.addEventListener('input', () => { input.style.height = '40px'; input.style.height = Math.min(input.scrollHeight, 120) + 'px'; });
   }
 }
-// Pop the last error bubble + re-send the last user message.
+// Requests in flight, per chat: convId -> { messages }. A reply always lands in the chat
+// that asked for it, whatever the user has opened since.
+const trPending = new Map();
+const trConfirmByConv = new Map(); // "Session to log" cards that arrived for a chat not on screen
+const TR_REPLY_TIMEOUT_MS = 160000;
+
+// Redraw the chat only if it is on screen, keeping whatever is typed in the box.
+async function trRefreshCoach() {
+  if (currentTab !== 'coach' || !currentUser) return;
+  const before = document.getElementById('tr-chat-input');
+  const draft = before ? before.value : '';
+  const focused = !!before && document.activeElement === before;
+  await renderCoach();
+  const after = document.getElementById('tr-chat-input');
+  if (!after) return;
+  if (draft) after.value = draft;
+  if (focused) after.focus();
+}
+
+// Retry: keep the user's message where it is, drop the error bubble and ask again.
 async function trRetryLastMessage() {
-  // Find the last error coach message and remove it
-  for (let i = trChatMessages.length - 1; i >= 0; i--) {
-    if (trChatMessages[i].role === 'coach' && trChatMessages[i].retry) {
-      trChatMessages.splice(i, 1);
-      break;
-    }
-  }
-  // Find the last user message → re-queue its text + images as a fresh send
-  let lastUser = null;
-  for (let i = trChatMessages.length - 1; i >= 0; i--) {
-    if (trChatMessages[i].role === 'user') { lastUser = trChatMessages.splice(i, 1)[0]; break; }
-  }
-  if (!lastUser) { renderCoach(); return; }
-  // Stuff the text into the input and restore its images as staged
-  const input = document.getElementById('tr-chat-input');
-  if (input) input.value = lastUser.text || '';
-  if (Array.isArray(lastUser.images) && lastUser.images.length) trStagedImages = lastUser.images.slice();
-  renderCoach();
-  trSendChatMsg();
+  if (trPending.has(trCurrentConvId)) return;
+  for (let i = trChatMessages.length - 1; i >= 0; i--) if (trChatMessages[i].retry) trChatMessages.splice(i, 1);
+  if (!trChatMessages.some(m => m.role === 'user')) { trRefreshCoach(); return; }
+  await trRequestReply();
 }
 
 async function trSendChatMsg() {
@@ -8044,21 +8171,30 @@ async function trSendChatMsg() {
   const text = input.value.trim();
   const imgs = trStagedImages.slice();
   if (!text && !imgs.length) return;
+  if (trPending.has(trCurrentConvId)) { toast('Luca is still replying'); return; }
+  for (let i = trChatMessages.length - 1; i >= 0; i--) if (trChatMessages[i].retry) trChatMessages.splice(i, 1);
   trChatMessages.push({ role:'user', text, images: imgs });
   trStagedImages = [];
   input.value = ''; input.style.height = '40px'; input.placeholder = 'Message Luca…';
-  trChatMessages.push({ role:'typing' });
-  renderCoach();
+  await trRequestReply();
+}
 
-  // Prepare payload for the Edge Function
+// Ask Luca to answer the current chat as it stands.
+async function trRequestReply() {
+  const convId = trCurrentConvId;
+  const messages = trChatMessages;
+  const req = { messages };
+  trPending.set(convId, req);
+  trPersistConversation(convId, messages); // the question survives an app restart
+  messages.push({ role:'typing' });
+  trRefreshCoach();
+
   const recentSessions = trSessions.slice(0, 5).map(s => ({
-    date: s.date, type: s.type, duration_min: s.duration_min, active_kcal: s.active_kcal,
+    date: s.date, type: activityLabel(s), duration_min: s.duration_min, active_kcal: s.active_kcal,
     exercises_count: (s.exercises || []).length,
   }));
   // Split a data URL into its real MIME + base64 payload. Claude Vision rejects
-  // payloads whose declared mime doesn't match the bytes (e.g. 'image/jpeg' for
-  // PNG bytes), so we read the actual type straight from the dataURL prefix
-  // instead of guessing. Also normalises jpg → jpeg which Vision requires.
+  // payloads whose declared mime doesn't match the bytes, so read it from the prefix.
   const splitDataUrl = (d) => {
     if (!d || typeof d !== 'string') return null;
     const m = /^data:([^;,]+);base64,(.+)$/i.exec(d);
@@ -8069,94 +8205,81 @@ async function trSendChatMsg() {
     if (!['image/jpeg','image/png','image/gif','image/webp'].includes(mime)) return null;
     return { data: m[2], mime };
   };
-  const messagesForApi = trChatMessages
-    .filter(m => m.role === 'user' || m.role === 'coach' || m.role === 'attach')
+  const messagesForApi = messages
+    .filter(m => (m.role === 'user' || m.role === 'coach' || m.role === 'attach') && !m.retry)
     .map(m => {
       const out = { role: m.role, text: m.text || '' };
-      // Multi-image shape: send every staged image as base64 to Claude Vision via the Edge Function.
-      const imgs = [];
-      if (Array.isArray(m.images)) {
-        for (const d of m.images) {
-          const parsed = splitDataUrl(d);
-          if (parsed) imgs.push(parsed);
-        }
-      }
-      // Legacy single-image shape (keeps old chat history working if anything's cached).
-      if (m.imageDataUrl) {
-        const parsed = splitDataUrl(m.imageDataUrl);
-        if (parsed) imgs.push(parsed);
-      }
+      // imageDataUrl is the legacy single-image shape in old chats.
+      const imgs = [...(Array.isArray(m.images) ? m.images : []), m.imageDataUrl].map(splitDataUrl).filter(Boolean);
       if (imgs.length) out.images = imgs;
       return out;
     });
+  const lastUser = [...messages].reverse().find(m => m.role === 'user');
 
+  let reply, session = null, timer;
   try {
-    const { data, error } = await sb.functions.invoke('ai-coach-chat', {
-      body: {
-        messages: messagesForApi,
-        memory: trMemory,
-        recent_sessions: recentSessions,
-        today: todayISO(),
-        user_meta: {
-          caloric_mode: (userSettingsCache && userSettingsCache.caloric_mode) || null,
-          current_phase: (userSettingsCache && userSettingsCache.current_phase) || null,
+    const { data, error } = await Promise.race([
+      sb.functions.invoke('ai-coach-chat', {
+        body: {
+          messages: messagesForApi,
+          memory: trMemory,
+          recent_sessions: recentSessions,
+          today: todayISO(),
+          user_meta: {
+            caloric_mode: (userSettingsCache && userSettingsCache.caloric_mode) || null,
+            current_phase: (userSettingsCache && userSettingsCache.current_phase) || null,
+          },
         },
-      },
-    });
-
-    // Remove typing indicator
-    const ti = trChatMessages.findIndex(m => m.role === 'typing');
-    if (ti >= 0) trChatMessages.splice(ti, 1);
-
-    if (error) {
-      trChatMessages.push({ role:'coach', text: `(Couldn't reach Luca — ${error.message || 'network'}. Tap retry below or check your connection.)`, retry: true });
-      renderCoach(); return;
-    }
-    if (data && data.error) {
-      trChatMessages.push({ role:'coach', text: `(Luca error — ${data.error}${data.detail ? ': ' + data.detail : ''})`, retry: true });
-      renderCoach(); return;
-    }
-    if (!data || !data.text || typeof data.text !== 'string' || !data.text.trim()) {
-      // Empty response usually means the Edge Function hit Anthropic's limit,
-      // a timeout, or the API returned with no text content. Diagnostic:
+      }),
+      new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('no answer in time')), TR_REPLY_TIMEOUT_MS); }),
+    ]);
+    if (error) reply = { text: `(Couldn't reach Luca — ${error.message || 'network'}. Tap retry below or check your connection.)`, retry: true };
+    else if (data && data.error) reply = { text: `(Luca error — ${data.error}${data.detail ? ': ' + data.detail : ''})`, retry: true };
+    else if (!data || typeof data.text !== 'string' || !data.text.trim()) {
       console.warn('[coach] empty text response', data);
-      trChatMessages.push({
-        role:'coach',
-        text: `(Luca returned an empty reply — the coach API may be over quota or timed out. Tap retry or try again in a moment.)`,
-        retry: true,
-      });
-      renderCoach(); return;
-    }
-    trChatMessages.push({ role:'coach', text: data.text });
-    if (data.session) {
-      trChatConfirm = {
-        type: data.session.type || 'Session',
-        date: data.session.date || todayISO(),
-        duration: data.session.duration_min || 30,
-        kcal: data.session.active_kcal || 300,
-        exercises: data.session.exercises_count || null,
-        rawText: text,
-      };
-    }
-    trPersistCurrentConversation();
-    renderCoach();
+      reply = { text: `(Luca returned an empty reply — the coach API may be over quota or timed out. Tap retry or try again in a moment.)`, retry: true };
+    } else { reply = { text: data.text }; session = data.session || null; }
   } catch (e) {
-    const ti = trChatMessages.findIndex(m => m.role === 'typing');
-    if (ti >= 0) trChatMessages.splice(ti, 1);
-    trChatMessages.push({ role:'coach', text: `(Coach error: ${e.message || e})` });
-    trPersistCurrentConversation();
-    renderCoach();
+    reply = { text: `(Coach error: ${e.message || e})`, retry: true };
+  } finally { clearTimeout(timer); }
+
+  if (trPending.get(convId) !== req) return; // signed out meanwhile
+  trPending.delete(convId);
+  const ti = messages.findIndex(m => m.role === 'typing');
+  if (ti >= 0) messages.splice(ti, 1);
+  messages.push({ role:'coach', ...reply });
+  trPersistConversation(convId, messages);
+
+  const isCurrentChat = trCurrentConvId === convId;
+  if (session) {
+    const card = {
+      type: session.type || 'Session',
+      date: session.date || todayISO(),
+      duration: Number(session.duration_min) || null, // unknown stays unknown, never invented
+      kcal: Number(session.active_kcal) || null,
+      exercises: session.exercises_count || null,
+      rawText: lastUser?.text || '',
+    };
+    if (isCurrentChat) trChatConfirm = card; else trConfirmByConv.set(convId, card);
   }
+  if (currentTab === 'coach' && isCurrentChat) await trRefreshCoach();
+  else toast(reply.retry ? "Luca couldn't reply · open Coach to retry" : (isCurrentChat ? 'Luca replied · open Coach' : 'Luca replied in your other chat'));
 }
 function trEditCfField(field) {
   if (!trChatConfirm) return;
-  const cur = trChatConfirm[field === 'duration' ? 'duration' : field === 'kcal' ? 'kcal' : field];
-  const v = prompt('Edit ' + field, cur); if (v === null) return;
-  if (field === 'duration' || field === 'kcal') trChatConfirm[field] = Number(v); else trChatConfirm[field] = v;
+  const v = prompt(field === 'date' ? 'Edit date (YYYY-MM-DD)' : 'Edit ' + field, trChatConfirm[field] ?? ''); if (v === null) return;
+  if (field === 'duration' || field === 'kcal') trChatConfirm[field] = Math.max(0, Math.round(parseDecimal(v))) || null;
+  else if (field === 'date') {
+    const d = v.trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || localISO(parseISODate(d)) !== d) { toast('Use a date like ' + todayISO()); return; }
+    trChatConfirm.date = d;
+  } else if (v.trim()) trChatConfirm[field] = v.trim();
   renderCoach();
 }
 async function trSaveFromConfirm() {
-  const c = trChatConfirm; if (!c) return;
+  const c = trChatConfirm; if (!c || c.saving) return;
+  if (!c.duration && !c.kcal) { toast('Add the time or the calories first'); return; }
+  c.saving = true;
   const basePayload = {
     user_id: currentUser.id,
     date: c.date,
@@ -8169,10 +8292,13 @@ async function trSaveFromConfirm() {
     confirmed_at: new Date().toISOString(),
   };
   const { row, error } = await insertActivityWithFallback(basePayload, c.type);
+  c.saving = false;
   if (error) { console.error('[activity-save]', error); toast('Save failed: ' + error.message, 6000); return; }
   trSessions.unshift({ ...row, name: row.notes, exercises: [] });
-  trChatMessages.push({ role:'action', text: `✓ Saved — ${c.type} · ${c.duration} min · ${c.kcal} kcal` });
-  trChatConfirm = null; toast('Logged'); renderCoach();
+  const savedChat = trChatConfirm === c;
+  (savedChat ? trChatMessages : []).push({ role:'action', text: `✓ Saved — ${[c.type, c.duration && `${c.duration} min`, c.kcal && `${c.kcal} kcal`].filter(Boolean).join(' · ')}` });
+  if (savedChat) trChatConfirm = null;
+  toast('Logged'); trRefreshCoach();
 }
 
 // ---- SUPABASE LOADING ----
@@ -8180,7 +8306,7 @@ function trEnsureTrainLoaded() {
   if (trLoaded) return Promise.resolve();
   if (trLoadingPromise) return trLoadingPromise;
   trLoadingPromise = (async () => {
-    if (!currentUser) return;
+    if (!currentUser) { trLoadError = 'Not signed in'; return; }
     try {
       const [sessionsRes, presetsRes, memoryRes, settingsRes] = await Promise.all([
         sb.from('activities').select('*').eq('user_id', currentUser.id).order('date', { ascending: false }).limit(200),
@@ -8218,12 +8344,13 @@ function trEnsureTrainLoaded() {
       const anyMemory = Object.values(trMemory).some(arr => arr.length > 0);
       if (!anyMemory) await trSeedMemory();
 
-      trLoaded = true;
+      trLoaded = true; trLoadError = null;
     } catch (e) {
+      trLoadError = e.message || 'Check your connection';
       console.error('Train load failed', e);
       toast('Train load failed: ' + (e.message || 'see console'));
     }
-  })();
+  })().finally(() => { trLoadingPromise = null; }); // a failed load can be tried again
   return trLoadingPromise;
 }
 
@@ -8395,93 +8522,47 @@ async function renderBalance() {
   wireTabBar();
   wireBackBtn('food');
 
-  const end  = new Date();
-  const from = new Date(); from.setDate(from.getDate() - 6);
-  const iso = d => d.toISOString().slice(0,10);
-  const toISO = iso(end), fromISO = iso(from);
+  const toISO = todayISO(), fromISO = addDaysISO(toISO, -6);
+  let days;
+  try {
+    await ensureEnergyContext();
+    days = await fetchEnergyRange(fromISO, toISO);
+  } catch (e) {
+    console.error('[balance]', e);
+    const l = document.getElementById('bal-list');
+    if (l) l.innerHTML = `<div class="empty-state"><div class="big">Couldn't load balance</div>${esc(e.message || 'Check your connection')}</div>`;
+    return;
+  }
+  if (!document.getElementById('bal-list')) return; // left the screen while loading
 
-  // Pull everything we need in parallel. Read the macros straight from
-  // entries so the Balance page doesn't depend on a meal_log view that may
-  // not exist on every deployment (it was returning empty on the user's DB,
-  // which is why every day showed 'In 0'). We read activities(SELECT *) so the
-  // view works regardless of whether the activity-type column is called 'type'
-  // or 'activity_type'.
-  const [entriesRes, acts, sess, metrics] = await Promise.all([
-    sb.from('entries').select('date, protein_g, fat_g, carbs_g, alcohol_g')
-      .eq('user_id', currentUser.id).gte('date', fromISO).lte('date', toISO).limit(5000),
-    sb.from('daily_activity').select('date, active_kcal, steps')
-      .eq('user_id', currentUser.id).gte('date', fromISO).lte('date', toISO),
-    sb.from('activities').select('*')
-      .eq('user_id', currentUser.id).gte('date', fromISO).lte('date', toISO),
-    sb.from('daily_metrics').select('date, extra_neat_kcal')
-      .eq('user_id', currentUser.id).gte('date', fromISO).lte('date', toISO),
-  ]);
-  const meals = entriesRes; // keep the downstream naming
-
-  const bmr      = userSettingsCache?.bmr      || 2046;
-  const neatBase = userSettingsCache?.neat_base || 250;
-
-  // Group by date
-  const byDate = {};
-  for (let i = 0; i < 7; i++) {
-    const d = new Date(fromISO); d.setDate(d.getDate() + i);
-    const key = iso(d);
-    byDate[key] = { date: key, p:0, f:0, c:0, a:0, steps:0, active_kcal:0, extra_neat:0 };
-  }
-  for (const m of (meals.data || [])) {
-    const r = byDate[m.date]; if (!r) continue;
-    r.p += Number(m.protein_g) || 0;
-    r.f += Number(m.fat_g)     || 0;
-    r.c += Number(m.carbs_g)   || 0;
-    r.a += Number(m.alcohol_g) || 0;
-  }
-  for (const a of (acts.data || [])) {
-    const r = byDate[a.date]; if (!r) continue;
-    r.steps = Number(a.steps) || 0;
-    // daily_activity.active_kcal is the manual 'Active kcal' field — ADD it,
-    // don't max with workouts; they're independent contributors.
-    r.active_kcal += Number(a.active_kcal) || 0;
-  }
-  for (const s of (sess.data || [])) {
-    const r = byDate[s.date]; if (!r) continue;
-    // Each logged workout contributes its full active_kcal; sum them.
-    r.active_kcal += Number(s.active_kcal) || 0;
-  }
-  for (const mx of (metrics.data || [])) {
-    const r = byDate[mx.date]; if (!r) continue;
-    r.extra_neat = Number(mx.extra_neat_kcal) || 0;
-  }
-
-  // Compute totals per day (walk newest first for display)
-  const rows = Object.values(byDate).map(r => {
-    const kcalIn   = Math.round(r.p*4 + r.f*9 + r.c*4 + r.a*7);
-    const extraNEAT= Math.floor(Math.max(0, r.steps - 5000) / 1000) * 30;
-    const tdee     = bmr + neatBase + extraNEAT + r.extra_neat + r.active_kcal;
-    const balance  = kcalIn - tdee;
-    return { ...r, kcalIn, tdee, balance };
+  const rows = Object.entries(days).map(([date, d]) => {
+    const e = computeEnergy(d);
+    return { date, logged: d.entries.length > 0, kcalIn: e.intake, tdee: e.tdee, balance: e.balance };
   }).sort((a,b) => a.date < b.date ? 1 : -1);
+  // A day without any food logged is a gap in the data, not a 2,500 kcal deficit.
+  const logged = rows.filter(r => r.logged);
 
   // Summary
-  const sumBal = rows.reduce((s,r) => s + r.balance, 0);
-  const avgBal = Math.round(sumBal / rows.length);
-  const dieted = rows.filter(r => r.balance < 0).length;
+  const sumBal = logged.reduce((s,r) => s + r.balance, 0);
+  const avgBal = Math.round(sumBal / (logged.length || 1));
+  const dieted = logged.filter(r => r.balance < 0).length;
   const summary = document.getElementById('bal-summary');
   summary.innerHTML = `<div class="bal-sum">
     <div class="bal-sum-cell"><div class="l">Week total</div><div class="v ${sumBal<0?'go':'caution'}">${sumBal>=0?'+':''}${sumBal.toLocaleString('en-GB')}<small>kcal</small></div></div>
     <div class="bal-sum-cell"><div class="l">Avg/day</div><div class="v ${avgBal<0?'go':'caution'}">${avgBal>=0?'+':''}${avgBal}<small>kcal</small></div></div>
-    <div class="bal-sum-cell"><div class="l">Deficit days</div><div class="v">${dieted}<small>/7</small></div></div>
+    <div class="bal-sum-cell"><div class="l">Deficit days</div><div class="v">${dieted}<small>/${logged.length}</small></div></div>
   </div>`;
 
   // List
   const list = document.getElementById('bal-list');
   list.innerHTML = rows.map(r => {
-    const d = new Date(r.date);
+    const d = parseISODate(r.date);
     const dow = d.toLocaleDateString('en-GB',{weekday:'short'});
     const dd  = d.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
     const isToday = r.date === todayISO();
-    const isYesterday = r.date === (() => { const y = new Date(); y.setDate(y.getDate()-1); return y.toISOString().slice(0,10); })();
+    const isYesterday = r.date === addDaysISO(todayISO(), -1);
     const label = isToday ? 'Today' : isYesterday ? 'Yesterday' : dow;
-    const balClass = r.balance < 0 ? 'go' : (r.balance > 0 ? 'caution' : 'neutral');
+    const balClass = !r.logged ? 'neutral' : r.balance < 0 ? 'go' : (r.balance > 0 ? 'caution' : 'neutral');
     const sign = r.balance >= 0 ? '+' : '';
     return `<div class="bal-row ${isToday?'today':''}" data-date="${r.date}">
       <div class="bal-date"><div class="d1">${esc(label)}</div><div class="d2">${esc(dd)}</div></div>
@@ -8489,7 +8570,7 @@ async function renderBalance() {
         <div class="bal-pair"><span class="k">In</span><span class="v">${r.kcalIn.toLocaleString('en-GB')}</span></div>
         <div class="bal-pair"><span class="k">TDEE</span><span class="v">${r.tdee.toLocaleString('en-GB')}</span></div>
       </div>
-      <div class="bal-end ${balClass}">${sign}${r.balance.toLocaleString('en-GB')}<small>kcal</small></div>
+      <div class="bal-end ${balClass}">${r.logged ? `${sign}${r.balance.toLocaleString('en-GB')}<small>kcal</small>` : '—<small>no food logged</small>'}</div>
     </div>`;
   }).join('');
 
@@ -8516,12 +8597,9 @@ async function saveSteps(val, date) {
   return true;
 }
 function computeNeatFromSteps(steps) {
-  const s = userSettingsCache || {};
-  const base    = s.neat_base      ?? 250;
-  const thresh  = s.step_threshold ?? 5000;
-  const perK    = 30;
-  const extra   = Math.max(0, (steps || 0) - thresh);
-  const extraK  = Math.floor(extra / 1000) * perK;
+  const w = weightAvgCache || {};
+  const base = getEffectiveNeat(userSettingsCache, getEffectiveBmr(userSettingsCache, userProfileCache || {}, w.avg || w.latest));
+  const extraK = stepNeat(steps);
   return { base, extraK, total: base + extraK };
 }
 async function wireStepsCard() {
@@ -8546,6 +8624,7 @@ async function wireStepsCard() {
     btn.disabled = true; btn.textContent = 'Saving';
     const ok = await saveSteps(n, stepsDate);
     btn.disabled = false; btn.textContent = 'Save';
+    if (ok && homeDate() === stepsDate) { foodViewSteps = n; recomputeTodayKPIs(); }
     if (ok) toast(`Steps saved · NEAT ${computeNeatFromSteps(n).total} kcal`);
   });
 }
@@ -8564,52 +8643,27 @@ async function hydrateMonthlyReport() {
 
   const now = new Date();
   const from = new Date(now); from.setDate(from.getDate() - 30);
-  const iso = d => d.toISOString().slice(0,10);
+  const iso = localISO;
   if (rangeEl) rangeEl.textContent = `${from.toLocaleDateString('en-GB',{day:'numeric',month:'short'})} – ${now.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}`;
 
   try {
-    const [meals, sess, act, met] = await Promise.all([
-      sb.from('meal_log').select('date, protein_g, fat_g, carbs_g, alcohol_g').gte('date', iso(from)).lte('date', iso(now)).limit(5000),
-      sb.from('training_sessions').select('date, name, type, duration_min, active_kcal').gte('date', iso(from)).lte('date', iso(now)),
-      sb.from('daily_activity').select('date, steps, active_kcal').gte('date', iso(from)).lte('date', iso(now)),
+    await ensureEnergyContext();
+    const [days, met] = await Promise.all([
+      fetchEnergyRange(iso(from), iso(now)),
       sb.from('daily_metrics').select('date, sleep_total_h, sleep_deep_h, sleep_rem_h, sleep_light_h, sleep_awake_h').gte('date', iso(from)).lte('date', iso(now)),
     ]);
-    const mealsData = meals.data || [];
-    const sessData  = sess.data  || [];
-    const actData   = act.data   || [];
     const metData   = met.data   || [];
+    const sessData  = Object.values(days).flatMap(d => d.workouts);
 
-    // Macros per day → average
-    const perDay = {};
-    for (const m of mealsData) {
-      const d = perDay[m.date] ||= { p:0, f:0, c:0, a:0 };
-      d.p += Number(m.protein_g) || 0;
-      d.f += Number(m.fat_g)     || 0;
-      d.c += Number(m.carbs_g)   || 0;
-      d.a += Number(m.alcohol_g) || 0;
-    }
-    const mealsDays = Object.values(perDay);
-    const n = mealsDays.length || 1;
-    const avg = ['p','f','c','a'].reduce((o,k) => (o[k] = mealsDays.reduce((s,d)=>s+d[k],0) / n, o), {});
-    const avgKcalIn = Math.round(avg.p*4 + avg.f*9 + avg.c*4 + avg.a*7);
-
-    // Caloric balance — sum over days we have data (meals or activity)
-    const bmr = userSettingsCache?.bmr || 2046;
-    const neatBase = userSettingsCache?.neat_base || 250;
-    const activeByDate = Object.fromEntries(actData.map(a => [a.date, a]));
-    const workoutByDate = {}; for (const s of sessData) workoutByDate[s.date] = s;
-    const trackedDays = new Set([...Object.keys(perDay), ...Object.keys(activeByDate)]);
-    let totalKcalIn = 0, totalTdee = 0;
-    for (const dateIso of trackedDays) {
-      const m = perDay[dateIso];
-      const a = activeByDate[dateIso];
-      const steps = a?.steps || 0;
-      const extraNeat = Math.floor(Math.max(0, steps - 5000) / 1000) * 30;
-      const active = a?.active_kcal || workoutByDate[dateIso]?.active_kcal || 0;
-      totalKcalIn += m ? Math.round(m.p*4 + m.f*9 + m.c*4 + m.a*7) : 0;
-      totalTdee   += bmr + neatBase + extraNeat + Number(active);
-    }
-    const balance = totalKcalIn - totalTdee;
+    // Averages and balance count only days with food logged
+    const logged    = Object.values(days).filter(d => d.entries.length).map(computeEnergy);
+    const mealsDays = logged;
+    const n = logged.length || 1;
+    const mean = k => logged.reduce((t, d) => t + d[k], 0) / n;
+    const avg = { p: mean('protein'), f: mean('fat'), c: mean('carbs'), a: mean('alcohol') };
+    const avgKcalIn = Math.round(mean('intake'));
+    const balance = logged.reduce((t, d) => t + d.balance, 0);
+    const balancePerDay = balance / n;
 
     // Sleep avg
     const sl = metData.filter(x => x.sleep_total_h);
@@ -8622,22 +8676,22 @@ async function hydrateMonthlyReport() {
     bodyEl.innerHTML = `
       <div class="mr-tile"><div class="l">Avg macros/day</div><div class="v">${Math.round(avg.p)}<small>P</small> · ${Math.round(avg.f)}<small>F</small> · ${Math.round(avg.c)}<small>C</small></div></div>
       <div class="mr-tile"><div class="l">Avg kcal in</div><div class="v">${avgKcalIn}<small>kcal</small></div></div>
-      <div class="mr-tile"><div class="l">Balance sum</div><div class="v" style="color:${balance<0?'var(--go)':'var(--caution)'}">${balance>=0?'+':''}${Math.round(balance).toLocaleString('en-GB')}<small>kcal</small></div></div>
+      <div class="mr-tile"><div class="l">Balance sum · ${logged.length} days</div><div class="v" style="color:${balance<0?'var(--go)':'var(--caution)'}">${balance>=0?'+':''}${Math.round(balance).toLocaleString('en-GB')}<small>kcal</small></div></div>
       <div class="mr-tile"><div class="l">Workouts</div><div class="v">${sessData.length}<small>sessions</small></div></div>
       <div class="mr-tile" style="grid-column:1 / -1"><div class="l">Avg sleep ${sl.length?`· ${sl.length} nights`:''}</div><div class="v">${sleepAvg!==null?sleepAvg.toFixed(1):'—'}<small>h total</small>${sl.length?` · ${remAvg.toFixed(1)} REM · ${deepAvg.toFixed(1)} deep · ${lightAvg.toFixed(1)} light · ${awakeAvg.toFixed(1)} awake`:''}</div></div>
     `;
 
     // Trends — placeholders until Luca is wired for retrospective analysis
-    const trends = buildMonthTrends({ avg, sessData, sleepAvg, balance, mealsDays });
+    const trends = buildMonthTrends({ avg, sessData, sleepAvg, balancePerDay, mealsDays });
     trendsEl.innerHTML = trends.map(t => `<div class="mr-trend ${t.placeholder?'placeholder':''}">${esc(t.text)}</div>`).join('');
 
     // Goal
     const p = userProfileCache || {};
     if (p.event_target && p.event_date) {
       goalSec.hidden = false;
-      const daysLeft = Math.ceil((new Date(p.event_date) - new Date()) / 86400000);
+      const daysLeft = daysUntil(p.event_date);
       goalH.textContent = `Toward ${p.event_target} · ${daysLeft} day${daysLeft===1?'':'s'} left`;
-      const items = buildGoalInsights({ event:p.event_target, daysLeft, sessData, balance, sleepAvg });
+      const items = buildGoalInsights({ event:p.event_target, daysLeft, sessData, balancePerDay, sleepAvg });
       goalBody.innerHTML = items.map(it =>
         `<div class="mr-goal-row"><span class="k">${esc(it.k)}</span><span class="v ${it.sign>0?'pos':'neg'}">${esc(it.v)}</span></div>`
       ).join('');
@@ -8650,7 +8704,7 @@ async function hydrateMonthlyReport() {
   }
 }
 
-function buildMonthTrends({ avg, sessData, sleepAvg, balance, mealsDays }) {
+function buildMonthTrends({ avg, sessData, sleepAvg, balancePerDay, mealsDays }) {
   const out = [];
   if (sessData.length) {
     const weeklyRate = (sessData.length / 30 * 7).toFixed(1);
@@ -8660,20 +8714,20 @@ function buildMonthTrends({ avg, sessData, sleepAvg, balance, mealsDays }) {
   else if (mealsDays.length && avg.p >= 180) out.push({ text: `• Protein holding at ${Math.round(avg.p)} g/day — on target` });
   if (sleepAvg !== null && sleepAvg < 7) out.push({ text: `• Sleep averaging ${sleepAvg.toFixed(1)} h — short of a 7+ h window` });
   else if (sleepAvg !== null) out.push({ text: `• Sleep ${sleepAvg.toFixed(1)} h/night — recovery runway is there` });
-  if (balance < -3000) out.push({ text: `• Running a ~${Math.abs(Math.round(balance/30))} kcal/day deficit — consistent, sustainable range` });
-  else if (balance > 3000) out.push({ text: `• Running a surplus of ~${Math.round(balance/30)} kcal/day — intentional? If not, pull carbs down 10%` });
+  if (balancePerDay < -100) out.push({ text: `• Running a ~${Math.abs(Math.round(balancePerDay))} kcal/day deficit — consistent, sustainable range` });
+  else if (balancePerDay > 100) out.push({ text: `• Running a surplus of ~${Math.round(balancePerDay)} kcal/day — intentional? If not, pull carbs down 10%` });
   // Keep to 3
   const final = out.slice(0, 3);
   while (final.length < 3) final.push({ text:'• Luca needs 2+ weeks of data to spot this trend', placeholder:true });
   return final;
 }
 
-function buildGoalInsights({ event, daysLeft, sessData, balance, sleepAvg }) {
+function buildGoalInsights({ event, daysLeft, sessData, balancePerDay, sleepAvg }) {
   const insights = [];
   if (daysLeft > 0) insights.push({ k:`Weeks until ${event}`, v:`${Math.ceil(daysLeft/7)}`, sign: daysLeft < 60 ? -1 : 1 });
   if (sessData.length)   insights.push({ k:'Training rate', v:`${(sessData.length/30*7).toFixed(1)}/wk`, sign: (sessData.length/30*7) >= 4 ? 1 : -1 });
   if (sleepAvg !== null) insights.push({ k:'Sleep floor',  v:`${sleepAvg.toFixed(1)} h`, sign: sleepAvg >= 7 ? 1 : -1 });
-  if (balance < 0)       insights.push({ k:'Energy balance', v:`−${Math.abs(Math.round(balance/30))} kcal/d`, sign: Math.abs(balance/30) < 300 ? 1 : -1 });
+  if (balancePerDay < 0) insights.push({ k:'Energy balance', v:`−${Math.abs(Math.round(balancePerDay))} kcal/d`, sign: Math.abs(balancePerDay) < 300 ? 1 : -1 });
   return insights.slice(0, 5);
 }
 
@@ -8902,12 +8956,15 @@ async function stockPantryFromGrocery(g) {
   const name = (g.name || '').trim(); if (!name) return;
   const location = g.zone || inferPantryLocation(name) || 'pantry_oven';
   // Try to find a matching pantry row by name (case-insensitive).
-  const existing = (pantryCache || []).find(p => (p.name || '').toLowerCase() === name.toLowerCase());
+  // Read the kitchen fresh: the cache is empty until the Kitchen screen has been opened
+  const { data: stock, error: readErr } = await sb.from('pantry_items').select('*');
+  if (readErr) { toast('Ticked off, but the kitchen was not updated'); return; }
+  const existing = (stock || []).find(p => (p.name || '').trim().toLowerCase() === name.toLowerCase());
   const iconFn = (typeof inferFoodEmoji === 'function') ? inferFoodEmoji : (n => '📦');
   if (existing) {
     const payload = {
       quantity_text: g.quantity_text || existing.quantity_text || null,
-      status: 'stocked',
+      status: 'fresh', expiry_date: null, // new stock: the old expiry no longer applies
       location: existing.location || location,
       updated_at: new Date().toISOString(),
     };
@@ -8920,7 +8977,7 @@ async function stockPantryFromGrocery(g) {
       icon: iconFn(name) || null,
       location,
       quantity_text: g.quantity_text || null,
-      status: 'stocked',
+      status: 'fresh',
       updated_at: new Date().toISOString(),
     };
     const { error } = await sb.from('pantry_items').insert(payload);
@@ -9068,14 +9125,20 @@ function nextMondayISO() {
   const dow = (d.getDay() + 6) % 7; // 0 = Mon
   d.setHours(0,0,0,0);
   d.setDate(d.getDate() + (7 - dow));
-  return d.toISOString().slice(0,10);
+  return localISO(d);
 }
 
 async function fetchLatestWeekPlan() {
   const ws = nextMondayISO();
   const { data, error } = await sb.from('week_plans').select('*').eq('week_start', ws).maybeSingle();
   if (error && error.code !== 'PGRST116') { console.error('[week_plans] fetch error', error); return null; }
-  return data || null;
+  if (data) return data;
+  // Older builds saved 'next Monday' as the Sunday before it. Pick such a plan up and
+  // keep every entry on the calendar date it was shown under; saving stores it correctly.
+  const { data: old } = await sb.from('week_plans').select('*').eq('week_start', addDaysISO(ws, -1)).maybeSingle();
+  if (!old) return null;
+  const shift = arr => Array.isArray(arr) ? arr.slice(1).map((d, i) => d ? { ...d, day: i } : d) : arr;
+  return { ...old, week_start: ws, training: shift(old.training), nutrition: old.nutrition ? { ...old.nutrition, days: shift(old.nutrition.days) } : old.nutrition };
 }
 
 async function updatePlanNextSub() {
@@ -9083,7 +9146,7 @@ async function updatePlanNextSub() {
   if (!el) return;
   const plan = await fetchLatestWeekPlan();
   const ws = nextMondayISO();
-  const wd = new Date(ws);
+  const wd = parseISODate(ws);
   const range = `${wd.toLocaleDateString('en-GB',{day:'numeric',month:'short'})} – ${new Date(wd.getTime()+6*86400000).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}`;
   if (!plan) {
     el.innerHTML = `<span style="color:var(--caution); font-weight:800">Not planned</span> · ${range}`;
@@ -9117,7 +9180,7 @@ async function renderWeekPlanner() {
     if (!wpState.nutrition[i]) wpState.nutrition[i] = { day: i, tag: 'Normal', notes: '' };
   }
 
-  const wd = new Date(wpState.week_start);
+  const wd = parseISODate(wpState.week_start);
   const range = `${wd.toLocaleDateString('en-GB',{day:'numeric',month:'short'})} – ${new Date(wd.getTime()+6*86400000).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}`;
 
   app.innerHTML = `<div class="screen">
@@ -9210,7 +9273,7 @@ const WP_MEAL_OPTS = {
 };
 
 function wpDayHTML(i) {
-  const wd = new Date(wpState.week_start);
+  const wd = parseISODate(wpState.week_start);
   wd.setDate(wd.getDate() + i);
   const dow = wd.toLocaleDateString('en-GB', { weekday:'long' });
   const date = wd.toLocaleDateString('en-GB', { day:'numeric', month:'short' });
