@@ -13,7 +13,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <!-- Build marker · logged at startup so you can confirm the PWA is on latest. -->
-<meta name="rt-build" content="2027-01-02T08:30-fix1-9">
+<meta name="rt-build" content="2027-01-02T12:00-data-loss">
 <title>RaffTrack</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2293,9 +2293,31 @@ async function fetchDishes() {
   const ids=(recipes||[]).map(r=>r.id);
   if (!ids.length) return recipes||[];
   const {data:items,error:ie}=await sb.from('recipe_items').select('*').in('recipe_id',ids).order('sort_order',{ascending:true});
-  if (ie) { console.error(ie); return recipes; }
+  if (ie) {
+    console.error(ie); toast("Dish ingredients didn't load: " + ie.message, 5000);
+    return recipes.map(r => ({ ...r, itemsFailed: true }));
+  }
   const byRecipe={}; for (const it of (items||[])) { if (!byRecipe[it.recipe_id]) byRecipe[it.recipe_id]=[]; byRecipe[it.recipe_id].push(it); }
   return (recipes||[]).map(r=>({...r, items: byRecipe[r.id]||[]}));
+}
+// True while a dish's ingredients (or the foods behind them) are not loaded. Its macros would
+// come out as 0, so it must not be logged, edited or used to recalculate a logged entry.
+function dishIncomplete(d) { return !!d.itemsFailed || (!!d.items?.length && !foodsCache.length); }
+function dishesNeedLoad() { return !dishesCache.length || dishesCache.some(dishIncomplete); }
+// Stops the action on an incomplete dish, tells the user, and loads the ingredients again.
+function blockIncompleteDish(dish) {
+  if (!dishIncomplete(dish)) return false;
+  toast("This dish's ingredients didn't load. Trying again…", 5000);
+  (async () => {
+    if (!foodsCache.length) foodsCache = await fetchFoods();
+    const fresh = await fetchDishes();
+    if (!fresh.length || fresh.some(dishIncomplete)) return; // the fetch already showed the error
+    dishesCache = fresh;
+    renderDishList((document.getElementById('dish-search')?.value || '').toLowerCase());
+    if (mealDraft && mcSource === 'dishes') renderMcList();
+    toast('Ingredients loaded · tap the dish again');
+  })();
+  return true;
 }
 async function fetchTodayMeals() { return fetchMealsForDate(todayISO()); }
 async function fetchMealsForDate(date) {
@@ -2312,15 +2334,18 @@ async function fetchUserSettings() {
   return data || { bmr:2046, protein_floor_g:200, fat_floor_g:75, kcal_rest:2400, kcal_training:2900 };
 }
 async function fetchActiveKcal() { return fetchActiveKcalForDate(todayISO()); }
+// null = could not be read. Never treat that as 0 when saving: it would erase the real value.
 async function fetchActiveKcalForDate(date) {
-  const {data}=await sb.from('daily_activity').select('active_kcal').eq('date',date).maybeSingle();
+  const {data,error}=await sb.from('daily_activity').select('active_kcal').eq('date',date).maybeSingle();
+  if (error) { console.error('[active kcal] fetch', error); toast("Active calories didn't load: " + error.message, 5000); return null; }
   return data ? Number(data.active_kcal) || 0 : 0;
 }
 async function saveActiveKcal(val, date) {
   const d = date || todayISO();
   const payload={ user_id: currentUser.id, date: d, active_kcal: val, updated_at: new Date().toISOString() };
   const {error}=await sb.from('daily_activity').upsert(payload, { onConflict: 'user_id,date' });
-  if (error) { console.error(error); toast('Save failed'); }
+  if (error) { console.error(error); toast('Active calories not saved: ' + error.message, 5000); return false; }
+  return true;
 }
 // Resilient activities insert — handles three kinds of per-deployment variance:
 //   (a) the type column is 'type' on some deployments, 'activity_type' on others.
@@ -2404,8 +2429,10 @@ let _activityInsertCache = null;
 // What the activity really was, even if the database only took a broad category.
 function activityLabel(a) { return a?.coach_context?.activity_label || a?.type || a?.activity_type || ''; }
 
+// null = could not be read, same as fetchActiveKcalForDate
 async function fetchStepsForDate(date) {
-  const { data } = await sb.from('daily_activity').select('steps').eq('date', date).maybeSingle();
+  const { data, error } = await sb.from('daily_activity').select('steps').eq('date', date).maybeSingle();
+  if (error) { console.error('[steps] fetch', error); toast("Steps didn't load: " + error.message, 5000); return null; }
   return data?.steps ? Number(data.steps) : 0;
 }
 async function fetchActivitiesForDate(date) {
@@ -2608,7 +2635,7 @@ async function renderToday() {
   // Hydrate data
   try {
     if (foodsCache.length===0) foodsCache = await fetchFoods();
-    if (dishesCache.length===0) dishesCache = await fetchDishes();
+    if (dishesNeedLoad()) dishesCache = await fetchDishes();
     if (!userSettings) userSettings = await fetchUserSettings();
     if (!userSettingsCache) userSettingsCache = await fetchUserSettingsHub();
     if (!userProfileCache) userProfileCache = await fetchUserProfile();
@@ -3047,9 +3074,9 @@ async function openEntryEdit(entryId) {
   const compute = (v) => {
     const dish = isDish ? dishesCache.find(d => d.id === entry.recipe_id) : null;
     let m;
-    if (dish) m = computeDishMacros(dish, v);
+    if (dish && !dishIncomplete(dish)) m = computeDishMacros(dish, v);
     else if (food) m = computeEntryMacros(food, isServings && food.default_serving_g ? v * food.default_serving_g : v);
-    // Food or dish was deleted from the library: scale what was logged
+    // Food or dish was deleted from the library, or its ingredients didn't load: scale what was logged
     else m = Object.fromEntries(MACROS.map(k => [k, (Number(entry[k]) || 0) * (currentValue ? v / currentValue : 1)]));
     return { ...m, k: kcalFromMacros(m.protein_g, m.fat_g, m.carbs_g, m.alcohol_g) };
   };
@@ -4313,15 +4340,15 @@ function renderDishList(q='') {
     const per=dishPerServing(d);
     const icon=iconForDish(d);
     const hasSteps = Array.isArray(d.preparation_steps) && d.preparation_steps.length > 0;
-    return `<div class="dish-row" data-id="${d.id}"><div class="cat">${icon}</div><div class="info"><div class="name">${esc(d.name)}${hasSteps?' <span class="dish-prep-badge">📖 recipe</span>':''}</div><div class="brand">${(d.items||[]).length} ingredients · ${d.servings||1} serving${d.servings==1?'':'s'}</div><div class="macros">per serving: P${round0(per.protein_g)} · F${round0(per.fat_g)} · C${round0(per.carbs_g)} · ${round0(per.kcal)} kcal</div></div>${hasSteps?`<button class="dish-prep-btn" data-prepare-id="${d.id}" title="View recipe" aria-label="Prepare">👨‍🍳</button>`:''}<div class="fav ${d.favorite?'':'star-off'}">★</div></div>`;
+    return `<div class="dish-row" data-id="${d.id}"><div class="cat">${icon}</div><div class="info"><div class="name">${esc(d.name)}${hasSteps?' <span class="dish-prep-badge">📖 recipe</span>':''}</div><div class="brand">${dishIncomplete(d)?"Ingredients didn't load":`${(d.items||[]).length} ingredients`} · ${d.servings||1} serving${d.servings==1?'':'s'}</div><div class="macros">${dishIncomplete(d)?'Tap to try again':`per serving: P${round0(per.protein_g)} · F${round0(per.fat_g)} · C${round0(per.carbs_g)} · ${round0(per.kcal)} kcal`}</div></div>${hasSteps?`<button class="dish-prep-btn" data-prepare-id="${d.id}" title="View recipe" aria-label="Prepare">👨‍🍳</button>`:''}<div class="fav ${d.favorite?'':'star-off'}">★</div></div>`;
   }).join('')}</div>`;
   document.querySelectorAll('.dish-row').forEach(r=>r.addEventListener('click',(e)=>{
     if (e.target.closest('[data-prepare-id]')) return;
-    const d=dishesCache.find(x=>x.id===r.dataset.id); if (d) openDishForm(d);
+    const d=dishesCache.find(x=>x.id===r.dataset.id); if (d && !blockIncompleteDish(d)) openDishForm(d);
   }));
   document.querySelectorAll('[data-prepare-id]').forEach(b=>b.addEventListener('click',(e)=>{
     e.stopPropagation();
-    const dish=dishesCache.find(x=>x.id===b.dataset.prepareId); if (dish) openDishPreparation(dish);
+    const dish=dishesCache.find(x=>x.id===b.dataset.prepareId); if (dish && !blockIncompleteDish(dish)) openDishPreparation(dish);
   }));
 }
 
@@ -4886,7 +4913,7 @@ function renderDishForm(isEdit) {
     // Refresh dishes cache so we have the new recipe with items
     dishesCache = await fetchDishes();
     const newDish = dishesCache.find(x => x.id === dishId);
-    if (!newDish) { toast('Dish saved but could not add to meal'); closeSheet(); return; }
+    if (!newDish || dishIncomplete(newDish)) { toast('Dish saved but could not add to meal'); closeSheet(); return; }
 
     // Remove the food items (type:'food') that we built the dish from — keep dishes/snap items untouched
     if (mealDraft) {
@@ -5089,7 +5116,7 @@ function wireIngPickerBody(isEdit) {
 async function openMealComposer(presetSlot, opts = {}) {
   if (foodsCache.length===0) foodsCache=await fetchFoods();
   else foodsCache = await fetchFoods(); // always refresh in case we just added a food elsewhere
-  if (dishesCache.length===0) dishesCache=await fetchDishes();
+  if (dishesNeedLoad()) dishesCache=await fetchDishes();
   if (!foodsCache.length) { toast('Add foods first in the Foods tab'); return; }
   // Resume path: a saved draft from a side flow (e.g. Luca added a new food during meal tracking)
   if (opts.resumeDraft) {
@@ -5284,7 +5311,7 @@ function renderMcList() {
     const row = d => {
       const per = dishPerServing(d);
       const icon = iconForDish(d);
-      return `<div class="mc-food-row" data-dish-id="${d.id}"><div class="ico">${icon}</div><div class="info"><div class="name">${esc(d.name)} <span class="dish-tag">Dish</span></div><div class="macros">per serving · P${round0(per.protein_g)} F${round0(per.fat_g)} C${round0(per.carbs_g)} · ${round0(per.kcal)} kcal</div></div></div>`;
+      return `<div class="mc-food-row" data-dish-id="${d.id}"><div class="ico">${icon}</div><div class="info"><div class="name">${esc(d.name)} <span class="dish-tag">Dish</span></div><div class="macros">${dishIncomplete(d)?"Ingredients didn't load · tap to try again":`per serving · P${round0(per.protein_g)} F${round0(per.fat_g)} C${round0(per.carbs_g)} · ${round0(per.kcal)} kcal`}</div></div></div>`;
     };
     el.innerHTML = `
       ${suggested.length ? `<div class="mc-group-head">Suggested for ${SLOT_MAP[slot].label.toLowerCase()}</div>${suggested.map(row).join('')}` : ''}
@@ -5342,7 +5369,7 @@ function pickFood(id) {
   focusPortionInput();
 }
 function pickDish(id) {
-  const dish = dishesCache.find(d=>d.id===id); if (!dish) return;
+  const dish = dishesCache.find(d=>d.id===id); if (!dish || blockIncompleteDish(dish)) return;
   mcSelected = { type:'dish', data:dish };
   mcPortionMode = 'servings';
   const last = loadLastPortion(dish.id);
@@ -6041,7 +6068,7 @@ function renderPhaseBadge() {
 // ---- Food tab (merged Nutrition overview + log meal/workout/pantry entry points) ----
 async function renderFood() {
   if (foodsCache.length===0) foodsCache = await fetchFoods();
-  if (dishesCache.length===0) dishesCache = await fetchDishes();
+  if (dishesNeedLoad()) dishesCache = await fetchDishes();
   if (!userSettings) userSettings = await fetchUserSettings();
   if (!userSettingsCache) userSettingsCache = await fetchUserSettingsHub();
   if (!userProfileCache) userProfileCache = await fetchUserProfile();
@@ -6091,11 +6118,11 @@ async function renderFood() {
       <div class="fa-row">
         <div class="fa-field">
           <span class="fa-lbl"><iconify-icon icon="fluent:footprints-20-filled" style="font-size:14px; color:var(--muted)"></iconify-icon> Steps</span>
-          <div class="fa-input"><input type="number" inputmode="numeric" id="food-steps-input" value="${foodViewSteps || ''}" min="0" step="100" placeholder="0"></div>
+          <div class="fa-input"><input type="number" inputmode="numeric" id="food-steps-input" value="${foodViewSteps || ''}" min="0" step="100" placeholder="${foodViewSteps === null ? 'not loaded' : '0'}"></div>
         </div>
         <div class="fa-field">
           <span class="fa-lbl"><iconify-icon icon="fluent:flash-20-filled" style="font-size:14px; color:var(--caution)"></iconify-icon> Active kcal</span>
-          <div class="fa-input"><input type="number" inputmode="numeric" id="active-kcal-input" value="${todayActiveKcal}" min="0" step="10"><span class="u">kcal</span></div>
+          <div class="fa-input"><input type="number" inputmode="numeric" id="active-kcal-input" value="${todayActiveKcal ?? ''}" min="0" step="10" placeholder="${todayActiveKcal === null ? 'not loaded' : '0'}"><span class="u">kcal</span></div>
         </div>
       </div>
       <button class="btn btn-primary btn-small btn-block" id="food-activity-save" style="margin-top:8px">Save steps &amp; active kcal</button>
@@ -6157,11 +6184,14 @@ async function renderFood() {
 
   // Active kcal input — now scoped to the viewed date
   const akEl = document.getElementById('active-kcal-input');
+  // A value that didn't load stays null (unknown) until the user types one
+  const akUnknown = todayActiveKcal === null, stUnknown = foodViewSteps === null;
   let akTimer;
   akEl.addEventListener('input', () => {
-    todayActiveKcal = Number(akEl.value) || 0;
+    const val = akUnknown && akEl.value === '' ? null : Number(akEl.value) || 0;
+    todayActiveKcal = val;
     clearTimeout(akTimer);
-    akTimer = setTimeout(() => { saveActiveKcal(todayActiveKcal, viewDate); recomputeFoodKPIs(); }, 400);
+    if (val !== null) akTimer = setTimeout(() => saveActiveKcal(val, viewDate), 400);
     recomputeFoodKPIs();
   });
 
@@ -6170,17 +6200,23 @@ async function renderFood() {
   // they can see the steps actually landed in NEAT).
   const stEl = document.getElementById('food-steps-input');
   if (stEl) stEl.addEventListener('input', () => {
-    foodViewSteps = Math.max(0, parseInt(stEl.value) || 0);
+    foodViewSteps = stUnknown && stEl.value === '' ? null : Math.max(0, parseInt(stEl.value) || 0);
   });
   const saveBtn = document.getElementById('food-activity-save');
   if (saveBtn) saveBtn.addEventListener('click', async () => {
+    const steps = foodViewSteps, active = todayActiveKcal;
+    if (steps === null && active === null) { toast("Nothing saved: steps and calories didn't load. Type them in or reopen Food", 5000); return; }
+    clearTimeout(akTimer); // this save already covers it
     saveBtn.disabled = true; saveBtn.textContent = 'Saving…';
-    await Promise.all([
-      saveSteps(foodViewSteps, viewDate),
-      saveActiveKcal(todayActiveKcal, viewDate),
+    // Only write what is known, and only report what was really saved
+    const [stepsOk, activeOk] = await Promise.all([
+      steps === null ? null : saveSteps(steps, viewDate),
+      active === null ? null : saveActiveKcal(active, viewDate),
     ]);
     recomputeFoodKPIs();
-    toast(`Saved · ${foodViewSteps.toLocaleString()} steps · ${todayActiveKcal} kcal`);
+    if (stepsOk !== false && activeOk !== false) {
+      toast('Saved · ' + [stepsOk && `${steps.toLocaleString()} steps`, activeOk && `${active} kcal`].filter(Boolean).join(' · '));
+    }
     saveBtn.disabled = false; saveBtn.textContent = 'Save steps & active kcal';
   });
 
@@ -8612,6 +8648,7 @@ async function wireStepsCard() {
   const stepsDate = homeDate();
   const current = await fetchStepsForDate(stepsDate);
   input.value = current || '';
+  if (current === null) input.placeholder = 'not loaded';
   const refresh = (n) => {
     const { base, extraK, total } = computeNeatFromSteps(n);
     if (neat) neat.textContent = `${total} kcal`;
@@ -8620,6 +8657,7 @@ async function wireStepsCard() {
   refresh(current);
   input.addEventListener('input', () => refresh(Number(input.value) || 0));
   btn.addEventListener('click', async () => {
+    if (current === null && input.value === '') { toast("Nothing saved: steps didn't load. Type them in first", 5000); return; }
     const n = Math.max(0, parseInt(input.value) || 0);
     btn.disabled = true; btn.textContent = 'Saving';
     const ok = await saveSteps(n, stepsDate);
