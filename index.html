@@ -13,7 +13,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <!-- Build marker · logged at startup so you can confirm the PWA is on latest. -->
-<meta name="rt-build" content="2027-01-02T12:00-data-loss">
+<meta name="rt-build" content="2027-01-02T14:00-keep-drafts">
 <title>RaffTrack</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -154,6 +154,9 @@ code { font-family:var(--mono); font-size:13.5px; }
 .fa-input input { flex:1; min-width:0; width:100%; background:transparent; border:0; color:var(--text); font:inherit; font-size:16px; font-weight:800; font-variant-numeric:tabular-nums; outline:none; font-family:var(--mono); }
 .fa-input .u { font-size:11px; color:var(--muted); font-weight:700; flex-shrink:0; }
 .fa-workouts { display:flex; flex-direction:column; gap:6px; margin-top:12px; }
+.unfinished { display:flex; align-items:center; gap:8px; background:var(--surface); border:1px solid var(--primary); border-radius:var(--r-box); padding:10px 12px; margin-bottom:12px; }
+.unfinished .t { flex:1; min-width:0; font-size:13px; font-weight:700; color:var(--text); }
+.unfinished .t small { display:block; font-size:11px; font-weight:500; color:var(--muted); }
 .fa-workout { display:grid; grid-template-columns:auto 1fr auto; gap:10px; align-items:center; background:var(--surface-2); border:1px solid var(--line); border-radius:var(--r-control); padding:8px 10px; }
 .fa-wk-icon { font-size:20px; }
 .fa-wk-info { min-width:0; }
@@ -1908,12 +1911,45 @@ let trSession = null;   // active logger session (mirrored to localStorage, see 
 // The running workout is written to the phone on every change, so closing or crashing
 // the app mid-session loses nothing. Keyed per user.
 const trSessionKey = () => `rt.train.session.${currentUser?.id || ''}`;
-function trStoreSession() {
-  if (!currentUser) return;
+function trStoreSession() { if (currentUser) storeOnPhone(trSessionKey(), trSession); }
+// Write to the phone (null removes). Says so once if the phone can't keep it.
+let storeFailed = false;
+function storeOnPhone(key, val) {
   try {
-    if (trSession) localStorage.setItem(trSessionKey(), JSON.stringify(trSession));
-    else localStorage.removeItem(trSessionKey());
-  } catch (e) { console.warn('[train] session not stored on device', e); }
+    if (val) localStorage.setItem(key, JSON.stringify(val)); else localStorage.removeItem(key);
+    storeFailed = false;
+  } catch (e) {
+    console.error('[storage]', key, e);
+    if (!storeFailed) toast("Phone storage is full. Save this before closing the app, or it will be lost", 7000);
+    storeFailed = true;
+  }
+}
+// ---- Drafts: what the user has entered but not saved yet, kept on the phone per user.
+// 'meal' = meal composer, 'workout' = quick workout form, 'cards' = Luca's sessions to log.
+// Removed only when saved or deliberately discarded, never just because a screen closes.
+const draftKey = name => `rt.draft.${name}.${currentUser.id}`;
+function storeDraft(name, val) { if (currentUser) storeOnPhone(draftKey(name), val); }
+function readDraft(name) {
+  if (!currentUser) return null;
+  let d = null;
+  try { d = JSON.parse(localStorage.getItem(draftKey(name)) || 'null'); } catch (e) { console.error('[draft]', name, e); }
+  if (!d || typeof d !== 'object') return null;
+  if (name === 'meal' && !(Array.isArray(d.items) && d.items.length && d.items.every(it => it?.macros) && SLOT_MAP[d.slot])) return null;
+  return d;
+}
+// "Unfinished" rows on Home and Food
+function renderUnfinished() {
+  const el = document.getElementById('unfinished'); if (!el) return;
+  const meal = mealDraft ? null : readDraft('meal'), wk = readDraft('workout');
+  const row = (kind, title, sub) => `<div class="unfinished"><div class="t">${esc(title)}<small>${esc(sub)}</small></div>
+    <button class="btn btn-ghost btn-small" data-uf-drop="${kind}">Discard</button><button class="btn btn-primary btn-small" data-uf-go="${kind}">Continue</button></div>`;
+  el.innerHTML = (meal ? row('meal', 'Unfinished meal', `${meal.items.length} item${meal.items.length===1?'':'s'} · ${SLOT_MAP[meal.slot].label} · ${prettyDateShort(meal.date)}`) : '')
+    + (wk ? row('workout', 'Unfinished workout', [wk.name || wk.picked || 'No type yet', prettyDateShort(wk.date)].join(' · ')) : '');
+  el.querySelectorAll('[data-uf-go]').forEach(b => b.addEventListener('click', () => b.dataset.ufGo === 'meal' ? openMealComposer() : openQuickActivityForm(wk.date)));
+  el.querySelectorAll('[data-uf-drop]').forEach(b => b.addEventListener('click', () => {
+    if (!confirm(`Discard this unfinished ${b.dataset.ufDrop}?`)) return;
+    storeDraft(b.dataset.ufDrop, null); renderUnfinished();
+  }));
 }
 function trRestoreSession() {
   if (trSession || !currentUser) return;
@@ -2144,7 +2180,7 @@ function viewedDayEnergy() {
 
 // Sheet
 function openSheet(html) { document.getElementById('sheet-inner').innerHTML=html; document.getElementById('sheet-backdrop').classList.add('show'); document.getElementById('sheet').classList.add('show'); document.body.style.overflow='hidden'; }
-function closeSheet() { document.getElementById('sheet-backdrop').classList.remove('show'); document.getElementById('sheet').classList.remove('show'); document.body.style.overflow=''; }
+function closeSheet() { document.getElementById('sheet-backdrop').classList.remove('show'); document.getElementById('sheet').classList.remove('show'); document.body.style.overflow=''; renderUnfinished(); }
 document.getElementById('sheet-backdrop').addEventListener('click', closeSheet);
 
 // ====== Auth ======
@@ -2491,6 +2527,7 @@ async function renderToday() {
       <button class="fd-arrow ${hCanForward?'':'dim'}" id="hd-next" ${hCanForward?'':'disabled'} aria-label="Next day">›</button>
     </div>
 
+    <div id="unfinished"></div>
     <div class="hub-grid" id="hub-grid">
       <div class="hub-card nutrition">
         <div class="head"><iconify-icon icon="fluent:food-apple-20-filled"></iconify-icon> Nutrition</div>
@@ -2626,6 +2663,7 @@ async function renderToday() {
   const mrHistBtn = document.getElementById('mr-open-history');
   if (mrHistBtn) mrHistBtn.addEventListener('click', () => { currentTab='train'; trView='history'; renderCurrentTab(); });
   hydrateMonthlyReport();
+  renderUnfinished();
   wireTabBar();
 
   // Mark today's weekday
@@ -5117,10 +5155,15 @@ async function openMealComposer(presetSlot, opts = {}) {
   if (foodsCache.length===0) foodsCache=await fetchFoods();
   else foodsCache = await fetchFoods(); // always refresh in case we just added a food elsewhere
   if (dishesNeedLoad()) dishesCache=await fetchDishes();
-  if (!foodsCache.length) { toast('Add foods first in the Foods tab'); return; }
+  const stored = readDraft('meal');
+  if (!foodsCache.length) { toast(stored ? "Foods didn't load. Your meal is still kept, try again" : 'Add foods first in the Foods tab', 5000); return; }
+  pendingComposerReturn = null; // whatever it held is in the draft being opened now
   // Resume path: a saved draft from a side flow (e.g. Luca added a new food during meal tracking)
   if (opts.resumeDraft) {
     mealDraft = { slot: opts.resumeDraft.slot, items: [...opts.resumeDraft.items], date: opts.resumeDraft.date || null };
+  } else if (stored) {
+    mealDraft = { slot: stored.slot, items: stored.items, date: stored.date || null };
+    toast(`Continuing your unfinished meal · ${prettyDateShort(stored.date || todayISO())}`, 4000);
   } else {
     // opts.date lets the Food tab's day switcher log meals to yesterday / an earlier day.
     mealDraft = { slot: presetSlot || defaultSlotByTime(), items: [], date: opts.date || null };
@@ -5144,15 +5187,19 @@ function closeMealComposer() {
   mcRoot.classList.remove('mc-kbd-open');
   mcTeardownViewport();
   document.body.style.overflow='';
-  mealDraft=null; mcSelected=null;
+  mealDraft=null; mcSelected=null; // items not logged yet stay stored as a draft
   resetSnap();
+  renderUnfinished();
 }
 document.getElementById('mc-close-btn').addEventListener('click',()=>{
   if (mealDraft && mealDraft.items.length>0) { if (!confirm(`Discard ${mealDraft.items.length} item${mealDraft.items.length===1?'':'s'}?`)) return; }
+  storeDraft('meal', null);
   closeMealComposer();
 });
 
 function renderMealComposer() {
+  // Every change to the draft ends up here
+  storeDraft('meal', mealDraft.items.length ? { ...mealDraft, date: mealDraft.date || todayISO() } : null);
   const slot = SLOT_MAP[mealDraft.slot];
   // Show the date this draft is logging TO (defaults to today; set when Food's day
   // switcher opened the composer on a past day).
@@ -5248,6 +5295,7 @@ function renderMcList() {
           pendingComposerReturn = {
             slot: mealDraft.slot,
             items: [...mealDraft.items],
+            date: mealDraft.date,
             autoSelectName: resumeName,
           };
           closeMealComposer();
@@ -5887,6 +5935,8 @@ async function logMeal() {
   const { error: ee } = await sb.from('entries').insert(entries);
   if (ee) { toast('Entries failed: '+ee.message); await sb.from('meals').delete().eq('id', meal.id); if (logBtn) logBtn.disabled=false; return; }
 
+  storeDraft('meal', null); // safely in the database
+
   // Bump usage counters in the background. A Supabase query is only sent once it is awaited.
   const bump = async (table, cache, id) => {
     const row = cache.find(x => x.id === id); if (!row) return;
@@ -6098,6 +6148,7 @@ async function renderFood() {
       <button class="fd-arrow ${canGoForward?'':'dim'}" id="fd-next" ${canGoForward?'':'disabled'} aria-label="Next day">›</button>
     </div>
 
+    <div id="unfinished"></div>
     <div class="kpis" id="kpis-intake">
       <div class="kpi"><div class="label">Protein</div><div class="value">0<small>g</small></div><div class="delta">—</div></div>
       <div class="kpi"><div class="label">Fat</div><div class="value">0<small>g</small></div><div class="delta">—</div></div>
@@ -6231,6 +6282,7 @@ async function renderFood() {
     await renderFood();
   }));
 
+  renderUnfinished();
   renderMealsList();
   recomputeFoodKPIs();
 }
@@ -6270,10 +6322,16 @@ function activityIcon(type) {
 // Quick activity logger — for the Food tab's "+ Add workout", including past-day logging.
 // Writes directly to activities(user_id, date, activity_type, duration_min, active_kcal, notes).
 function openQuickActivityForm(forDate) {
-  let picked = null;
-  let name = '';
-  let duration = '';
-  let kcal = '';
+  const d = readDraft('workout');
+  if (d?.date) {
+    forDate = d.date;
+    toast(`Continuing your unfinished workout · ${prettyDateShort(forDate)}`, 4000);
+  }
+  let picked = d?.picked || null;
+  let name = d?.name || '';
+  let duration = d?.duration || '';
+  let kcal = d?.kcal || '';
+  const keep = () => storeDraft('workout', picked || name || duration || kcal ? { picked, name, duration, kcal, date: forDate } : null);
   const render = () => `<div class="sheet-handle"></div>
     <div class="sheet-header"><div class="sheet-title">Log workout</div><button class="sheet-close" id="sheet-close">✕</button></div>
     <div style="font-size:12px; color:var(--muted); margin-bottom:12px">For ${esc(prettyDateShort(forDate))}</div>
@@ -6289,9 +6347,12 @@ function openQuickActivityForm(forDate) {
     <button class="btn btn-primary btn-block btn-lg" id="qa-save" style="margin-top:20px" disabled>Save workout</button>`;
   openSheet(render());
   const bind = () => {
-    document.getElementById('sheet-close').addEventListener('click', closeSheet);
+    document.getElementById('sheet-close').addEventListener('click', () => {
+      if ((name || duration || kcal) && !confirm('Discard this workout?')) return;
+      storeDraft('workout', null); closeSheet();
+    });
     document.querySelectorAll('[data-qa-type]').forEach(b => b.addEventListener('click', () => {
-      picked = b.dataset.qaType;
+      picked = b.dataset.qaType; keep();
       // Re-render preserves inputs since we captured them in state
       openSheet(render()); bind();
       refreshSaveState();
@@ -6302,9 +6363,9 @@ function openQuickActivityForm(forDate) {
     const nmEl = document.getElementById('qa-name');
     const durEl = document.getElementById('qa-dur');
     const kcalEl = document.getElementById('qa-kcal');
-    if (nmEl) nmEl.addEventListener('input', () => { name = nmEl.value; refreshSaveState(); });
-    if (durEl) durEl.addEventListener('input', () => { duration = durEl.value; refreshSaveState(); });
-    if (kcalEl) kcalEl.addEventListener('input', () => { kcal = kcalEl.value; refreshSaveState(); });
+    if (nmEl) nmEl.addEventListener('input', () => { name = nmEl.value; keep(); refreshSaveState(); });
+    if (durEl) durEl.addEventListener('input', () => { duration = durEl.value; keep(); refreshSaveState(); });
+    if (kcalEl) kcalEl.addEventListener('input', () => { kcal = kcalEl.value; keep(); refreshSaveState(); });
     document.getElementById('qa-save').addEventListener('click', async () => {
       const btn = document.getElementById('qa-save');
       btn.disabled = true; btn.textContent = 'Saving…';
@@ -6328,6 +6389,7 @@ function openQuickActivityForm(forDate) {
         btn.disabled = false; btn.textContent = 'Save workout';
         return;
       }
+      storeDraft('workout', null); // safely in the database
       toast(`${picked} logged`);
       closeSheet();
       await renderFood();
@@ -6633,6 +6695,7 @@ async function renderCoach() {
 
   trLoadConversations();
   if (!trCurrentConvId) trNewConversation(/*persistOnlyAfterFirstUserMsg*/ true);
+  trLoadCards();
 
   if (trChatMessages.length === 0) {
     const greet = trSessions.length === 0
@@ -6750,7 +6813,6 @@ function trLoadConversation(id) {
   trCurrentConvId = id;
   trChatMessages = trRestoreMessages(c);
   trChatConfirm = trConfirmByConv.get(id) || null;
-  trConfirmByConv.delete(id);
   try { localStorage.setItem(TR_CONV_CUR, id); } catch(e){}
 }
 function trPersistConversation(convId, allMessages) {
@@ -7254,7 +7316,10 @@ async function init() {
   // refresh token survives app reloads and silently refreshes the access
   // token when it expires. Just ask for the current session.
   const { data: { session } } = await sb.auth.getSession();
-  if (session) { currentUser = session.user; _hadSessionAtBoot = true; renderCurrentTab(); return; }
+  if (session) { currentUser = session.user; _hadSessionAtBoot = true; renderCurrentTab();
+    if (!['today', 'food'].includes(currentTab) && (readDraft('meal') || readDraft('workout'))) toast('You have an unfinished entry · open Food to continue', 5000);
+    return;
+  }
   renderLogin();
 }
 // SIGNED_IN fires on every session restore too (app reopen, token refresh),
@@ -7279,14 +7344,14 @@ sb.auth.onAuthStateChange(async (event, session) => {
     currentTab = 'today';
     trLoaded = false; trLoadingPromise = null;
     trSessions = []; trPresets = []; trMemory = JSON.parse(JSON.stringify(TR_DEFAULT_MEMORY));
-    trTimerCfg = { ...TR_DEFAULT_TIMER }; trMemoryIdMap = {}; trChatMessages = []; trChatConfirm = null; trPending.clear(); trConfirmByConv.clear();
+    trTimerCfg = { ...TR_DEFAULT_TIMER }; trMemoryIdMap = {}; trChatMessages = []; trChatConfirm = null; trPending.clear(); trConfirmByConv.clear(); trCardsFor = null;
     renderCurrentTab(); toast('Signed in');
   } else if (event === 'SIGNED_OUT') {
     trStopTimer(); trSession = null; trView = 'home'; // an unfinished workout stays stored for its owner
     currentUser = null;
     _hadSessionAtBoot = false;  // the next SIGNED_IN is a genuine login, not a restore
     trLoaded = false; trLoadingPromise = null; trSessions = []; trPresets = []; trMemory = JSON.parse(JSON.stringify(TR_DEFAULT_MEMORY));
-    trTimerCfg = { ...TR_DEFAULT_TIMER }; trMemoryIdMap = {}; trChatMessages = []; trChatConfirm = null; trPending.clear(); trConfirmByConv.clear();
+    trTimerCfg = { ...TR_DEFAULT_TIMER }; trMemoryIdMap = {}; trChatMessages = []; trChatConfirm = null; trPending.clear(); trConfirmByConv.clear(); trCardsFor = null;
     renderLogin();
   }
 });
@@ -8164,7 +8229,7 @@ function trAttachChatHandlers() {
   document.querySelectorAll('[data-tr-chat-send]').forEach(el => el.addEventListener('click', trSendChatMsg));
   document.querySelectorAll('[data-tr-chat-attach]').forEach(el => el.addEventListener('click', trPickChatImage));
   document.querySelectorAll('[data-tr-cf-save]').forEach(el => el.addEventListener('click', trSaveFromConfirm));
-  document.querySelectorAll('[data-tr-cf-cancel]').forEach(el => el.addEventListener('click', () => { trChatConfirm = null; renderCoach(); }));
+  document.querySelectorAll('[data-tr-cf-cancel]').forEach(el => el.addEventListener('click', () => { trChatConfirm = null; trSetCard(trCurrentConvId, null); renderCoach(); }));
   document.querySelectorAll('[data-tr-cf-field]').forEach(el => el.addEventListener('click', () => trEditCfField(el.dataset.trCfField)));
   // Retry button on Luca error bubbles — drop the last user message back into
   // the flow and resend. Re-uses trSendChatMsg via trRetryLastMessage.
@@ -8178,7 +8243,21 @@ function trAttachChatHandlers() {
 // Requests in flight, per chat: convId -> { messages }. A reply always lands in the chat
 // that asked for it, whatever the user has opened since.
 const trPending = new Map();
-const trConfirmByConv = new Map(); // "Session to log" cards that arrived for a chat not on screen
+// Every open "Session to log" card, by chat. Kept on the phone until saved or discarded.
+const trConfirmByConv = new Map();
+let trCardsFor = null; // user whose stored cards are in the map
+function trLoadCards() {
+  if (trCardsFor !== currentUser.id) {
+    trConfirmByConv.clear();
+    for (const [id, c] of Object.entries(readDraft('cards') || {})) trConfirmByConv.set(id, { ...c, saving: false });
+    trCardsFor = currentUser.id;
+  }
+  if (!trChatConfirm) trChatConfirm = trConfirmByConv.get(trCurrentConvId) || null;
+}
+function trSetCard(convId, card) {
+  if (card) trConfirmByConv.set(convId, card); else trConfirmByConv.delete(convId);
+  storeDraft('cards', trConfirmByConv.size ? Object.fromEntries(trConfirmByConv) : null);
+}
 const TR_REPLY_TIMEOUT_MS = 160000;
 
 // Redraw the chat only if it is on screen, keeping whatever is typed in the box.
@@ -8296,7 +8375,8 @@ async function trRequestReply() {
       exercises: session.exercises_count || null,
       rawText: lastUser?.text || '',
     };
-    if (isCurrentChat) trChatConfirm = card; else trConfirmByConv.set(convId, card);
+    trSetCard(convId, card);
+    if (isCurrentChat) trChatConfirm = card;
   }
   if (currentTab === 'coach' && isCurrentChat) await trRefreshCoach();
   else toast(reply.retry ? "Luca couldn't reply · open Coach to retry" : (isCurrentChat ? 'Luca replied · open Coach' : 'Luca replied in your other chat'));
@@ -8310,12 +8390,14 @@ function trEditCfField(field) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || localISO(parseISODate(d)) !== d) { toast('Use a date like ' + todayISO()); return; }
     trChatConfirm.date = d;
   } else if (v.trim()) trChatConfirm[field] = v.trim();
+  trSetCard(trCurrentConvId, trChatConfirm);
   renderCoach();
 }
 async function trSaveFromConfirm() {
   const c = trChatConfirm; if (!c || c.saving) return;
   if (!c.duration && !c.kcal) { toast('Add the time or the calories first'); return; }
   c.saving = true;
+  const convId = trCurrentConvId;
   const basePayload = {
     user_id: currentUser.id,
     date: c.date,
@@ -8331,6 +8413,7 @@ async function trSaveFromConfirm() {
   c.saving = false;
   if (error) { console.error('[activity-save]', error); toast('Save failed: ' + error.message, 6000); return; }
   trSessions.unshift({ ...row, name: row.notes, exercises: [] });
+  if (trConfirmByConv.get(convId) === c) trSetCard(convId, null); // safely in the database
   const savedChat = trChatConfirm === c;
   (savedChat ? trChatMessages : []).push({ role:'action', text: `✓ Saved — ${[c.type, c.duration && `${c.duration} min`, c.kcal && `${c.kcal} kcal`].filter(Boolean).join(' · ')}` });
   if (savedChat) trChatConfirm = null;
